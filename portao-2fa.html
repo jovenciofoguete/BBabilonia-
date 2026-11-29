@@ -3,21 +3,28 @@
 <title>BBabilônia</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
-*{box-sizing:border-box}html,body{margin:0;height:100%;background:#eef2f7;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#0f172a}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#0f172a}
 #f{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
-#cx{position:fixed;inset:0;z-index:9;background:#eef2f7;overflow:auto;padding:24px 16px 40px}
-.bx{max-width:420px;margin:0 auto;background:#fff;border-radius:18px;padding:22px;box-shadow:0 8px 24px #0f172a1f;text-align:center}
-.lg{font-size:12px;letter-spacing:2px;font-weight:800;color:#16a34a}
+#cx{position:fixed;inset:0;z-index:9;background:#fff;overflow:auto;padding:24px 16px 40px}
+.bx{max-width:420px;margin:0 auto;background:#fff;border-radius:18px;padding:22px;border:2.5px solid #f97316;text-align:center}
+.lg{font-size:12px;letter-spacing:2px;font-weight:800;color:#c2410c}
 .ic{font-size:64px;margin:10px 0 4px}
 h2{font-size:21px;margin:6px 0}p{font-size:15px;color:#475569;line-height:1.5;margin:8px 0}
-.bt{display:block;width:100%;margin-top:12px;padding:16px;border:0;border-radius:14px;font:inherit;font-size:16px;font-weight:800;color:#fff;background:linear-gradient(90deg,#16a34a,#2563eb);cursor:pointer}
-.bt.l{background:#fff;color:#2563eb;border:2px solid #e2e8f0;font-size:15px;padding:13px}.bt:disabled{opacity:.55}
+.bt{display:block;width:100%;margin-top:12px;padding:16px;border:0;border-radius:14px;font:inherit;font-size:16px;font-weight:800;color:#fff;background:#f97316;cursor:pointer}
+.bt.l{background:#fff;color:#c2410c;border:2px solid #f97316;font-size:15px;padding:13px}.bt:disabled{opacity:.55}
 .er{color:#dc2626;font-size:14.5px;margin-top:10px;min-height:1em}.ok{color:#16a34a}
 .pq{font-size:13px;color:#64748b;margin-top:14px}
 .pin{display:block;width:100%;margin-top:10px;padding:14px;border:2px solid #e2e8f0;border-radius:14px;font-size:28px;letter-spacing:12px;text-align:center;font-family:monospace;color:#0f172a;background:#f8fafc}
-.pin:focus{outline:none;border-color:#2563eb}
+.pin:focus{outline:none;border-color:#f97316}
 .lb{font-size:13.5px;color:#475569;margin-top:12px;text-align:left}
 .hide{display:none!important}
+.av{width:48px;height:48px;flex:none;border-radius:50%;background:#fff7ed;border:2px solid #f97316;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:#c2410c}
+.ccard{display:flex;align-items:center;gap:12px;text-align:left;border:2.5px solid #f97316;border-radius:18px;padding:12px;margin-bottom:14px}
+.ccard b,.ct b{display:block;font-size:15.5px}.ccard small,.ct small{font-size:13px;color:#64748b}
+.ct{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:2.5px solid #f97316;border-radius:18px;padding:12px;margin-top:12px;background:#fff;font:inherit;color:#0f172a;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ct:active{background:#fff7ed}.ct .ar{margin-left:auto;font-size:22px;color:#94a3b8}
+.rmw{text-align:right;margin:6px 4px 0}.rm{border:2px solid #e2e8f0;border-radius:20px;padding:5px 12px;background:#fff;font:inherit;font-size:13px;font-weight:700;color:#991b1b;cursor:pointer}
+.sep{display:flex;align-items:center;gap:10px;color:#94a3b8;font-size:13px;margin:18px 0 6px}.sep:before,.sep:after{content:"";flex:1;height:1px;background:#e2e8f0}
 #pinBtn{position:fixed;left:10px;bottom:10px;z-index:8;width:auto;margin:0;padding:9px 12px;border:0;border-radius:22px;font:inherit;font-size:13px;font-weight:700;color:#fff;background:#0f172acc;box-shadow:0 4px 12px #0f172a40}
 </style></head><body>
 <iframe id="f" title="BBabilônia"></iframe>
@@ -37,7 +44,7 @@ var RAIZ={'fornecedor.bbabilonia.com':'/painel-vendedor-v2.html','suppliers.bbab
  'admin.bbabilonia.com':'/painel-admin.html','administrator.bbabilonia.com':'/painel-admin.html','atendimento.bbabilonia.com':'/atendimento.html','service.bbabilonia.com':'/atendimento.html'};
 var OKK='bb-2fa-ok-v2'; /* v2: com PIN BBabilônia (as confirmações antigas, sem PIN, já não contam) */
 var f=document.getElementById('f'),cx=document.getElementById('cx'),bx=document.getElementById('bx');
-var aberto=false,aVer='',faltaAntes=false;
+var aberto=false,aVer='',faltaAntes=false,contasAberto=false,usarEmail=false,restaurando=false;
 
 function caminho(){var p='';try{p=f.contentWindow.location.pathname}catch(e){}if(!p||p==='blank')p=location.pathname;if(p==='/')p=RAIZ[location.hostname]||'/';return p}
 function modo(){return(NOATD||AGENTE.test(caminho()))?'atd':'loja'}
@@ -76,17 +83,24 @@ function erroWebauthn(e){
 var PAINEIS=/^\/(painel-vendedor|painel-vendedor-v2|painel-admin|atendimento)\.html$/;
 var pinBtn=document.getElementById('pinBtn'),gerir=false;
 function vigiar(){
+ guardarConta();if(sessao())usarEmail=false;
  var x=falta();
+ var mostrarC=!x&&!aberto&&!restaurando&&deveMostrarContas();
+ if(mostrarC&&!contasAberto)abrirContas();
+ if(!mostrarC&&contasAberto&&!restaurando)fecharContas();
  pinBtn.classList.toggle('hide',aberto||x||!sessao()||!PAINEIS.test(caminho()));
  if(x&&!aberto)abrir();
  if(!x&&aberto&&!gerir)fechar(faltaAntes);
  faltaAntes=x;
 }
 function fechar(recarregar){aberto=false;gerir=false;cx.classList.add('hide');f.style.visibility='visible';if(recarregar)try{f.contentWindow.location.reload()}catch(e){f.src=f.src}}
+function mascarar(e){e=String(e||'');var p=e.split('@');if(p.length<2)return e;var l=p[0];return(l.length>3?l.slice(0,3):l.slice(0,1))+'•••@'+p[1]}
+function cartaoConta(){var s=sessao();if(!s)return'';var d=dados(s.tok),um=d.user_metadata||{},em=d.email||'',nome=um.nome||um.name||um.full_name||'';var tit=nome||mascarar(em);if(!tit)return'';
+ return'<div class="ccard"><div class="av">'+esc(tit.charAt(0).toUpperCase())+'</div><div><b>'+esc(tit)+'</b>'+(nome&&em?'<small>'+esc(mascarar(em))+'</small>':'')+'</div></div>'}
 function ecra(ic,tit,txt,botoes){
- bx.innerHTML='<div class="lg">BBABILÔNIA · SEGURANÇA</div><div class="ic">'+ic+'</div><h2>'+tit+'</h2><p>'+txt+'</p>'+botoes+'<div class="er" id="er"></div>'+
-  '<button class="bt l" id="sa">Sair da conta</button><p class="pq">Perdeu o aparelho ou esqueceu o PIN? Fale com a BBabilônia.</p>';
- document.getElementById('sa').onclick=sair;
+ bx.innerHTML=cartaoConta()+'<div class="lg">BBABILÔNIA · SEGURANÇA</div><div class="ic">'+ic+'</div><h2>'+tit+'</h2><p>'+txt+'</p>'+botoes+'<div class="er" id="er"></div>'+
+  '<p class="pq">Não é você? <a href="#" id="sa" style="color:#c2410c;font-weight:800">Entrar com outra conta</a></p><p class="pq">Perdeu o dispositivo ou esqueceu o PIN? Fale com a BBabilônia.</p>';
+ document.getElementById('sa').onclick=function(e){e.preventDefault();sair()};
 }
 function msg(t,bom){var e=document.getElementById('er');if(e){e.className='er'+(bom?' ok':'');e.textContent=t}}
 function concluido(){marcarOk(aVer);faltaAntes=false;setTimeout(function(){fechar(true)},500)}
@@ -106,13 +120,13 @@ async function abrir(){
  }catch(err){ecra('⚠️','Verificação em 2 passos','Não foi possível verificar.','<button class="bt" id="tn">Tentar de novo</button>');msg(err.message);document.getElementById('tn').onclick=abrir}
 }
 function ecraAtivar(){
- ecra('👆','Ativar a chave de acesso','Proteja a sua conta com a <b>impressão digital</b>, o <b>rosto</b> ou o <b>PIN</b> deste aparelho (telemóvel ou computador). Faz-se só uma vez.',
+ ecra('👆','Ativar a chave de acesso','Proteja a sua conta com a <b>impressão digital</b>, o <b>rosto</b> ou o <b>PIN</b> do seu dispositivo. Faz-se só uma vez.',
   '<button class="bt" id="go">👆 Ativar agora</button>');
  document.getElementById('go').onclick=ativar;
 }
 function ecraConfirmar(){
- ecra('👆','Confirme que é você','Passo 1 de 2: use a <b>impressão digital</b>, o <b>rosto</b> ou o <b>PIN</b> deste aparelho.',
-  '<button class="bt" id="go">👆 Confirmar</button>');
+ ecra('👆','📱 Desbloqueie com o seu dispositivo','Passo 1 de 2: use o <b>PIN</b>, o <b>padrão</b> ou a <b>impressão digital</b> do seu dispositivo.',
+  '<button class="bt" id="go">Desbloquear</button>');
  document.getElementById('go').onclick=confirmar;
 }
 async function depoisDaChave(){
@@ -150,13 +164,13 @@ async function confirmar(){
   msg(t)}
 }
 
-/* ---- passo 2: PIN BBabilônia (6 números, não é o PIN do telemóvel) ---- */
+/* ---- passo 2: PIN BBabilônia (6 números, não é o PIN do dispositivo) ---- */
 var CAMPO='<input class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" autocorrect="off" spellcheck="false"';
 function soNumeros(el){el.addEventListener('input',function(){el.value=el.value.replace(/\D/g,'').slice(0,6)})}
 function ecraPin(p){
  if(p.bloqueado==='sempre'){ecra('⛔','Conta bloqueada','O PIN BBabilônia foi errado muitas vezes. Por segurança a conta ficou bloqueada. Fale com a BBabilônia para desbloquear.','');return}
  if(!p.tem_pin){
-  ecra('🔢','Crie o seu PIN BBabilônia','Passo 2 de 2: escolha <b>6 números</b> só seus. <b>Não use o PIN do telemóvel.</b> Vai ser pedido sempre que entrar no painel.',
+  ecra('🔢','Crie o seu PIN BBabilônia','Passo 2 de 2: escolha <b>6 números</b> só seus. <b>Não use o PIN do dispositivo.</b> Vai ser pedido sempre que entrar no painel.',
    '<div class="lb">Novo PIN</div>'+CAMPO+' id="p1"><div class="lb">Repita o PIN</div>'+CAMPO+' id="p2"><button class="bt" id="go">Guardar PIN</button>');
   var a=document.getElementById('p1'),b2=document.getElementById('p2');soNumeros(a);soNumeros(b2);a.focus();
   a.addEventListener('input',function(){if(a.value.length===6)b2.focus()});
@@ -170,7 +184,7 @@ function ecraPin(p){
   };
   return;
  }
- ecra('🔢','PIN BBabilônia','Passo 2 de 2: escreva o seu <b>PIN BBabilônia</b> (6 números). <b>Não é o PIN do telemóvel.</b>'+(p.bloqueado?'<br><b style="color:#dc2626">Bloqueado por '+esc(p.bloqueado)+' min.</b>':''),
+ ecra('🔢','PIN BBabilônia','Passo 2 de 2: escreva o seu <b>PIN BBabilônia</b> (6 números). <b>Não é o PIN do dispositivo.</b>'+(p.bloqueado?'<br><b style="color:#dc2626">Bloqueado por '+esc(p.bloqueado)+' min.</b>':''),
   CAMPO+' id="p1"><button class="bt" id="go">Entrar</button>');
  var c=document.getElementById('p1');soNumeros(c);c.focus();
  async function enviar(){
@@ -199,7 +213,7 @@ function ecraGerir(){
 function erroGerir(e){var d=e.dados||{};if(d.bloqueado==='sempre'){marcarSair();return ecraPin({tem_pin:true,bloqueado:'sempre'})}msg(e.message)}
 function marcarSair(){try{localStorage.setItem(OKK,JSON.stringify(oks().filter(function(x){return x!==aVer})))}catch(e){}}
 function ecraTrocar(){
- ecra('🔁','Trocar PIN','Escreva o PIN atual e depois o PIN novo (6 números, <b>não use o PIN do telemóvel</b>).',
+ ecra('🔁','Trocar PIN','Escreva o PIN atual e depois o PIN novo (6 números, <b>não use o PIN do dispositivo</b>).',
   '<div class="lb">PIN atual</div>'+CAMPO+' id="pa"><div class="lb">PIN novo</div>'+CAMPO+' id="p1"><div class="lb">Repita o PIN novo</div>'+CAMPO+' id="p2"><button class="bt" id="go">Guardar PIN novo</button><button class="bt l" id="vt">← Voltar</button>');
  var pa=document.getElementById('pa'),a=document.getElementById('p1'),c=document.getElementById('p2');[pa,a,c].forEach(soNumeros);pa.focus();
  document.getElementById('vt').onclick=ecraGerir;
@@ -227,9 +241,71 @@ function ecraEliminar(){
  };
 }
 
+/* ---- (26/11/2026) contas guardadas neste aparelho (dono, fornecedor e agentes; o cliente não) ----
+   A conta que já entrou fica guardada: ao voltar toca-se na conta e só se confirmam os 2 passos (dispositivo + PIN BBabilônia).
+   Email e palavra-passe só na primeira vez ou para entrar com outra conta. */
+var CONTAS='bb-contas',KEYSB='sb-dsfoqoeawvjafypycldz-auth-token',APIKEY='sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0';
+function contas(){try{var l=JSON.parse(localStorage.getItem(CONTAS)||'[]');return Array.isArray(l)?l:[]}catch(e){return[]}}
+function salvarContas(l){try{localStorage.setItem(CONTAS,JSON.stringify(l.slice(0,5)))}catch(e){}}
+function guardarConta(){
+ if(!EQUIPA||!protegido(caminho()))return;
+ var s=guardado();if(!s||!s.refresh_token||!s.user||!s.user.id)return;
+ var l=contas(),i=-1,um=s.user.user_metadata||{};
+ for(var k=0;k<l.length;k++)if(l[k].id===s.user.id){i=k;break}
+ var c={id:s.user.id,email:s.user.email||'',nome:um.nome||um.name||um.full_name||'',rt:s.refresh_token,ts:Date.now()};
+ if(i<0)l.unshift(c);else{if(l[i].rt===c.rt)return;c.nome=c.nome||l[i].nome;l[i]=c}
+ salvarContas(l);
+}
+function deveMostrarContas(){return EQUIPA&&protegido(caminho())&&!sessao()&&!usarEmail&&contas().length>0}
+function tirarOkG(sid){try{localStorage.setItem(OKK,JSON.stringify(oks().filter(function(x){return x!==sid})))}catch(e){}}
+function gravarSessao(sess){var m=modo();try{(m==='atd'?sessionStorage:localStorage).setItem(m==='atd'?'bb-atd':KEYSB,JSON.stringify(sess))}catch(e){}}
+function abrirContas(){contasAberto=true;f.style.visibility='hidden';cx.classList.remove('hide');desenharContas()}
+function fecharContas(){contasAberto=false;cx.classList.add('hide');f.style.visibility='visible'}
+function desenharContas(){
+ var l=contas();
+ bx.innerHTML='<div class="lg">BBABILÔNIA</div><h2>Contas guardadas neste aparelho</h2><p>Toque na sua conta e confirme com o dispositivo e o PIN.</p>'+
+  l.map(function(c,i){var tit=c.nome||mascarar(c.email);
+   return'<button type="button" class="ct" data-a="entrar" data-i="'+i+'"><div class="av">'+esc((tit||'?').charAt(0).toUpperCase())+'</div><div><b>'+esc(tit)+'</b>'+(c.nome&&c.email?'<small>'+esc(mascarar(c.email))+'</small>':'')+'</div><span class="ar">›</span></button>'+
+   '<div class="rmw"><button type="button" class="rm" data-a="remover" data-i="'+i+'">🗑️ Remover esta conta deste aparelho</button></div>'}).join('')+
+  '<div class="sep">ou</div><button type="button" class="bt l" data-a="email">Entrar com email e palavra-passe</button><div class="er" id="er"></div>';
+}
+function renovar(c){return fetch(URL_SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'Content-Type':'application/json',apikey:APIKEY},body:JSON.stringify({refresh_token:c.rt})})
+ .then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{ok:r.ok,j:j}})})}
+async function entrarConta(i){
+ var l=contas(),c=l[i];if(!c||restaurando)return;
+ restaurando=true;msg('A abrir a conta…',true);
+ try{
+  var r=await renovar(c);
+  if(!r.ok||!r.j.access_token){l.splice(i,1);salvarContas(l);throw new Error('Esta conta já não está guardada neste aparelho. Entre com email e palavra-passe.')}
+  var j=r.j,sid=dados(j.access_token).session_id||'';
+  c.rt=j.refresh_token;c.ts=Date.now();l[i]=c;salvarContas(l);   /* o token novo guarda-se logo: o antigo já não serve */
+  tirarOkG(sid);   /* volta a pedir os 2 passos, no aparelho e no servidor */
+  var tr=null;try{tr=await fetch('/api/pin-2fa',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+j.access_token},body:'{"acao":"trancar"}'})}catch(e){}
+  if(!tr||!tr.ok)throw new Error('Não foi possível abrir a conta agora. Tente outra vez.');   /* sem trancar o servidor, não se abre (senão saltava os 2 passos) */
+  gravarSessao({access_token:j.access_token,token_type:j.token_type||'bearer',expires_in:j.expires_in,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),refresh_token:j.refresh_token,user:j.user});
+  c.rt=j.refresh_token;c.ts=Date.now();l[i]=c;salvarContas(l);
+  usarEmail=false;restaurando=false;fecharContas();vigiar();return;
+ }catch(e){restaurando=false;if(!contas().length){usarEmail=true;fecharContas();return}desenharContas();msg(e.message||String(e))}
+}
+async function removerConta(i){
+ var l=contas(),c=l[i];if(!c)return;
+ if(!confirm('Remover esta conta deste aparelho?\nPara voltar a entrar vai precisar do email e da palavra-passe.'))return;
+ try{var r=await renovar(c);if(r.ok&&r.j.access_token)await fetch(URL_SB+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:APIKEY,Authorization:'Bearer '+r.j.access_token}})}catch(e){}
+ l=contas();l.splice(i,1);salvarContas(l);
+ if(!l.length){fecharContas()}else desenharContas();
+}
+bx.addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('[data-a]');if(!b||!contasAberto)return;
+ var a=b.getAttribute('data-a'),i=parseInt(b.getAttribute('data-i'),10);
+ if(a==='entrar')entrarConta(i);else if(a==='remover')removerConta(i);
+ else if(a==='email'){usarEmail=true;fecharContas();vigiar()}
+});
+
+/* "Entrar com outra conta": fecha esta entrada neste aparelho SEM apagar a conta guardada (só "Remover" a apaga) */
 async function sair(){
- try{var m=modo();var c=supabase.createClient(URL_SB,'sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0',{auth:m==='atd'?{storage:sessionStorage,storageKey:'bb-atd',autoRefreshToken:false}:{autoRefreshToken:false}});await c.auth.signOut()}catch(e){}
- try{if(modo()==='atd')sessionStorage.removeItem('bb-atd');else localStorage.removeItem('sb-dsfoqoeawvjafypycldz-auth-token')}catch(e){}
+ usarEmail=true;
+ try{var s=sessao();if(s){tirarOkG(s.sid);fetch('/api/pin-2fa',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.tok},body:'{"acao":"trancar"}'}).catch(function(){})}}catch(e){}
+ try{if(modo()==='atd')sessionStorage.removeItem('bb-atd');else localStorage.removeItem(KEYSB)}catch(e){}
  aberto=false;faltaAntes=false;cx.classList.add('hide');f.style.visibility='visible';try{f.contentWindow.location.reload()}catch(e){f.src=f.src}}
 
 f.addEventListener('load',function(){
@@ -262,6 +338,7 @@ if(/^(admin|administrator)\./i.test(location.hostname)){
  },5000);
 }
 if(falta()){faltaAntes=true;abrir()}
+vigiar();
 f.src=location.pathname+location.search+location.hash;
 
 setInterval(function(){var s=sessao();if(aberto&&s&&s.sid!==aVer){aberto=false}vigiar()},1000);

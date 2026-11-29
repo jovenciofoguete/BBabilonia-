@@ -120,7 +120,7 @@ async function iniciar(){
  mostra('app');contadores();
 }
 $('ent').onclick=async function(){var r=await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});if(r.error){$('lmsg').textContent='Email ou palavra-passe errados.';return}iniciar()};
-$('sair').onclick=$('sair0').onclick=async function(){await sb.auth.signOut();location.reload()};
+$('sair').onclick=$('sair0').onclick=function(){try{sessionStorage.removeItem('bb-atd')}catch(e){}try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(/^sb-.*-auth-token$/.test(k))localStorage.removeItem(k)}}catch(e){}location.reload()};
 
 /* ---------- separadores ---------- */
 function aba(t){

@@ -130,7 +130,8 @@
     /* (26/11/2026) link geral suppliers.bbabilonia.com: quem ainda não entrou vê a página de apresentação;
        "Abrir loja grátis" (…?criar=1) abre logo o criar conta */
     if (!sessao()) {
-      if (location.pathname === "/" && !/[#&?](access_token|error)=/.test(location.href)) { location.replace("/gongyingshang.html"); return; }
+      var guardadas = false; try { guardadas = JSON.parse(localStorage.getItem("bb-contas") || "[]").length > 0; } catch (e) {}
+      if (location.pathname === "/" && !guardadas && !/[#&?](access_token|error)=/.test(location.href)) { location.replace("/gongyingshang.html"); return; }
       if (/[?&]criar=1/.test(location.search)) modo(true);
     } else if (/[?&]criar=1/.test(location.search)) { try { history.replaceState(null, "", location.pathname); } catch (e) {} }
     carregar();

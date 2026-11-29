@@ -112,7 +112,7 @@ async function aprovacao(manual){
 }
 $('espV').onclick=async function(){var b=this;if(b.disabled)return;b.disabled=true;b.textContent='A verificar…';$('espM').textContent='';var ok=await aprovacao(true);b.disabled=false;b.textContent='Verificar agora';if(ok)iniciar()};
 $('ent').onclick=async function(){var r=await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});if(r.error){$('eMsg').textContent='Email ou palavra-passe errados.';return}iniciar()};
-$('sair').onclick=async function(){try{await sb.auth.signOut()}catch(e){}location.reload()};
+$('sair').onclick=function(){try{sessionStorage.removeItem('bb-atd')}catch(e){}try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(/^sb-.*-auth-token$/.test(k))localStorage.removeItem(k)}}catch(e){}location.reload()};
 document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){ABA=b.getAttribute('data-aba');document.querySelectorAll('.tabs button').forEach(function(x){x.classList.toggle('on',x===b)});carregar()}});
 function itens(l){
  return arr(l).map(function(i){var f=i.foto||i.image||i.imagem||'';

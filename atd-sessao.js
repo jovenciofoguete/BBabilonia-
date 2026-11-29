@@ -1,6 +1,6 @@
 /* atd-sessao.js — BBabilônia
    Segurança do atendimento (agentes, superiores e dono):
-   - a sessão do atendimento fica só neste separador: fechou, saiu (volta a pedir email e palavra-passe);
+   - a sessão do atendimento fica só neste separador: fechou ou saiu, a conta fica guardada neste aparelho e volta só com o dispositivo e o PIN (portao-2fa.html);
    - fica separada da sessão de cliente da loja;
    - 15 minutos sem mexer: sai sozinho. */
 /* (26/11/2026) passo onde a página abriu (o painel do atendimento reabre a lista de onde se foi para uma encomenda) */
@@ -16,7 +16,7 @@ if(/^(admin|administrator)\./i.test(location.hostname))window.ATD_AUTH={};
  function sair(){
   if(!temSessao()){mexeu();return}
   var ir=function(){location.href='atendimento.html?saiu=1'};
-  try{window.sb.auth.signOut().then(ir,ir)}catch(e){try{sessionStorage.removeItem('bb-atd')}catch(x){}ir()}
+  try{sessionStorage.removeItem('bb-atd')}catch(x){}ir()  /* (26/11/2026) sai só neste separador: a conta fica guardada e volta com os 2 passos */
  }
  function mexeu(){clearTimeout(t);t=setTimeout(sair,LIM)}
  ['click','keydown','touchstart','scroll','mousemove','input'].forEach(function(e){document.addEventListener(e,mexeu,{passive:true,capture:true})});
@@ -68,7 +68,7 @@ if(/^(admin|administrator)\./i.test(location.hostname))window.ATD_AUTH={};
    '</div><button class="sair" type="button" id="bb-ini-sair">🚪 Sair</button>';
   main.parentNode.insertBefore(d,main);
   d.querySelectorAll('.esc').forEach(function(x){x.textContent='● A sua área'});
-  document.getElementById('bb-ini-sair').onclick=async function(){try{await window.sb.auth.signOut()}catch(e){}location.replace('atendimento.html')};
+  document.getElementById('bb-ini-sair').onclick=function(){try{sessionStorage.removeItem('bb-atd')}catch(e){}try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(/^sb-.*-auth-token$/.test(k))localStorage.removeItem(k)}}catch(e){}location.replace('atendimento.html')};
  }
  /* seta "←" no cabeçalho e botão Voltar do telemóvel: voltar ao início */
  var voltarPosto=false;
@@ -111,7 +111,7 @@ if(/^(admin|administrator)\./i.test(location.hostname))window.ATD_AUTH={};
   b.innerHTML='<h2>👑 É o dono da plataforma</h2><p>Para abrir o atendimento como dono tem de confirmar a impressão digital e o PIN BBabilônia. Isso faz-se no painel do dono.</p>'+
    '<a class="bt" style="text-align:center;text-decoration:none" href="https://administrator.bbabilonia.com/atendimento.html">🔐 Abrir o atendimento no painel do dono</a>'+
    '<button class="bt l" id="bb-dono-sair" type="button">Sair</button>';
-  document.getElementById('bb-dono-sair').onclick=async function(){try{await window.sb.auth.signOut()}catch(e){}location.reload()};
+  document.getElementById('bb-dono-sair').onclick=function(){try{sessionStorage.removeItem('bb-atd')}catch(e){}try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(/^sb-.*-auth-token$/.test(k))localStorage.removeItem(k)}}catch(e){}location.reload()};
  }
  var aRever=false;
  async function rever(){
