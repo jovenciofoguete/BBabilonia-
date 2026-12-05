@@ -145,6 +145,7 @@ function montar(){
     if(!g.foto&&k)g.foto=procura(P,k,0);
     if(!g.foto&&!k)g.foto=urlDe(imgs[0])||P.image_url||"";
     if(g.foto&&chaves.length>1&&g.foto===(P.image_url||"")&&Object.keys(distintas).length<2)g.foto="";
+    if(k){var vz=versaoDe(k);if(vz&&vz.foto)g.foto=vz.foto}
     g.tams.sort(function(a,b){
       var ia=ordem.indexOf(a.tam.toUpperCase()),ib=ordem.indexOf(b.tam.toUpperCase());
       if(ia>-1&&ib>-1)return ia-ib;
@@ -173,6 +174,13 @@ function montar(){
     });
     d.innerHTML=f+h+'</div>';
     d.querySelector(".nome-cor").textContent=g.cor||"Quantidade";
+    var vv=versaoDe(g.cor);
+    if(vv){
+      var nc=d.querySelector(".nome-cor");nc.textContent="";
+      var sp=obj(vv.specs),ks=Object.keys(sp);
+      var t1=document.createElement("div");t1.textContent=ks.length?ks.map(function(k){return sp[k]}).join(" · "):vv.nome;nc.appendChild(t1);
+      var t2=document.createElement("div");t2.className="preco";t2.style.fontSize="1.05rem";t2.textContent=Number(vv.preco).toLocaleString("pt-PT")+" "+moeda;nc.appendChild(t2);
+    }
     var bs=d.querySelectorAll(".tam b");
     g.tams.forEach(function(t,i){bs[i].textContent=t.tam||"Qtd"});
     box.appendChild(d);
@@ -189,6 +197,10 @@ function montar(){
 }
 
 function obj(x){x=parse(x);return(x&&typeof x==="object"&&!Array.isArray(x))?x:{}}
+/* (05/12/2026) versões na mesma publicação (ex.: laptops): cada versão tem o seu preço e os seus detalhes */
+function versoes(){var v=parse(P&&P.versoes);return Array.isArray(v)?v:[]}
+function versaoDe(cor){var k=norm(cor);return versoes().filter(function(v){return norm(v.nome)===k})[0]||null}
+function precoDe(g){var v=g&&versaoDe(g.cor);return v&&Number(v.preco)>0?Number(v.preco):preco}
 function desenharOpcoes(){
   var box=document.getElementById("opcoes");box.innerHTML="";
   var op=obj(P.opcoes);
@@ -269,8 +281,9 @@ function escolhidos(){
 
 function totais(){
   var e=escolhidos(),n=0;
-  e.forEach(function(x){n+=x.q});
-  document.getElementById("total").textContent=(n*preco).toLocaleString("pt-PT")+" "+moeda;
+  var vt=0;
+  e.forEach(function(x){n+=x.q;vt+=x.q*precoDe(x.g)});
+  document.getElementById("total").textContent=vt.toLocaleString("pt-PT")+" "+moeda;
   var fa=perfil?faltaEscolher():[];
   var rs=document.getElementById("resumo");
   if(!grupos.length)rs.textContent="Sem stock disponível";
@@ -286,7 +299,7 @@ document.getElementById("add").onclick=function(){
     var extra=resumoEscolha();
     var ex=c.filter(function(i){return i.id===P.id&&i.cor===x.g.cor&&i.tamanho===x.t.tam&&(i.extra||"")===extra})[0];
     if(ex){ex.qtd=(Number(ex.qtd)||0)+x.q}
-    else c.push({id:P.id,nome:P.nome_,cor:x.g.cor,tamanho:x.t.tam,qtd:x.q,preco:preco,moeda:moeda,foto:x.g.foto||P.image_url||"",extra:extra,opcoes:JSON.parse(JSON.stringify(escolha)),medidas:escolha["Modo"]==="Medidas personalizadas"?JSON.parse(JSON.stringify(medidas)):null});
+    else c.push({id:P.id,nome:P.nome_,cor:x.g.cor,tamanho:x.t.tam,qtd:x.q,preco:precoDe(x.g),moeda:moeda,foto:x.g.foto||P.image_url||"",extra:extra,opcoes:JSON.parse(JSON.stringify(escolha)),medidas:escolha["Modo"]==="Medidas personalizadas"?JSON.parse(JSON.stringify(medidas)):null});
   });
   localStorage.setItem("carrinho",JSON.stringify(c));
   contar();
@@ -309,7 +322,7 @@ document.getElementById("add").onclick=function(){
     moeda=P.currency||"MZN";
     document.title=P.nome_+" – BBabilônia";
     document.getElementById("nome").textContent=P.nome_;
-    document.getElementById("preco").textContent=preco.toLocaleString("pt-PT")+" "+moeda;
+    document.getElementById("preco").textContent=(versoes().length>1?"A partir de ":"")+preco.toLocaleString("pt-PT")+" "+moeda;
     document.getElementById("msg").style.display="none";
     return fetch(SB+"/rest/v1/categories?select=*&limit=5000",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}})
       .then(function(r){return r.json()}).catch(function(){return[]})
