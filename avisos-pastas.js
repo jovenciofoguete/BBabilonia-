@@ -213,14 +213,14 @@
     });
     function tg(g) { return g.itens.length ? tempo(g.itens[0]) : (g.t || 0); }
     lista.sort(function (x, y) { return tg(y) - tg(x); });
-    var outros = G.rec.filter(function (p) { return !p.k; })[0], sub = document.createElement("div");
+    var sub = document.createElement("div");
     el.innerHTML = ""; el.appendChild(sub);
     window.BBEnc.montar(sub, {
       id: "fornecedor", sb: SB, grupos: lista,
       destino: function (k) { return "fornecedor-envios.html?pedido=" + encodeURIComponent(k); },
       ler: function (itens) { lerPasta({ itens: itens }); return Promise.resolve(); },
-      antigas: G.velhas.length, abrirAntigas: function () { S.vista = { t: "antigas" }; desenhar(el); },
-      outros: outros, abrirOutros: function () { S.vista = { t: "pedido", k: "", volta: "raiz" }; desenhar(el); }
+      antigas: G.velhas.length, abrirAntigas: function () { S.vista = { t: "antigas" }; desenhar(el); }
+      /* (05/12/2026) sem "📋 Outros avisos": cada aviso sem encomenda aparece no seu lugar, no cartão do painel do vendedor (perfil-loja-painel.js) */
     });
     if (S.depois) S.depois();
   }

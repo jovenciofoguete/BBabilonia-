@@ -61,9 +61,14 @@ function passos() {
   return '<div class="cx"><h2>Começar a vender</h2>' + L.map(function (p, i) { return '<div class="ps ' + p[2] + '"><i>' + (p[2] === "feito" ? "✓" : p[2] === "erro" ? "!" : i + 1) + "</i><div><b>" + esc(p[0]) + "</b><span>" + esc(p[1]) + "</span></div>" + (p[3] ? '<a class="bt p" href="' + p[4] + '">' + esc(p[3]) + "</a>" : "") + "</div>"; }).join("") + "</div>";
 }
 function lnProd(p, edit) {
-  var f = fotoDe(p), st = stockDe(p), pub = p.active !== false;
-  return '<div class="ln">' + (f ? '<img loading="lazy" alt="" src="' + esc(f) + '">' : '<div class="sf">Sem foto</div>') + '<div class="t"><b>' + esc(p.name || "Produto") + "</b><span>" + num(p.price, p.currency || "MZN") + " · " + (st > 0 ? "Stock " + st : '<b style="display:inline;color:#b91c1c">Sem stock</b>') + "</span></div>" +
-    '<div class="ac"><span class="bdg ' + (pub ? "b-ok" : "b-cz") + '">' + (pub ? "Publicado" : "Oculto") + "</span>" + (edit ? '<button class="bt" data-ed="' + esc(p.id) + '">Editar</button>' : "") + '<a class="bt" href="produto-bbabilonia.html?id=' + encodeURIComponent(p.id) + '">Ver</a></div></div>';
+  var f = fotoDe(p), st = stockDe(p), pub = p.active !== false, fe = p.fotos_estado || "ok";
+  /* (05/12/2026) fotos verificadas depois de publicar: em verificação / recusado com o motivo e ponto vermelho */
+  var est = fe === "recusada" ? '<span class="bdg" style="background:#fee2e2;color:#991b1b">❌ Recusado</span>'
+    : fe === "por_verificar" ? '<span class="bdg" style="background:#fef3c7;color:#92400e">🔍 Em verificação</span>'
+    : '<span class="bdg ' + (pub ? "b-ok" : "b-cz") + '">' + (pub ? "Publicado" : "Oculto") + "</span>";
+  return '<div class="ln">' + (f ? '<img loading="lazy" alt="" src="' + esc(f) + '">' : '<div class="sf">Sem foto</div>') + '<div class="t"><b>' + esc(p.name || "Produto") + "</b><span>" + num(p.price, p.currency || "MZN") + " · " + (st > 0 ? "Stock " + st : '<b style="display:inline;color:#b91c1c">Sem stock</b>') + "</span>" +
+    (fe === "recusada" ? '<span class="bbvp-m" style="display:block;color:#b91c1c;font-weight:700">🔴 ' + esc(p.fotos_motivo || "Foto recusada") + " Troque a foto em Editar.</span>" : "") + "</div>" +
+    '<div class="ac">' + est + (edit ? '<button class="bt" data-ed="' + esc(p.id) + '">Editar</button>' : "") + '<a class="bt" href="produto-bbabilonia.html?id=' + encodeURIComponent(p.id) + '">Ver</a></div></div>';
 }
 function lnPed(p) {
   var e = estPed(p), it = arr(p.items), f = it[0] && it[0].foto;
@@ -86,8 +91,9 @@ function bloqueado(nome) {
 /* ---------- menu de cartões coloridos ---------- */
 function menu() {
   var f = S.user.id, nm = msgsNovas().length, npor = D.peds.filter(function (p) { return estPed(p)[2] === "por"; }).length;
+  var nrec = D.prods.filter(function (p) { return p.fotos_estado === "recusada"; }).length;
   var C = [
-    ["Produtos", [["c2", "📦", "Produtos", "Ver, editar, ocultar e pesquisar", "#produtos", 1], ["c2", "➕", "Publicar produto", "Fotos, cores, tamanhos, stock e vídeo", "registar-produto.html", 1], ["c3", "📝", "Detalhes do produto", "Especificações e opções obrigatórias", "detalhes-fornecedor.html", 1]]],
+    ["Produtos", [["c2", "📦", "Produtos", "Ver, editar, ocultar e pesquisar", "#produtos", 1, nrec], ["c2", "➕", "Publicar produto", "Fotos, cores, tamanhos, stock e vídeo", "registar-produto.html", 1], ["c3", "📝", "Detalhes do produto", "Especificações e opções obrigatórias", "detalhes-fornecedor.html", 1]]],
     ["Encomendas e dinheiro", [["c8", "🧾", "Encomendas", "Todas as encomendas e os estados", "#encomendas", 1, npor], ["c8", "🚚", "Por enviar e Enviados", "Fotos do pacote, rastreamento e marcar enviado", "fornecedor-envios.html", 1], ["c10", "⚠️", "Disputas e reembolsos", "Responder ao cliente e ver as decisões", "fornecedor-disputas.html", 1], ["c4", "✅", "Entregues e saldo", "Saldo retido, entregues e marcar como entregue", "fornecedor-saldo.html", 1]]],
     ["Clientes e vendas", [["c5", "💬", "Mensagens", "Conversas com os clientes", "#mensagens", 0, nm], ["c7", "🔔", "Avisos", "Pedidos, pagamentos e mensagens", "avisos.html", 0], ["c3", "📊", "Estatísticas", "Visitas, vendas e produtos mais vistos", "#estatisticas", 1], ["c11", "📣", "Marketing", "Lives e partilhar a loja e os produtos", "#marketing", 1]]],
     ["A minha loja", [["c1", "🏪", "A minha loja", "Perfil, documentos e estado", "#loja", 0], ["c9", "⚙️", "Editar a loja", "Países de entrega, meios de envio e descrição", "loja-editar.html", 1], ["c6", "🛍️", "Ver a minha loja", "Como os clientes veem a sua loja", "loja.html?f=" + encodeURIComponent(f), 0], ["c12", "👤", "Conta", "Email, palavra-passe e sair", "#conta", 0], ["c6", "🎧", "Centro de ajuda", "Perguntas frequentes e regras", "#ajuda", 0]]]

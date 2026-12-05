@@ -101,6 +101,24 @@
     return l;
   }
 
+  /* ---------- a recusa no seu lugar (painel do vendedor) ---------- */
+  function marcarLinha(id, estado, motivo) {
+    var a = d.querySelector('.ln a[href*="id=' + encodeURIComponent(id) + '"]'), ln = a && a.closest(".ln"); if (!ln) return;
+    var b = ln.querySelector(".bdg"), t = ln.querySelector(".t");
+    var velho = ln.querySelector(".bbvp-m"); if (velho) velho.remove();
+    if (estado === "ok") { if (b) { b.className = "bdg b-ok"; b.textContent = "Publicado"; } return; }
+    if (b) { b.className = "bdg"; b.style.cssText = "background:#fee2e2;color:#991b1b"; b.textContent = "❌ Recusado"; }
+    if (t) { var m = d.createElement("span"); m.className = "bbvp-m"; m.style.cssText = "display:block;color:#b91c1c;font-weight:700"; m.textContent = "🔴 " + (motivo || "Foto recusada"); t.appendChild(m); }
+  }
+  function contarRecusados(n) {
+    var c = d.querySelector('a.c[href="#produtos"]'); if (!c) return;
+    if (c.querySelector(".nb:not(.bbvp-nb)")) return;   /* o painel já mostra o número */
+    var i = c.querySelector(".bbvp-nb");
+    if (!n) { if (i) i.remove(); return; }
+    if (!i) { i = d.createElement("i"); i.className = "nb bbvp-nb"; c.appendChild(i); }
+    i.textContent = n;
+  }
+
   /* ---------- ciclo: verifica uma publicação de cada vez ---------- */
   var aCorrer = false;
   async function correr() {
@@ -119,17 +137,19 @@
         aviso("<b>🔍 A verificar as fotos de " + (lista.length - i) + " publicação(ões)…</b><small>" + esc(it.nome || "") + " · Fica escondida na plataforma até acabar. Não feche a página.</small>");
         if (!window.FiltroImagem) { falhou = true; break; }
         var res = { ok: true };
-        for (var j = 0; j < it.fotos.length && res.ok; j++) res = await verificarFoto(it.fotos[j]);
+        for (var j = 0; j < it.fotos.length && res.ok; j++) {
+          res = await verificarFoto(it.fotos[j]);
+          if (!res.ok && !res.erro && it.fotos.length > 1) res.motivo = (res.motivo || "") + " (foto " + (j + 1) + " de " + it.fotos.length + ")";
+        }
         if (res.ok && it.video) res = await verificarVideo(it.video);
         if (res.erro) { falhou = true; break; }      /* sem internet: tenta mais tarde, continua escondida */
         await rpc("publicacao_fotos_resultado", { p_tipo: it.tipo, p_id: it.id, p_ok: !!res.ok, p_motivo: res.ok ? null : res.motivo });
         if (!res.ok) rec.unshift({ tipo: it.tipo, id: it.id, nome: it.nome, motivo: res.motivo });
+        marcarLinha(it.id, res.ok ? "ok" : "recusada", res.motivo);
       }
-      if (rec.length) {
-        var chave = rec.map(function (x) { return x.id; }).join(",");
-        aviso("<b>❌ Publicação recusada: troque a foto</b><small>Fica escondida na plataforma até trocar a foto.</small>" +
-          rec.slice(0, 5).map(function (x) { return '<div class="rc"><b>' + esc(x.nome || (x.tipo === "servico" ? "Anúncio" : "Produto")) + "</b>" + esc(x.motivo || "") + "</div>"; }).join(""), chave);
-      } else if (falhou) aviso("<b>⏳ Ainda há publicações em verificação</b><small>Verifique a internet. A verificação continua quando a ligação voltar.</small>");
+      /* (05/12/2026) a recusa aparece no seu lugar: na linha do produto (ponto vermelho e motivo) e no cartão 📦 Produtos */
+      contarRecusados(rec.filter(function (x) { return x.tipo === "produto"; }).length);
+      if (falhou) aviso("<b>⏳ Ainda há publicações em verificação</b><small>Verifique a internet. A verificação continua quando a ligação voltar.</small>");
       else if (lista.length) { aviso("<b>✅ Fotos verificadas</b><small>As publicações já estão visíveis na plataforma.</small>"); setTimeout(function () { aviso(""); }, 4000); }
       else aviso("");
     } finally { aCorrer = false; }

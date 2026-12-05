@@ -144,3 +144,76 @@
 })();
 /* (05/12/2026) fotos verificadas depois de publicar (verificar-publicacoes.js) */
 (function(){if(typeof document==="undefined"||document.querySelector("script[src*=\"verificar-publicacoes.js\"]"))return;var s=document.createElement("script");s.src="verificar-publicacoes.js?v=1";(document.head||document.documentElement).appendChild(s)})();
+
+/* (05/12/2026) cada aviso no seu lugar: os avisos sem encomenda aparecem como número vermelho no cartão do painel
+   a que dizem respeito (saldo, envios, disputas, documentos, a minha loja…). Ao tocar no cartão ficam lidos.
+   Os avisos de encomendas continuam em 🔔 Avisos (Novos pedidos | Pedidos em processo). */
+(function () {
+  if (window.__bbAvisosCartoes) return; window.__bbAvisosCartoes = 1;
+  var d = document, SB = "https://dsfoqoeawvjafypycldz.supabase.co", K = "sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0", CH = "sb-dsfoqoeawvjafypycldz-auth-token";
+  function sessao() { try { var s = JSON.parse(localStorage.getItem(CH) || "null"); if (s && s.currentSession) s = s.currentSession; return s && s.access_token ? s : null; } catch (e) { return null; } }
+  function uid(s) { try { return s.user && s.user.id || JSON.parse(atob(s.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub; } catch (e) { return ""; } }
+  function pedidoDe(a) {
+    var t = (a.titulo || "") + " " + (a.texto || "");
+    if (/#([0-9a-f]{6,8})\b/i.test(t) || /\bpedido\s+([0-9a-f]{8})\b/i.test(t)) return true;
+    return /[?&](?:pedido|order|order_id|o)=([0-9a-f]{8})/i.test(String(a.link || ""));
+  }
+  function pagina(l) { return String(l || "").split(/[?#]/)[0].split("/").pop().replace(/\.html$/i, "").toLowerCase(); }
+  var CARTAO = {
+    "fornecedor-saldo": 'a.c[href="fornecedor-saldo.html"]', "levantamento": 'a.c[href="fornecedor-saldo.html"]', "meios-receber": 'a.c[href="fornecedor-saldo.html"]',
+    "fornecedor-envios": 'a.c[href="fornecedor-envios.html"]', "fornecedor-disputas": 'a.c[href="fornecedor-disputas.html"]', "disputa": 'a.c[href="fornecedor-disputas.html"]',
+    "loja-editar": 'a.c[href="loja-editar.html"]', "detalhes-fornecedor": 'a.c[href="detalhes-fornecedor.html"]',
+    "registar-produto": 'a.c[href="#produtos"]', "fornecedor-novo": 'a.c[href="#produtos"]', "produto-vendedor": 'a.c[href="#produtos"]', "produto-bbabilonia": 'a.c[href="#produtos"]',
+    "meus-documentos": "#bbpp-docs", "chat": null, "chat-novo2": null, "conversas": null, "avisos": null, "avisos-vendedor": null
+  };
+  var L = [], ultimo = 0, aLer = false;
+  function cartaoDe(a) {
+    var p = pagina(a.link);
+    if (Object.prototype.hasOwnProperty.call(CARTAO, p)) return CARTAO[p];
+    return 'a.c[href="#loja"]';                     /* loja, perfil, aprovação, BI e o resto: "A minha loja" */
+  }
+  function carregar() {
+    var s = sessao(); if (!s || aLer) return;
+    if (Date.now() - ultimo < 25000) return;
+    ultimo = Date.now(); aLer = true;
+    fetch(SB + "/rest/v1/avisos?select=id,titulo,texto,link&lido=eq.false&user_id=eq." + encodeURIComponent(uid(s)) + "&order=created_at.desc&limit=200",
+      { headers: { apikey: K, Authorization: "Bearer " + s.access_token } })
+      .then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
+      .then(function (l) { aLer = false; L = (l || []).filter(function (a) { return !pedidoDe(a) && cartaoDe(a); }); pintar(); });
+  }
+  function pintar() {
+    d.querySelectorAll(".bbav-nb").forEach(function (x) { x.remove(); });
+    var g = {};
+    L.forEach(function (a) { var c = cartaoDe(a); (g[c] = g[c] || []).push(a.id); });
+    Object.keys(g).forEach(function (sel) {
+      var c = d.querySelector(sel); if (!c) return;
+      var i = d.createElement("i"); i.className = "nb bbav-nb"; i.textContent = g[sel].length;
+      if (c.querySelector(".nb:not(.bbav-nb)")) i.style.cssText = "left:10px;right:auto";
+      c.setAttribute("data-bbav", g[sel].join(",")); c.appendChild(i);
+    });
+  }
+  d.addEventListener("click", function (e) {
+    var c = e.target.closest && e.target.closest("[data-bbav]"); if (!c) return;
+    var ids = c.getAttribute("data-bbav").split(",").filter(Boolean), s = sessao();
+    c.removeAttribute("data-bbav"); var i = c.querySelector(".bbav-nb"); if (i) i.remove();
+    L = L.filter(function (a) { return ids.indexOf(a.id) < 0; });
+    if (!s || !ids.length) return;
+    fetch(SB + "/rest/v1/avisos?id=in.(" + ids.map(encodeURIComponent).join(",") + ")", { method: "PATCH", keepalive: true,
+      headers: { apikey: K, Authorization: "Bearer " + s.access_token, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ lido: true }) }).catch(function () {});
+  }, true);
+  var t = null;
+  function arrancar() {
+    if (!d.body) return setTimeout(arrancar, 100);
+    carregar(); setInterval(carregar, 5000);
+    new MutationObserver(function (ms) {
+      if (ms.every(function (m) { return m.target.classList && (m.target.classList.contains("bbav-nb") || (m.target.closest && m.target.closest(".bbav-nb"))); })) return;
+      clearTimeout(t); t = setTimeout(pintarSeFaltar, 120);
+    }).observe(d.body, { childList: true, subtree: true });
+  }
+  function pintarSeFaltar() {
+    if (!L.length) return;
+    var precisa = L.some(function (a) { var c = d.querySelector(cartaoDe(a)); return c && !c.querySelector(".bbav-nb"); });
+    if (precisa) pintar();
+  }
+  arrancar();
+})();

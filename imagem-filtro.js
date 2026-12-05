@@ -63,12 +63,20 @@
     return o;
   }
 
+  /* (05/12/2026) só conta como código QR o que se lê de verdade: texto com pelo menos 6 letras legíveis
+     (riscas, xadrez e padrões de tecido davam leituras falsas com 1 ou 2 letras sem sentido) */
+  function qrValido(r) {
+    var s = String((r && (r.rawValue != null ? r.rawValue : r.data)) || '').trim();
+    if (s.length < 6) return false;
+    var leg = (s.match(/[\x20-\x7E\u00A0-\u024F\u4E00-\u9FFF]/g) || []).length;
+    return leg / s.length >= 0.85;
+  }
   async function temQR(c) {
     if (window.BarcodeDetector) {
       try {
         var det = new window.BarcodeDetector({ formats: ['qr_code'] });
         var r = await det.detect(c);
-        if (r && r.length) return true;
+        if (r && r.some(qrValido)) return true;
       } catch (e) {}
     }
     await carregar(JSQR, function () { return typeof window.jsQR === 'function'; });
@@ -77,13 +85,13 @@
       [0, H >> 1, W >> 1, H - (H >> 1)], [W >> 1, H >> 1, W - (W >> 1), H - (H >> 1)]];
     for (var i = 0; i < areas.length; i++) {
       var a = areas[i], im = ctx.getImageData(a[0], a[1], a[2], a[3]);
-      if (window.jsQR(im.data, im.width, im.height, { inversionAttempts: 'attemptBoth' })) return true;
+      if (qrValido(window.jsQR(im.data, im.width, im.height, { inversionAttempts: 'attemptBoth' }))) return true;
     }
     var p = document.createElement('canvas');
     p.width = Math.max(1, W >> 1); p.height = Math.max(1, H >> 1);
     p.getContext('2d').drawImage(c, 0, 0, p.width, p.height);
     var im2 = p.getContext('2d').getImageData(0, 0, p.width, p.height);
-    return !!window.jsQR(im2.data, im2.width, im2.height, { inversionAttempts: 'attemptBoth' });
+    return qrValido(window.jsQR(im2.data, im2.width, im2.height, { inversionAttempts: 'attemptBoth' }));
   }
 
   async function lerTexto(c) {
