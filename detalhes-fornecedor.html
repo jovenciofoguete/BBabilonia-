@@ -59,7 +59,7 @@ $("entrar").onclick=function(){
 sb.auth.getSession().then(function(r){if(r.data&&r.data.session){$("login").style.display="none";$("app").style.display="block";carregar()}});
 
 function carregar(){
-  Promise.all([sb.from("products").select("*"),sb.from("categories").select("*").limit(5000)]).then(function(r){
+  Promise.all([sb.from("products").select("*"),(async function(){var t=[];for(var o=0;o<20000;o+=1000){var r=await sb.from("categories").select("*").order("id").range(o,o+999);if(r.error)return t.length?{data:t}:r;t=t.concat(r.data||[]);if(!r.data||r.data.length<1000)break}return{data:t,error:null}})()]).then(function(r){
     if(r[0].error){say("Não consegui ler os produtos: "+r[0].error.message);return}
     prods=r[0].data||[];cats=r[1].data||[];
     var s=$("prod");s.innerHTML="";

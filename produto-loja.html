@@ -324,8 +324,8 @@ document.getElementById("add").onclick=function(){
     document.getElementById("nome").textContent=P.nome_;
     document.getElementById("preco").textContent=(versoes().length>1?"A partir de ":"")+preco.toLocaleString("pt-PT")+" "+moeda;
     document.getElementById("msg").style.display="none";
-    return fetch(SB+"/rest/v1/categories?select=*&limit=5000",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}})
-      .then(function(r){return r.json()}).catch(function(){return[]})
+    /* (05/12/2026) todas as categorias (o servidor dá no máximo 1000 de cada vez) */
+    return (async function(){var t=[];for(var o=0;o<20000;o+=1000){var r=await fetch(SB+"/rest/v1/categories?select=*&order=id&offset="+o+"&limit=1000",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});var pg=await r.json();if(!Array.isArray(pg))break;t=t.concat(pg);if(pg.length<1000)break}return t})().catch(function(){return[]})
       .then(function(cs){
         perfil=perfilDe(caminhoDe(Array.isArray(cs)?cs:[],P.category_id));
         desenharOpcoes();montar();desenharDetalhes();totais();

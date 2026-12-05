@@ -18,6 +18,24 @@
     return null;
   }
 
+  /* (05/12/2026) pesquisa por singular/plural e por outros nomes:
+     "telemóvel" e "celular" encontram Telemóveis, "laptop" encontra Portáteis, "calção" encontra Calções */
+  var SIN = {
+    celular: ['telemov', 'smartphone'], celulares: ['telemov', 'smartphone'], telefone: ['telemov', 'telefone'], smartphone: ['telemov', 'smartphone'],
+    laptop: ['laptop', 'portat', 'macbook', 'notebook'], notebook: ['laptop', 'portat', 'notebook'], computador: ['computad', 'portat'],
+    tv: ['televis', 'tv'], televisao: ['televis', 'tv'], tenis: ['tenis', 'sapatilh'], sapatilha: ['sapatilh', 'tenis'],
+    frigorifico: ['frigorif', 'geleira'], geleira: ['geleira', 'frigorif'], carro: ['carro', 'automov', 'viatura'], mota: ['mota', 'motorizada', 'moto']
+  };
+  function raiz(w) { return w.length > 5 ? w.slice(0, Math.max(4, w.length - 2)) : w.replace(/(es|s)$/, '').slice(0, Math.max(3, w.length - 1)); }
+  function bate(texto, q) {
+    if (texto.indexOf(q) > -1) return true;
+    var ps = texto.split(/[^a-z0-9]+/);
+    return q.split(/\s+/).filter(Boolean).every(function (w) {
+      var rs = (SIN[w] || []).concat([raiz(w)]);
+      return rs.some(function (r) { return ps.some(function (p) { return p.indexOf(r) === 0; }); });
+    });
+  }
+
   function render() {
     if (!sel) return;
     var q = norm(input.value);
@@ -29,7 +47,7 @@
       var name = parts.pop();
       var group = parts.join(' › ');
       if (!group && o.parentNode.tagName === 'OPTGROUP') group = o.parentNode.label;
-      if (q && norm(o.text + ' ' + group).indexOf(q) < 0) return;
+      if (q && !bate(norm(o.text + ' ' + group), q)) return;
       if (group && group !== lastGroup) {
         var h = document.createElement('div');
         h.textContent = group;

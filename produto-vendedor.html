@@ -94,7 +94,7 @@ async function iniciar(){
  try{var r=await get("products?id=eq."+encodeURIComponent(id)+"&select=*",s.access_token);p=r[0]||null}catch(e){}
  if(!p){try{var r2=await get("products?id=eq."+encodeURIComponent(id)+"&select=*");p=r2[0]||null}catch(e){}}
  if(!p){$("conteudo").innerHTML='<div class="estado">Produto não encontrado.</div>';return}
- try{cats=await get("categories?select=id,name,parent_id&limit=5000")}catch(e){cats=[]}
+ try{for(var co=0;co<20000;co+=1000){var cp=await get("categories?select=id,name,parent_id&order=id&offset="+co+"&limit=1000");cats=cats.concat(cp||[]);if(!cp||cp.length<1000)break}}catch(e){}
  var caminho=[],c=cats.filter(function(x){return x.id===p.category_id})[0],n=0;
  while(c&&n<8){caminho.unshift(c.name);c=cats.filter(function(x){return x.id===c.parent_id})[0];n++}
  var meu=s.user&&String(p.supplier_id)===String(s.user.id);

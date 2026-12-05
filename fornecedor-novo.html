@@ -59,6 +59,9 @@ button{padding:12px 16px;border-radius:10px;border:1px solid var(--line);backgro
 <script src="tamanhos-stock.js"></script>
 <script>
 const sb=supabase.createClient('https://dsfoqoeawvjafypycldz.supabase.co','sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0');
+/* (05/12/2026) categorias: o servidor dá no máximo 1000 de cada vez; aqui junta todas (Telemóveis e as outras depois da letra P) */
+(function(){const of=sb.from.bind(sb);sb.from=function(t){if(t!=='categories')return of(t);let sel='*',ord=null;const o={select(s){sel=s||'*';return o},order(c,op){ord=[c,op];return o},limit(){return o},range(){return o},
+ then(res,rej){return (async()=>{let all=[];for(let i=0;i<20000;i+=1000){let q=of('categories').select(sel);q=ord?q.order(ord[0],ord[1]||{}):q.order('id');const r=await q.range(i,i+999);if(r.error)return all.length?{data:all,error:null}:r;all=all.concat(r.data||[]);if(!r.data||r.data.length<1000)break}if(ord)all.sort((a,b)=>String(a[ord[0]]).localeCompare(String(b[ord[0]]),'pt'));return {data:all,error:null}})().then(res,rej)}};return o}})();
 const $=i=>document.getElementById(i);
 let user=null,fotos=[],cores=[],video=null;
 const msg=t=>$('m').textContent=t;
