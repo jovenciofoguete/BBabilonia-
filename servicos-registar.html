@@ -58,7 +58,8 @@ select:focus,input:focus,textarea:focus{outline:none;border-color:#ff6a00}
 .cob .bp{border:0;border-radius:10px;padding:9px 12px;font-weight:800;color:#fff;background:#10b981;margin-top:6px}
 .hide{display:none!important}
 </style>
-<script src="cartao-pagar.js?v=1"></script></head>
+<script src="cartao-pagar.js?v=1"></script>
+<script src="verificar-publicacoes.js?v=1"></script></head>
 <body>
 <script>/* Botão voltar do telemóvel: volta aos serviços e nunca sai do site */
 (function(){var H='servicos.html';try{var r=document.referrer?new URL(document.referrer):null;if(r&&r.host===location.host&&history.length>1)return}catch(e){}
@@ -282,7 +283,7 @@ $('gravar').onclick=async function(){
   try{localStorage.setItem('bb-serv-prov-'+INI.pais,prov)}catch(e){}
   FOTOS=[];pintarFotos();['desc','preco'].forEach(function(x){$(x).value=''});
   var x=r.data||{};
-  if(x.visivel)msg('✅ Publicado. Já aparece em "Aluguer, serviços e diversos" ('+prov+'). Pode publicar mais.',true);
+  if(x.visivel)msg((urls.length?'✅ Publicado. As fotos estão a ser verificadas (contactos, links, QR code). Logo a seguir aparece em "Aluguer, serviços e diversos" ('+prov+'). Não feche a página.':'✅ Publicado. Já aparece em "Aluguer, serviços e diversos" ('+prov+'). Pode publicar mais.'),true);
   else if(x.pendente)msg('✅ Guardado. Fica visível quando a BBabilônia aprovar o pagamento que já enviou para '+x.categoria+'.',true);
   else{msg('✅ Guardado. Para ficar visível, pague a mensalidade de '+x.categoria+':',true);$('pagAqui').innerHTML=caixaPagar(x.categoria_id,x.categoria,x.taxa)}
   meus();
@@ -343,7 +344,7 @@ async function meus(){
  }).join('');
  $('meus').innerHTML=l.length?l.map(function(a){var f=(a.fotos||[])[0];
   return'<div class="meu">'+(f?'<img src="'+esc(f)+'" alt="">':'<div class="sf"></div>')+'<div class="t"><b>'+esc(a.categoria)+'</b><span>'+esc(a.provincia)+' · '+esc(String(a.descricao||'').slice(0,50))+'</span><br>'+
-   (a.visivel?'<span class="est ok">👁️ Visível</span>':'<span class="est no">🙈 Escondido (mensalidade)</span>')+'</div><div style="display:flex;flex-direction:column;gap:6px"><a class="dst" href="servicos-destaque.html?id='+esc(a.id)+'">⭐ Destaque</a><button data-ap="'+esc(a.id)+'" type="button">Apagar</button></div></div>'}).join(''):'<p class="sub">Ainda não tem anúncios.</p>';
+   (a.fotos_estado==='por_verificar'?'<span class="est no">🔍 Em verificação (fotos)</span>':a.fotos_estado==='recusada'?'<span class="est no">❌ Foto recusada: '+String(a.fotos_motivo||'').replace(/[&<>"']/g,'')+'</span>':a.visivel?'<span class="est ok">👁️ Visível</span>':'<span class="est no">🙈 Escondido (mensalidade)</span>')+'</div><div style="display:flex;flex-direction:column;gap:6px"><a class="dst" href="servicos-destaque.html?id='+esc(a.id)+'">⭐ Destaque</a><button data-ap="'+esc(a.id)+'" type="button">Apagar</button></div></div>'}).join(''):'<p class="sub">Ainda não tem anúncios.</p>';
 }
 $('cob').addEventListener('click',function(e){var b=e.target.closest('[data-abre]');if(!b)return;var id=b.getAttribute('data-abre'),c=(MEUS.categorias||[]).filter(function(x){return String(x.categoria_id)===id})[0];
  var cx=$('cob').querySelector('[data-caixa="'+id+'"]');cx.innerHTML=cx.innerHTML?'':caixaPagar(c.categoria_id,c.categoria,c.taxa)});

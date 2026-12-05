@@ -1,0 +1,139 @@
+/* verificar-publicacoes.js — BBabilônia (05/12/2026)
+   Depois de publicar, as fotos dos produtos e dos anúncios de serviços/aluguer ficam "em verificação"
+   (escondidas da plataforma). Este ficheiro verifica-as no aparelho de quem publicou, com o mesmo filtro do chat
+   (imagem-filtro.js: código QR, contactos, links, redes sociais e marca de água; o vídeo em 5 imagens).
+   - Sem nada: a publicação fica visível sozinha.
+   - Com algo: continua escondida e aparece o motivo para trocar a foto.
+   - Se fechar a página a meio, retoma da próxima vez que abrir o painel.
+   Carregado pelo perfil-loja-painel.js (painel do vendedor) e pelo servicos-registar.html. */
+(function () {
+  if (window.__bbVerifPub) return; window.__bbVerifPub = 1;
+  var d = document, SB = "https://dsfoqoeawvjafypycldz.supabase.co", K = "sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0", CH = "sb-dsfoqoeawvjafypycldz-auth-token";
+  function sessao() { try { var s = JSON.parse(localStorage.getItem(CH) || "null"); if (s && s.currentSession) s = s.currentSession; return s && s.access_token ? s : null; } catch (e) { return null; } }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function rpc(nome, corpo) {
+    var s = sessao(); if (!s) return Promise.resolve(null);
+    return fetch(SB + "/rest/v1/rpc/" + nome, { method: "POST", headers: { apikey: K, Authorization: "Bearer " + s.access_token, "Content-Type": "application/json" }, body: JSON.stringify(corpo || {}) })
+      .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  }
+  function script(src, pronto) {
+    return new Promise(function (ok) {
+      if (pronto()) return ok();
+      var s = d.createElement("script"); s.src = src; s.onload = function () { ok(); }; s.onerror = function () { ok(); }; d.head.appendChild(s);
+    });
+  }
+  function libs() {
+    return script("filtro-contactos.js?v=1", function () { return !!window.FiltroContactos; })
+      .then(function () { return script("imagem-filtro.js?v=1", function () { return !!window.FiltroImagem; }); });
+  }
+
+  /* ---------- aviso no fundo do ecrã ---------- */
+  var css = d.createElement("style");
+  css.textContent = "#bbvp{position:fixed;left:10px;right:10px;bottom:10px;z-index:99990;background:#fff;border:2.5px solid #f97316;border-radius:16px;padding:12px 14px;font:14px/1.4 system-ui,sans-serif;color:#0f172a;box-shadow:0 6px 20px #0002;max-height:45vh;overflow:auto}" +
+    "#bbvp b{display:block;font-size:14.5px}#bbvp small{color:#64748b}#bbvp .rc{margin-top:8px;padding:8px 10px;border-radius:10px;background:#fef2f2;color:#7f1d1d}" +
+    "#bbvp .x{float:right;border:0;background:none;font-size:20px;line-height:1;color:#94a3b8;cursor:pointer}";
+  (d.head || d.documentElement).appendChild(css);
+  var fechadoRec = "";
+  function aviso(html, chaveRec) {
+    var a = d.getElementById("bbvp");
+    if (!html || (chaveRec && chaveRec === fechadoRec)) { if (a) a.remove(); return; }
+    if (!a) { a = d.createElement("div"); a.id = "bbvp"; (d.body || d.documentElement).appendChild(a); }
+    a.innerHTML = (chaveRec ? '<button class="x" type="button" aria-label="Fechar">×</button>' : "") + html;
+    var x = a.querySelector(".x"); if (x) x.onclick = function () { fechadoRec = chaveRec; a.remove(); };
+  }
+
+  /* ---------- verificar uma foto ou um vídeo pelo endereço ---------- */
+  function paraFicheiro(blob, nome) {
+    return new Promise(function (ok) {
+      var tipoOk = /^image\/(jpeg|png|webp)$/.test(blob.type);
+      if (tipoOk && blob.size <= 5 * 1024 * 1024) return ok(new File([blob], nome, { type: blob.type }));
+      var url = URL.createObjectURL(blob), im = new Image();
+      im.onload = function () {
+        var m = Math.max(im.naturalWidth, im.naturalHeight) || 1, e = Math.min(1, 1800 / m), c = d.createElement("canvas");
+        c.width = Math.max(1, Math.round(im.naturalWidth * e)); c.height = Math.max(1, Math.round(im.naturalHeight * e));
+        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        c.toBlob(function (b) { ok(b ? new File([b], nome + ".jpg", { type: "image/jpeg" }) : null); }, "image/jpeg", 0.9);
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); ok(null); };
+      im.src = url;
+    });
+  }
+  async function verificarFoto(url) {
+    var r; try { r = await fetch(url, { cache: "no-store" }); } catch (e) { return { erro: 1 }; }
+    if (!r.ok) return { ok: true };                 /* foto já não existe: não há nada para mostrar */
+    var f = await paraFicheiro(await r.blob(), "foto");
+    if (!f) return { ok: false, motivo: "Formato de foto não suportado. Use JPG, PNG ou WEBP." };
+    var v = await window.FiltroImagem.verificar(f);
+    if (!v.ok && /internet/i.test(v.motivo || "")) return { erro: 1 };
+    return v;
+  }
+  function framesDoVideo(url) {
+    return new Promise(function (ok) {
+      var v = d.createElement("video"), out = [], pos = [0.05, 0.25, 0.5, 0.75, 0.95], k = 0;
+      v.crossOrigin = "anonymous"; v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
+      var fim = function () { ok(out); }, tempo = setTimeout(fim, 30000);
+      v.onerror = function () { clearTimeout(tempo); fim(); };
+      v.onloadedmetadata = function () { if (!v.duration || !isFinite(v.duration)) { clearTimeout(tempo); return fim(); } v.currentTime = v.duration * pos[0]; };
+      v.onseeked = function () {
+        try {
+          var c = d.createElement("canvas"), m = Math.max(v.videoWidth, v.videoHeight) || 1, e = Math.min(1, 1280 / m);
+          c.width = Math.max(1, Math.round(v.videoWidth * e)); c.height = Math.max(1, Math.round(v.videoHeight * e));
+          c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+          c.toBlob(function (b) {
+            if (b) out.push(new File([b], "frame" + k + ".jpg", { type: "image/jpeg" }));
+            k++; if (k < pos.length) v.currentTime = v.duration * pos[k]; else { clearTimeout(tempo); fim(); }
+          }, "image/jpeg", 0.9);
+        } catch (e) { clearTimeout(tempo); fim(); }
+      };
+    });
+  }
+  async function verificarVideo(url) {
+    var fr = await framesDoVideo(url);
+    for (var i = 0; i < fr.length; i++) { var v = await window.FiltroImagem.verificar(fr[i]); if (!v.ok) return /internet/i.test(v.motivo || "") ? { erro: 1 } : { ok: false, motivo: "Vídeo recusado: " + v.motivo }; }
+    return { ok: true };
+  }
+  function fotosDoProduto(p) {
+    var l = [];
+    function add(u) { if (typeof u === "string" && /^https?:\/\//.test(u) && l.indexOf(u) < 0) l.push(u); }
+    add(p.image_url);
+    (Array.isArray(p.images) ? p.images : []).forEach(function (x) { add(typeof x === "string" ? x : x && (x.url || x.foto)); });
+    (Array.isArray(p.colors) ? p.colors : []).forEach(function (c) { if (c) add(c.foto || c.imagem || c.image); });
+    return l;
+  }
+
+  /* ---------- ciclo: verifica uma publicação de cada vez ---------- */
+  var aCorrer = false;
+  async function correr() {
+    if (aCorrer || !sessao()) return;
+    aCorrer = true;
+    try {
+      var r = await rpc("publicacoes_por_verificar");
+      if (!r) return;
+      var lista = (r.produtos || []).map(function (p) { return { tipo: "produto", id: p.id, nome: p.nome, fotos: fotosDoProduto(p), video: p.video_url }; })
+        .concat((r.servicos || []).map(function (a) { return { tipo: "servico", id: a.id, nome: a.nome, fotos: (a.fotos || []).filter(function (u) { return typeof u === "string"; }), video: null }; }));
+      var rec = r.recusados || [];
+      if (lista.length) await libs();
+      var falhou = false;
+      for (var i = 0; i < lista.length; i++) {
+        var it = lista[i];
+        aviso("<b>🔍 A verificar as fotos de " + (lista.length - i) + " publicação(ões)…</b><small>" + esc(it.nome || "") + " · Fica escondida na plataforma até acabar. Não feche a página.</small>");
+        if (!window.FiltroImagem) { falhou = true; break; }
+        var res = { ok: true };
+        for (var j = 0; j < it.fotos.length && res.ok; j++) res = await verificarFoto(it.fotos[j]);
+        if (res.ok && it.video) res = await verificarVideo(it.video);
+        if (res.erro) { falhou = true; break; }      /* sem internet: tenta mais tarde, continua escondida */
+        await rpc("publicacao_fotos_resultado", { p_tipo: it.tipo, p_id: it.id, p_ok: !!res.ok, p_motivo: res.ok ? null : res.motivo });
+        if (!res.ok) rec.unshift({ tipo: it.tipo, id: it.id, nome: it.nome, motivo: res.motivo });
+      }
+      if (rec.length) {
+        var chave = rec.map(function (x) { return x.id; }).join(",");
+        aviso("<b>❌ Publicação recusada: troque a foto</b><small>Fica escondida na plataforma até trocar a foto.</small>" +
+          rec.slice(0, 5).map(function (x) { return '<div class="rc"><b>' + esc(x.nome || (x.tipo === "servico" ? "Anúncio" : "Produto")) + "</b>" + esc(x.motivo || "") + "</div>"; }).join(""), chave);
+      } else if (falhou) aviso("<b>⏳ Ainda há publicações em verificação</b><small>Verifique a internet. A verificação continua quando a ligação voltar.</small>");
+      else if (lista.length) { aviso("<b>✅ Fotos verificadas</b><small>As publicações já estão visíveis na plataforma.</small>"); setTimeout(function () { aviso(""); }, 4000); }
+      else aviso("");
+    } finally { aCorrer = false; }
+  }
+  function arrancar() { correr(); setInterval(correr, 20000); }
+  if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", arrancar); else arrancar();
+})();

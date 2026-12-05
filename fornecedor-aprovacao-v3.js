@@ -130,3 +130,5 @@
   setInterval(verificar, 1500);
   verificar();
 })();
+/* (05/12/2026) fotos verificadas depois de publicar (verificar-publicacoes.js) */
+(function(){if(typeof document==="undefined"||document.querySelector("script[src*=\"verificar-publicacoes.js\"]"))return;var s=document.createElement("script");s.src="verificar-publicacoes.js?v=1";(document.head||document.documentElement).appendChild(s)})();
