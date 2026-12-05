@@ -171,14 +171,14 @@
     var s = p.toLowerCase();
     if (/acess[oó]rio|capas|pel[ií]cula|pe[cç]as para|suporte|cabos|power bank|carregador|componentes/.test(s)) return null;
     if (/port[aá]te|laptop|macbook|notebook|computadores/.test(s)) return ["Processador", "RAM", "Armazenamento", "Ecrã"];
-    if (/telem[oó]ve|smartphone|tablet/.test(s)) return ["Armazenamento", "RAM", "Cor"];
+    if (/telem[oó]ve|smartphone|tablet/.test(s)) return ["Memória", "RAM", "Cor"];
     if (/televisor|monitor/.test(s)) return ["Tamanho do ecrã", "Resolução"];
     if (/c[aâ]mer|c[aâ]mar/.test(s)) return ["Modelo", "Lente"];
     if (/rel[oó]gio|smartwatch/.test(s)) return ["Modelo", "Tamanho"];
     return null;
   }
   function exemplo(c) {
-    return { "Processador": "Intel Core i5", "RAM": "8 GB", "Armazenamento": "256 GB SSD", "Ecrã": "15,6\"", "Cor": "Preto",
+    return { "Processador": "Intel Core i5", "RAM": "8 GB", "Memória": "128GB", "Armazenamento": "256 GB SSD", "Ecrã": "15,6\"", "Cor": "Preto",
       "Tamanho do ecrã": "43\"", "Resolução": "4K", "Modelo": "", "Lente": "18-55 mm", "Tamanho": "44 mm" }[c] || "";
   }
   /* campo igual nos "Detalhes do produto" da categoria (ex.: Processador, RAM): fica escondido e leva os valores das versões */
@@ -197,8 +197,24 @@
       el.classList.toggle("bbr-esc", on);
       var lb = el.previousElementSibling; if (lb && lb.tagName === "LABEL") lb.classList.toggle("bbr-esc", on);
     });
+    Array.prototype.forEach.call(d.querySelectorAll("#reg-campos label"), function (lb) {
+      var nx = lb.nextElementSibling; if (!nx || !nx.classList.contains("chips")) return;
+      var t = lb.textContent.trim(), on = cs.some(function (c) { return t === c || t.indexOf(c + " ") === 0 || t.indexOf(c + "*") === 0; });
+      lb.classList.toggle("bbr-esc", on); nx.classList.toggle("bbr-esc", on);
+    });
+  }
+  /* opções que o cliente escolhe (botões) com o mesmo nome, ex.: RAM e Memória dos telemóveis */
+  function chipsDe(c) {
+    var l = d.querySelectorAll("#reg-campos label");
+    for (var i = 0; i < l.length; i++) {
+      var t = l[i].textContent.trim(), nx = l[i].nextElementSibling;
+      if (nx && nx.classList.contains("chips") && (t === c || t.indexOf(c + " ") === 0 || t.indexOf(c + "*") === 0)) return { l: l[i], box: nx };
+    }
+    return null;
   }
   function sugestoes(c) {
+    var ch = chipsDe(c);
+    if (ch) return Array.prototype.map.call(ch.box.querySelectorAll(".chip"), function (b) { return b.textContent.trim(); });
     var el = regCampo(c); if (!el || el.tagName !== "SELECT") return [];
     return Array.prototype.map.call(el.options, function (o) { return o.value; }).filter(Boolean);
   }
@@ -215,6 +231,8 @@
         return '<div class="v" data-v="' + i + '"><div class="vh"><b>Versão ' + (i + 1) + '</b>' + (V.length > 1 ? '<button type="button" data-x="' + i + '" aria-label="Tirar">✕</button>' : "") + "</div>" +
           '<div class="vg">' + cs.map(function (c) {
             var sg = sugestoes(c), id = "bbr-dl-" + i + "-" + cs.indexOf(c);
+            if (chipsDe(c)) return '<div><label>' + esc(c) + '</label><select data-c="' + esc(c) + '"><option value="">— Escolha —</option>' +
+              sg.map(function (x) { return '<option' + (x === v.f[c] ? " selected" : "") + ">" + esc(x) + "</option>"; }).join("") + "</select></div>";
             return '<div><label>' + esc(c) + '</label><input data-c="' + esc(c) + '" value="' + esc(v.f[c] || "") + '" placeholder="' + esc(exemplo(c)) + '"' + (sg.length ? ' list="' + id + '"' : "") + '>' +
               (sg.length ? '<datalist id="' + id + '">' + sg.map(function (x) { return '<option value="' + esc(x) + '">'; }).join("") + "</datalist>" : "") + "</div>";
           }).join("") + "</div>" +
@@ -319,6 +337,13 @@
       }
       el.value = val;
     });
+    cs.forEach(function (c) {
+      var ch = chipsDe(c); if (!ch) return;
+      var quer = []; V.forEach(function (v) { var x = (v.f[c] || "").trim(); if (x) quer.push(x); });
+      Array.prototype.forEach.call(ch.box.querySelectorAll(".chip"), function (b) {
+        if ((quer.indexOf(b.textContent.trim()) > -1) !== b.classList.contains("on")) b.click();
+      });
+    });
     try {
       /* as fotos das versões vão como "cores" (o nome da cor = o nome da versão), para o cliente ver a foto de cada uma */
       for (var i = cores.length - 1; i >= 0; i--) if (cores[i].bbrV) cores.splice(i, 1);
@@ -354,6 +379,14 @@
               r.variants = variantesV();
               r.sizes = [];
               delete r.precos_qtd;
+              /* RAM, Memória… já estão em cada versão: não ficam também como escolha separada do cliente */
+              var guard = null;
+              Object.defineProperty(r, "opcoes", { configurable: true, enumerable: true,
+                get: function () { return guard; },
+                set: function (o) {
+                  if (o && typeof o === "object") { o = Object.assign({}, o); Object.keys(o).forEach(function (k) { if (cs.some(function (c) { return k === c || k.indexOf(c + " ") === 0; })) delete o[k]; }); if (!Object.keys(o).length) o = undefined; }
+                  guard = o;
+                } });
             } catch (x) {}
             return oi(row, op);
           };
@@ -364,13 +397,45 @@
     }
   } catch (e) {}
 
+  /* ---------- Detalhes: em cada lista (ex.: Marca) dá para escrever a que não está lá ---------- */
+  function escreverOutra() {
+    Array.prototype.forEach.call(d.querySelectorAll("#reg-campos select[data-n]"), function (sl) {
+      if (sl.getAttribute("data-bbr-o")) return;
+      sl.setAttribute("data-bbr-o", "1");
+      var tr = Array.prototype.filter.call(sl.options, function (o) { return /^outr[ao]s?$/i.test(o.textContent.trim()); })[0];
+      if (!tr) { tr = d.createElement("option"); sl.appendChild(tr); }
+      tr.value = "__outra"; tr.textContent = "✍️ Outra (escrever)"; tr.setAttribute("data-bbr-tr", "1");
+      var inp = d.createElement("input"); inp.className = "bbr-outro bbr-esc"; inp.maxLength = 60;
+      inp.placeholder = "Escreva: " + sl.getAttribute("data-n").replace(/\*/g, "").replace(/\s*\(.*$/, "").trim().toLowerCase();
+      inp.style.marginTop = "6px";
+      sl.parentNode.insertBefore(inp, sl.nextSibling);
+      function opcEscrita() { return sl.querySelector("option[data-bbr-esc]"); }
+      sl.addEventListener("change", function () {
+        var o = sl.options[sl.selectedIndex];
+        var escrever = o && (o.hasAttribute("data-bbr-tr") || o.hasAttribute("data-bbr-esc"));
+        inp.classList.toggle("bbr-esc", !escrever);
+        if (o && o.hasAttribute("data-bbr-tr")) { inp.value = ""; var e0 = opcEscrita(); if (e0) e0.remove(); sl.value = tr.value; inp.focus(); }
+      });
+      inp.addEventListener("input", function () {
+        var v = inp.value.trim(), o = opcEscrita();
+        if (!v) { if (o) o.remove(); sl.value = tr.value; return; }
+        if (!o) { o = d.createElement("option"); o.setAttribute("data-bbr-esc", "1"); sl.insertBefore(o, tr); }
+        o.value = v; o.textContent = v; sl.value = v;
+      });
+    });
+    /* "Outra (escrever)" escolhido sem escrever nada: conta como vazio */
+  }
+  $("sv").addEventListener("click", function () {
+    Array.prototype.forEach.call(d.querySelectorAll("#reg-campos select[data-n]"), function (sl) { if (sl.value === "__outra") sl.value = ""; });
+  }, true);
+
   /* ---------- arrumar (os outros ficheiros acrescentam partes aos poucos) ---------- */
   function arrumar() {
-    try { topo(); linha(); moedaCurta(); taxaNoSitio(); pq(); categoria(); midia(); notaCor(); stock(); verModo(); regEsconder(); } catch (e) {}
+    try { topo(); linha(); moedaCurta(); taxaNoSitio(); pq(); categoria(); midia(); notaCor(); stock(); verModo(); regEsconder(); escreverOutra(); } catch (e) {}
   }
   arrumar();
   var n = 0, t = setInterval(function () { arrumar(); if (++n > 120) clearInterval(t); }, 250);
   var ts0 = $("ts"); if (ts0) new MutationObserver(function () { stock(); }).observe(ts0, { childList: true, subtree: true });
   if ($("cat")) $("cat").addEventListener("change", function () { setTimeout(verModo, 0); });
-  setInterval(verModo, 800);
+  setInterval(function () { try { verModo(); regEsconder(); escreverOutra(); pq(); notaCor(); } catch (e) {} }, 800);
 })();

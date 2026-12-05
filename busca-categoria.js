@@ -75,6 +75,88 @@
       e.style.cssText = 'padding:14px;color:#9aa0a6';
       list.appendChild(e);
     }
+    /* (05/12/2026) em todas as categorias: escrever a categoria que não existe */
+    if (q.length >= 2) {
+      var w = document.createElement('div');
+      w.className = 'bb-escrever';
+      w.textContent = '✍️ Não encontrou? Escrever a categoria «' + input.value.trim() + '»';
+      w.style.cssText = 'padding:13px 16px;font-size:15px;border-top:1px solid #2a2a2e;cursor:pointer;color:#fdba74;font-weight:600';
+      w.onclick = function (ev) { ev.stopPropagation(); escrever(input.value.trim()); };
+      list.appendChild(w);
+    }
+  }
+
+  /* ---------- categoria escrita pelo fornecedor (fica criada para todos) ---------- */
+  var SUPA = 'https://dsfoqoeawvjafypycldz.supabase.co', CHAVE = 'sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0';
+  var todas = null;
+  function token() { try { var s = JSON.parse(localStorage.getItem('sb-dsfoqoeawvjafypycldz-auth-token') || 'null'); if (s && s.currentSession) s = s.currentSession; return s && s.access_token; } catch (e) { return null; } }
+  function carregarTodas() {
+    if (todas) return Promise.resolve(todas);
+    var out = [];
+    function pag(o) {
+      return fetch(SUPA + '/rest/v1/categories?select=id,name,parent_id&order=id&offset=' + o + '&limit=1000', { headers: { apikey: CHAVE, Authorization: 'Bearer ' + CHAVE } })
+        .then(function (r) { return r.json(); }).then(function (l) { if (!Array.isArray(l)) return out; out = out.concat(l); return l.length < 1000 ? out : pag(o + 1000); });
+    }
+    return pag(0).then(function (l) { todas = l; return l; });
+  }
+  function caminhoDe(m, c) { var o = [], n = 0; while (c && n++ < 8) { o.unshift(c.name); c = m[c.parent_id]; } return o.join(' › '); }
+  function escrever(nome) {
+    list.innerHTML = '<div style="padding:14px;color:#9aa0a6">A carregar…</div>';
+    carregarTodas().then(function (l) {
+      var m = {}, temFilhos = {};
+      l.forEach(function (c) { m[c.id] = c; if (c.parent_id) temFilhos[c.parent_id] = 1; });
+      var grupos = l.filter(function (c) { return temFilhos[c.id] || !c.parent_id; })
+        .map(function (c) { return { id: c.id, p: caminhoDe(m, c) }; })
+        .sort(function (a, b) { return a.p.localeCompare(b.p, 'pt'); });
+      var outros = grupos.filter(function (g) { return norm(g.p) === 'outros'; })[0];
+      /* sugere o grupo do primeiro resultado parecido */
+      var sug = '';
+      var qn = norm(nome);
+      for (var i = 0; i < l.length && !sug; i++) if (l[i].parent_id && bate(norm(l[i].name), qn)) sug = l[i].parent_id;
+      if (!sug && outros) sug = outros.id;
+      var css = 'width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;font-size:15px;margin:4px 0 10px';
+      list.innerHTML = '<div style="padding:12px 14px">' +
+        '<div style="font-weight:700;margin-bottom:8px;color:#fff">✍️ Escrever a categoria</div>' +
+        '<div style="font-size:13px;color:#9aa0a6">Nome</div><input class="bb-en" maxlength="60" style="' + css + '">' +
+        '<div style="font-size:13px;color:#9aa0a6">Dentro de</div><select class="bb-ep" style="' + css + '">' +
+        grupos.map(function (g) { return '<option value="' + g.id + '"' + (g.id === sug ? ' selected' : '') + '></option>'; }).join('') + '</select>' +
+        '<div class="bb-er" style="color:#f87171;font-size:13px;min-height:16px"></div>' +
+        '<div style="display:flex;gap:8px"><button type="button" class="bb-ec" style="flex:1;padding:12px;border-radius:10px;border:1px solid #333;background:#1c1c1e;color:#fff">Cancelar</button>' +
+        '<button type="button" class="bb-eo" style="flex:1;padding:12px;border-radius:10px;border:0;background:#f97316;color:#fff;font-weight:700">Criar e escolher</button></div></div>';
+      var opts = list.querySelectorAll('.bb-ep option');
+      grupos.forEach(function (g, k) { opts[k].textContent = g.p; });
+      var en = list.querySelector('.bb-en'), ep = list.querySelector('.bb-ep'), er = list.querySelector('.bb-er');
+      en.value = nome; 
+      list.querySelector('.bb-ec').onclick = function (ev) { ev.stopPropagation(); render(); };
+      list.querySelector('.bb-eo').onclick = function (ev) {
+        ev.stopPropagation();
+        var n = en.value.trim(), b = this;
+        if (n.length < 2) { er.textContent = 'Escreva o nome da categoria.'; return; }
+        var t = token(); if (!t) { er.textContent = 'Entre na sua conta primeiro.'; return; }
+        b.disabled = true; er.textContent = '';
+        fetch(SUPA + '/rest/v1/rpc/bb_categoria_escrita', { method: 'POST', headers: { apikey: CHAVE, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_nome: n, p_pai: ep.value }) })
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (x) {
+            b.disabled = false;
+            if (!x.ok || !x.j) { er.textContent = (x.j && x.j.message) || 'Não foi possível criar a categoria.'; return; }
+            var id = x.j.id || x.j, nomeF = x.j.nome || n, pai = ep.options[ep.selectedIndex].textContent;
+            todas = null;
+            var og = null;
+            Array.prototype.forEach.call(sel.querySelectorAll('optgroup'), function (g) { if (g.label === pai) og = g; });
+            if (!og) { og = document.createElement('optgroup'); og.label = pai; sel.appendChild(og); }
+            var op = Array.prototype.filter.call(sel.options, function (o) { return o.value === id; })[0];
+            if (!op) { op = document.createElement('option'); op.value = id; op.textContent = nomeF; og.appendChild(op); }
+            sel.value = id;
+            sel.dispatchEvent(new Event('change', { bubbles: true }));
+            status.textContent = 'Escolhida: ' + nomeF;
+            status.style.display = '';
+            input.value = '';
+            render();
+            list.style.display = 'none';
+          })
+          .catch(function () { b.disabled = false; er.textContent = 'Sem ligação. Tente outra vez.'; });
+      };
+    });
   }
 
   function build() {

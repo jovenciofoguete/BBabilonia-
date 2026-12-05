@@ -110,8 +110,15 @@ try{if(typeof cores!=='undefined')E.cores=cores.filter(function(c){return c.ok&&
 desenharTs();
 
 /* ---------- mudar de categoria ---------- */
+var aBuscar=false,tentado={};
 function tick(){
   if(cat.value===ultimo||!Object.keys(mapa).length)return;
+  /* (05/12/2026) categoria acabada de escrever pelo fornecedor: volta a ler as categorias para saber o caminho */
+  if(cat.value&&!mapa[cat.value]&&!tentado[cat.value]){
+    if(aBuscar)return;aBuscar=true;tentado[cat.value]=1;
+    sb.from('categories').select('id,name,parent_id').limit(5000).then(function(r){(r.data||[]).forEach(function(c){mapa[c.id]=c});aBuscar=false;tick()},function(){aBuscar=false});
+    return;
+  }
   ultimo=cat.value;
   perfil=cat.value?registoPerfil(caminho(cat.value)):null;
   desenhar();
