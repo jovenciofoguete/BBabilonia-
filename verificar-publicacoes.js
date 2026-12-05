@@ -27,20 +27,8 @@
       .then(function () { return script("imagem-filtro.js?v=1", function () { return !!window.FiltroImagem; }); });
   }
 
-  /* ---------- aviso no fundo do ecrã ---------- */
-  var css = d.createElement("style");
-  css.textContent = "#bbvp{position:fixed;left:10px;right:10px;bottom:10px;z-index:99990;background:#fff;border:2.5px solid #f97316;border-radius:16px;padding:12px 14px;font:14px/1.4 system-ui,sans-serif;color:#0f172a;box-shadow:0 6px 20px #0002;max-height:45vh;overflow:auto}" +
-    "#bbvp b{display:block;font-size:14.5px}#bbvp small{color:#64748b}#bbvp .rc{margin-top:8px;padding:8px 10px;border-radius:10px;background:#fef2f2;color:#7f1d1d}" +
-    "#bbvp .x{float:right;border:0;background:none;font-size:20px;line-height:1;color:#94a3b8;cursor:pointer}";
-  (d.head || d.documentElement).appendChild(css);
-  var fechadoRec = "";
-  function aviso(html, chaveRec) {
-    var a = d.getElementById("bbvp");
-    if (!html || (chaveRec && chaveRec === fechadoRec)) { if (a) a.remove(); return; }
-    if (!a) { a = d.createElement("div"); a.id = "bbvp"; (d.body || d.documentElement).appendChild(a); }
-    a.innerHTML = (chaveRec ? '<button class="x" type="button" aria-label="Fechar">×</button>' : "") + html;
-    var x = a.querySelector(".x"); if (x) x.onclick = function () { fechadoRec = chaveRec; a.remove(); };
-  }
+  /* sem aviso no fundo do ecrã: o estado aparece só na linha de cada publicação */
+  function aviso() { var a = d.getElementById("bbvp"); if (a) a.remove(); }
 
   /* ---------- verificar uma foto ou um vídeo pelo endereço ---------- */
   function paraFicheiro(blob, nome) {
