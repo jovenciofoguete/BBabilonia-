@@ -29,14 +29,8 @@
     if (!libsP) {
       libsP = (async function () {
         if (!window.FiltroContactos) await carregarScript('filtro-contactos.js');
-        if (!window.FiltroImagem) await carregarScript('imagem-filtro.js');
-        if (!window.__bbRapida) await carregarScript('imagem-rapida.js');
-        if (!window.BBDesfocar) await carregarScript('desfocar-contactos.js?v=1');
+        // (06/12/2026) as fotos já não são lidas aqui (são verificadas e desfocadas depois, no painel de produtos)
         if (typeof window.BBPedeContacto !== 'function') await carregarScript('chat-traducao.js');
-        // espera o imagem-rapida ligar-se ao imagem-filtro (faz isso sozinho até 10 s)
-        for (var i = 0; i < 50 && !(window.FiltroImagem && window.FiltroImagem.verificar && window.__bbRapida); i++) {
-          await new Promise(function (r) { setTimeout(r, 200); });
-        }
       })();
     }
     return libsP;
@@ -173,8 +167,10 @@
     pendentes.push(p);
   }
 
-  /* apanha os ficheiros antes de o fornecedor-novo.html os guardar (fase de captura) */
-  document.addEventListener('change', function (e) {
+  /* (06/12/2026) decisão do dono: ao publicar NÃO se verificam as fotos nem o vídeo. Tudo é carregado logo;
+     a verificação (e o desfoque das letras com contacto, QR ou nome da loja) é feita depois no painel de produtos.
+     As funções acima ficam guardadas, mas já não são chamadas aqui. */
+  if (false) document.addEventListener('change', function (e) {
     var t = e.target;
     if (!t || t.type !== 'file' || !t.files || !t.files.length) return;
     var tipo = t.id === 'fv' ? 'video' : 'imagem';
@@ -221,7 +217,7 @@
         aviso('Não pode publicar: o texto "' + t.slice(0, 60) + '" tem contactos, links, email ou redes sociais.' + AVISO_CONTA);
         return;
       }
-      if (!window.FiltroImagem || !window.FiltroContactos) {
+      if (!window.FiltroContactos) {
         aviso('Não foi possível carregar a verificação. Verifique a internet e tente outra vez.');
         return;
       }

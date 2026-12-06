@@ -24,7 +24,8 @@
   }
   function libs() {
     return script("filtro-contactos.js?v=1", function () { return !!window.FiltroContactos; })
-      .then(function () { return script("imagem-filtro.js?v=1", function () { return !!window.FiltroImagem; }); });
+      .then(function () { return script("imagem-filtro.js?v=1", function () { return !!window.FiltroImagem; }); })
+      .then(function () { return script("desfocar-contactos.js?v=1", function () { return !!window.BBDesfocar; }); });
   }
 
   /* sem aviso no fundo do ecrã: o estado aparece só na linha de cada publicação */
@@ -46,14 +47,60 @@
       im.src = url;
     });
   }
+  /* (06/12/2026) a foto com contacto, QR, link ou nome da loja não é recusada: desfoca só essas letras,
+     guarda a foto nova no mesmo sítio das fotos e o produto passa a usar a foto desfocada */
+  async function enviarFoto(urlVelha, file) {
+    var s = sessao(); if (!s || !s.user) return null;
+    var m = /\/storage\/v1\/object\/public\/([^/]+)\//.exec(urlVelha); var balde = m ? m[1] : "produtos";
+    var caminho = s.user.id + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "-desfocada.jpg";
+    try {
+      var r = await fetch(SB + "/storage/v1/object/" + balde + "/" + caminho, { method: "POST", headers: { apikey: K, Authorization: "Bearer " + s.access_token, "Content-Type": "image/jpeg", "x-upsert": "false" }, body: file });
+      if (!r.ok) return null;
+    } catch (e) { return null; }
+    return SB + "/storage/v1/object/public/" + balde + "/" + caminho;
+  }
   async function verificarFoto(url) {
     var r; try { r = await fetch(url, { cache: "no-store" }); } catch (e) { return { erro: 1 }; }
     if (!r.ok) return { ok: true };                 /* foto já não existe: não há nada para mostrar */
     var f = await paraFicheiro(await r.blob(), "foto");
     if (!f) return { ok: false, motivo: "Formato de foto não suportado. Use JPG, PNG ou WEBP." };
+    var nova = null;
+    if (window.BBDesfocar) {
+      var dz = await window.BBDesfocar.ficheiro(f);
+      if (dz && dz.mudou) {
+        nova = await enviarFoto(url, dz.file);
+        if (!nova) return { erro: 1 };            /* sem internet: tenta mais tarde */
+        f = dz.file;
+      }
+    }
     var v = await window.FiltroImagem.verificar(f);
     if (!v.ok && /internet/i.test(v.motivo || "")) return { erro: 1 };
+    if (nova) v.nova = nova;
     return v;
+  }
+  /* troca as fotos antigas pelas desfocadas em todo o produto (fotos, cores, versões) */
+  function trocarUrls(x, mapa) {
+    if (typeof x === "string") return mapa[x] || x;
+    if (Array.isArray(x)) return x.map(function (y) { return trocarUrls(y, mapa); });
+    if (x && typeof x === "object") { var o = {}; Object.keys(x).forEach(function (k) { o[k] = trocarUrls(x[k], mapa); }); return o; }
+    return x;
+  }
+  async function gravarFotos(it, mapa) {
+    var s = sessao(); if (!s) return false;
+    var tabela = it.tipo === "produto" ? "products" : "servicos_anuncios";
+    var corpo = {};
+    Object.keys(it.campos || {}).forEach(function (k) { corpo[k] = trocarUrls(it.campos[k], mapa); });
+    if (it.tipo === "produto") {   // as fotos das versões (laptops, telemóveis) também
+      try {
+        var rv = await fetch(SB + "/rest/v1/products?select=versoes&id=eq." + encodeURIComponent(it.id), { headers: { apikey: K, Authorization: "Bearer " + s.access_token } });
+        var jv = rv.ok ? await rv.json() : null;
+        if (jv && jv[0] && Array.isArray(jv[0].versoes)) corpo.versoes = trocarUrls(jv[0].versoes, mapa);
+      } catch (e) {}
+    }
+    try {
+      var r = await fetch(SB + "/rest/v1/" + tabela + "?id=eq." + encodeURIComponent(it.id), { method: "PATCH", headers: { apikey: K, Authorization: "Bearer " + s.access_token, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify(corpo) });
+      return r.ok;
+    } catch (e) { return false; }
   }
   function framesDoVideo(url) {
     return new Promise(function (ok) {
@@ -115,8 +162,8 @@
     try {
       var r = await rpc("publicacoes_por_verificar");
       if (!r) return;
-      var lista = (r.produtos || []).map(function (p) { return { tipo: "produto", id: p.id, nome: p.nome, fotos: fotosDoProduto(p), video: p.video_url }; })
-        .concat((r.servicos || []).map(function (a) { return { tipo: "servico", id: a.id, nome: a.nome, fotos: (a.fotos || []).filter(function (u) { return typeof u === "string"; }), video: null }; }));
+      var lista = (r.produtos || []).map(function (p) { return { tipo: "produto", id: p.id, nome: p.nome, fotos: fotosDoProduto(p), video: p.video_url, campos: { image_url: p.image_url, images: p.images, colors: p.colors } }; })
+        .concat((r.servicos || []).map(function (a) { return { tipo: "servico", id: a.id, nome: a.nome, fotos: (a.fotos || []).filter(function (u) { return typeof u === "string"; }), video: null, campos: { fotos: a.fotos } }; }));
       var rec = r.recusados || [];
       if (lista.length) await libs();
       var falhou = false;
@@ -124,13 +171,16 @@
         var it = lista[i];
         aviso("<b>🔍 A verificar as fotos de " + (lista.length - i) + " publicação(ões)…</b><small>" + esc(it.nome || "") + " · Fica escondida na plataforma até acabar. Não feche a página.</small>");
         if (!window.FiltroImagem) { falhou = true; break; }
-        var res = { ok: true };
+        var res = { ok: true }, mapa = {}, trocou = false;
         for (var j = 0; j < it.fotos.length && res.ok; j++) {
           res = await verificarFoto(it.fotos[j]);
+          if (res.nova) { mapa[it.fotos[j]] = res.nova; trocou = true; }
           if (!res.ok && !res.erro && it.fotos.length > 1) res.motivo = (res.motivo || "") + " (foto " + (j + 1) + " de " + it.fotos.length + ")";
         }
         if (res.ok && it.video) res = await verificarVideo(it.video);
         if (res.erro) { falhou = true; break; }      /* sem internet: tenta mais tarde, continua escondida */
+        /* fotos desfocadas: o produto passa a usar as fotos novas antes de ficar visível */
+        if (res.ok && trocou && !(await gravarFotos(it, mapa))) { falhou = true; break; }
         await rpc("publicacao_fotos_resultado", { p_tipo: it.tipo, p_id: it.id, p_ok: !!res.ok, p_motivo: res.ok ? null : res.motivo });
         if (!res.ok) rec.unshift({ tipo: it.tipo, id: it.id, nome: it.nome, motivo: res.motivo });
         marcarLinha(it.id, res.ok ? "ok" : "recusada", res.motivo);

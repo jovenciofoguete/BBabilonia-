@@ -265,7 +265,8 @@
     var f = fileV.files && fileV.files[0]; fileV.value = "";
     var v = V[alvoF]; if (!f || !v) return;
     /* a mesma verificação das outras fotos (QR, links, contactos) logo ao escolher */
-    var FI = window.FiltroImagem;
+    /* (06/12/2026) a foto da versão é carregada logo: a verificação e o desfoque são feitos depois no painel de produtos */
+    var FI = null;
     if (!FI || typeof FI.verificar !== "function") { v.file = f; v.prev = URL.createObjectURL(f); desenharV(); return; }
     aVerificar++; v.prev = ""; v.file = null; desenharV();
     var slot = $("bbr-vers") && $("bbr-vers").querySelector('[data-f="' + V.indexOf(v) + '"]'); if (slot) slot.textContent = "🔍…";
