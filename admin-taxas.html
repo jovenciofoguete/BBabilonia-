@@ -78,6 +78,28 @@ button.g:disabled{opacity:.5}
     <button class="g" id="gp">Guardar planos</button>
     <div class="msg" id="mp"></div>
   </div>
+  <div class="box" id="bx-contas">
+    <h2>🏦 Contas que recebem</h2>
+    <p class="s">Cada sítio recebe na sua conta. O dinheiro das mensalidades, anuidades e destaques nunca vai para a conta das comissões da plataforma.</p>
+    <h3 style="font-size:15px;margin:12px 0 2px">🇲🇿 Lojas de Moçambique · M-Pesa de empresa</h3>
+    <label>Mensalidades, anuidades e destaques · código de empresa M-Pesa</label>
+    <div class="lin"><div><input id="cr-mzp-c" inputmode="numeric" maxlength="10" placeholder="Ex.: 171717"></div><div><input id="cr-mzp-n" maxlength="80" placeholder="Nome da conta"></div></div>
+    <label>Comissões da plataforma (vendas) · código de empresa M-Pesa</label>
+    <div class="lin"><div><input id="cr-mzc-c" inputmode="numeric" maxlength="10" placeholder="Ex.: 900900"></div><div><input id="cr-mzc-n" maxlength="80" placeholder="Nome da conta"></div></div>
+    <p class="n">Cada código tem de estar ligado à aplicação BBabilonia no portal M-Pesa da Vodacom.</p>
+    <h3 style="font-size:15px;margin:14px 0 2px">🌍 Lojas internacionais · Banco</h3>
+    <label>Mensalidades, anuidades e destaques</label>
+    <input id="cr-ip-b" maxlength="80" placeholder="Banco"><input id="cr-ip-t" maxlength="80" placeholder="Titular" style="margin-top:6px">
+    <div class="lin" style="margin-top:6px"><div><input id="cr-ip-c" maxlength="40" placeholder="IBAN ou número da conta"></div><div><input id="cr-ip-s" maxlength="11" placeholder="SWIFT"></div></div>
+    <input id="cr-ip-m" maxlength="3" placeholder="Moeda (ex.: USD)" style="margin-top:6px">
+    <label>Comissões da plataforma (vendas)</label>
+    <input id="cr-ic-b" maxlength="80" placeholder="Banco"><input id="cr-ic-t" maxlength="80" placeholder="Titular" style="margin-top:6px">
+    <div class="lin" style="margin-top:6px"><div><input id="cr-ic-c" maxlength="40" placeholder="IBAN ou número da conta"></div><div><input id="cr-ic-s" maxlength="11" placeholder="SWIFT"></div></div>
+    <input id="cr-ic-m" maxlength="3" placeholder="Moeda (ex.: USD)" style="margin-top:6px">
+    <p class="n">Os pagamentos por cartão ficam ligados a estas contas quando o gateway estiver ativo.</p>
+    <button class="g" id="gc">Guardar contas</button>
+    <div class="msg" id="mc"></div>
+  </div>
 </main>
 <script>
 (function () {
@@ -174,6 +196,37 @@ button.g:disabled{opacity:.5}
   function voltarMenu() { setTimeout(function () { if (history.length > 1 && document.referrer.indexOf(location.host) > -1) history.back(); else location.href = "painel-admin.html"; }, 900); }
   $("voltar").onclick = function (e) { if (history.length > 1 && document.referrer.indexOf(location.host) > -1) { e.preventDefault(); history.back(); } };
   carregar();
+})();
+</script>
+<script>
+/* (06/12/2026) 🏦 Contas que recebem: Moçambique (M-Pesa de empresa) e internacionais (banco), cada sítio na sua conta */
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, sb = window.sb;
+  if (!sb || !$("gc")) return;
+  var CAMPOS = { mz_planos: { codigo: "cr-mzp-c", nome: "cr-mzp-n" }, mz_comissoes: { codigo: "cr-mzc-c", nome: "cr-mzc-n" },
+    int_planos: { banco: "cr-ip-b", titular: "cr-ip-t", conta: "cr-ip-c", swift: "cr-ip-s", moeda: "cr-ip-m" },
+    int_comissoes: { banco: "cr-ic-b", titular: "cr-ic-t", conta: "cr-ic-c", swift: "cr-ic-s", moeda: "cr-ic-m" } };
+  function msg(t, ok) { $("mc").textContent = t; $("mc").className = "msg " + (ok ? "ok" : "er"); }
+  function erro(e) { var t = String(e && e.message || e); return /function|find|exist|relation/i.test(t) ? "Falta correr o SQL das contas (CONTAS-PLANOS.sql) no Supabase." : t; }
+  (async function () {
+    var r = await sb.rpc("bb_contas_receber_ver");
+    if (r.error) { msg(erro(r.error)); return; }
+    var d = r.data || {};
+    Object.keys(CAMPOS).forEach(function (k) { var x = d[k] || {}; Object.keys(CAMPOS[k]).forEach(function (c) { $(CAMPOS[k][c]).value = x[c] || ""; }); });
+  })();
+  $("gc").onclick = async function () {
+    var p = {};
+    Object.keys(CAMPOS).forEach(function (k) { p[k] = {}; Object.keys(CAMPOS[k]).forEach(function (c) { p[k][c] = $(CAMPOS[k][c]).value.trim(); }); });
+    if (p.mz_planos.codigo && p.mz_planos.codigo === p.mz_comissoes.codigo) { msg("Moçambique: a conta das mensalidades/anuidades/destaques tem de ser diferente da das comissões."); return; }
+    var a = p.int_planos.conta.replace(/\s/g, "").toUpperCase(), b = p.int_comissoes.conta.replace(/\s/g, "").toUpperCase();
+    if (a && a === b) { msg("Internacionais: a conta das mensalidades/anuidades/destaques tem de ser diferente da das comissões."); return; }
+    var bt = this; bt.disabled = true; msg("A guardar…", true);
+    var r = await sb.rpc("bb_contas_receber_definir", { p: p });
+    bt.disabled = false;
+    if (r.error) { msg(erro(r.error)); return; }
+    msg("✅ Contas guardadas.", true);
+    setTimeout(function () { if (history.length > 1 && document.referrer.indexOf(location.host) > -1) history.back(); else location.href = "painel-admin.html"; }, 900);
+  };
 })();
 </script>
 </body>

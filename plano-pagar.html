@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mensalidade e anuidade · BBabilônia</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f4f1ec;color:#0f172a;line-height:1.45;color-scheme:light}
+.bar{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,#ea580c,#FF6A00);color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 4px 14px #0003}
+.bk{width:38px;height:38px;flex:none;border-radius:50%;border:0;background:#ffffff2e;color:#fff;font:900 20px/38px system-ui;text-align:center;cursor:pointer;padding:0}
+.bar h1{font-size:17px;flex:1}
+main{max-width:560px;margin:0 auto;padding:14px 12px 60px}
+.box{background:#fff;border-radius:16px;padding:14px;box-shadow:0 4px 14px #0001;margin-bottom:12px}
+.box h2{font-size:16px;margin-bottom:6px}.l{font-size:14px;color:#475569;margin:3px 0}.hide{display:none}
+.tot{font-size:30px;font-weight:900;color:#c2410c;text-align:center;margin:6px 0 0}
+.sub{text-align:center;color:#475569;font-size:14px}
+.ok2{background:#ecfdf5;color:#065f46;border-radius:12px;padding:10px;font-weight:700;text-align:center;margin-top:8px}
+.at{background:#fef2f2;color:#991b1b;border-radius:12px;padding:10px;font-weight:700;text-align:center;margin-top:8px}
+input[type=tel]{width:100%;padding:12px;border:2px solid #e2e8f0;border-radius:12px;font:inherit;font-size:16px;margin-top:8px}
+.bt{border:0;border-radius:12px;padding:14px;font:inherit;font-size:16px;font-weight:800;color:#fff;background:#FF6A00;width:100%;margin-top:12px}.bt:disabled{opacity:.5}
+.msg{font-size:14px;margin-top:8px;color:#dc2626;white-space:pre-line}.msg.ok{color:#059669}
+.ped{font-size:13.5px;border-top:1px solid #e2e8f0;padding:8px 0}.ped:first-of-type{border:0}
+</style>
+<script src="cartao-pagar.js?v=1"></script>
+</head>
+<body>
+<script>/* voltar do telemóvel: aberta sem página anterior, volta ao painel e nunca sai do site */
+(function(){var H='painel-vendedor-v2.html';try{var r=document.referrer?new URL(document.referrer):null;if(r&&r.host===location.host&&history.length>1)return}catch(e){}
+var u=location.href;try{history.replaceState({bbBase:1},'',H);history.pushState({bbPag:1},'',u)}catch(e){return}
+addEventListener('popstate',function(e){if(e.state&&e.state.bbBase)location.replace(H)});})();</script>
+<div class="bar"><button class="bk" id="volta" type="button" aria-label="Voltar">←</button><h1>💳 Mensalidade e anuidade</h1></div>
+<main>
+ <section id="vEntrar" class="box hide"><h2>Entre na sua conta de fornecedor</h2><p class="l">Abra o painel do fornecedor, entre, e volte aqui.</p></section>
+ <section id="vApp" class="hide">
+  <div class="box"><h2 id="tit">A carregar…</h2><div id="info"></div></div>
+  <div class="box hide" id="bxMz"><h2>📱 Pagar por M-Pesa</h2>
+   <p class="l">Escreva o seu número M-Pesa e toque em Pagar. Aparece o pedido no telemóvel: confirme com o seu PIN.</p>
+   <input type="tel" id="tel" inputmode="numeric" maxlength="13" placeholder="84 ou 85 + 7 algarismos" autocomplete="tel">
+   <button class="bt" id="pagar" type="button">Pagar</button><p class="msg" id="mMsg"></p></div>
+  <div class="box hide" id="bxCartao"><h2>💳 Pagar por cartão</h2>
+   <p class="l">Visa ou Mastercard, em dólares (USD). Fica pago sozinho logo que o pagamento é confirmado.</p>
+   <button class="bt" id="pagarC" type="button">Pagar com cartão</button><div id="cartao"></div></div>
+  <div class="box hide" id="bxHist"><h2>🧾 Pagamentos feitos</h2><div id="hist"></div></div>
+ </section>
+</main>
+<script>
+var sb = supabase.createClient('https://dsfoqoeawvjafypycldz.supabase.co', 'sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0');
+function $(i) { return document.getElementById(i); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function n(v) { return Number(v || 0).toLocaleString('pt-PT', { maximumFractionDigits: 2 }); }
+function dt(d) { try { return d ? new Date(d).toLocaleDateString('pt-PT') : ''; } catch (e) { return ''; } }
+var D = null;
+function nome(p) { return p.tipo === 'pro' ? 'Anuidade Pro' : p.periodo === 'ano' ? 'Anuidade da loja' : 'Mensalidade da loja'; }
+async function iniciar() {
+  var s = (await sb.auth.getSession()).data.session;
+  if (!s) { $('vEntrar').classList.remove('hide'); return; }
+  $('vApp').classList.remove('hide');
+  var r = await sb.rpc('bb_plano_meu');
+  if (r.error || !r.data) { $('tit').textContent = 'Não foi possível abrir'; $('info').innerHTML = '<p class="msg">' + esc(r.error && /function|exist|find/i.test(r.error.message) ? 'Falta correr o SQL dos planos no Supabase.' : (r.error ? r.error.message : 'Sem loja nesta conta.')) + '</p>'; return; }
+  D = r.data;
+  var em = D.pago_ate && new Date(D.pago_ate) > new Date();
+  if (D.tipo !== 'pro' && D.tipo !== 'loja') {
+    $('tit').textContent = 'Nada para pagar';
+    $('info').innerHTML = '<p class="l">Neste momento a sua loja não tem mensalidade nem anuidade para pagar.</p>' + (em ? '<div class="ok2">✅ Pago até ' + esc(dt(D.pago_ate)) + '</div>' : '');
+  } else {
+    var mz = !!D.mz;
+    $('tit').textContent = nome(D);
+    $('info').innerHTML = '<div class="tot">' + n(D.valor_mzn) + ' ' + (mz ? 'MZN' : 'MZN <small style="font-size:14px">(pago o equivalente em USD)</small>') + '</div>' +
+      '<p class="sub">' + (D.periodo === 'ano' ? 'Por ano' : 'Por mês') + '</p>' +
+      (em ? '<div class="ok2">✅ Pago até ' + esc(dt(D.pago_ate)) + '. Se pagar agora, junta ' + (D.periodo === 'ano' ? 'mais um ano' : 'mais um mês') + '.</div>' : '<div class="at">Por pagar</div>');
+    $('bxMz').classList.toggle('hide', !mz);
+    $('bxCartao').classList.toggle('hide', mz);
+    $('pagarC').style.display = ''; $('cartao').innerHTML = '';
+  }
+  var h = D.historico || [];
+  $('bxHist').classList.toggle('hide', !h.length);
+  $('hist').innerHTML = h.map(function (x) { return '<div class="ped"><b>' + esc(nome(x)) + '</b> · ' + n(x.valor) + ' ' + esc(x.moeda) + ' · ' + (x.meio === 'mpesa' ? 'M-Pesa' : 'Cartão') + '<br><span class="l">' + esc(dt(x.de)) + ' → ' + esc(dt(x.ate)) + (x.referencia ? ' · Ref. ' + esc(x.referencia) : '') + '</span></div>'; }).join('');
+}
+$('pagar').onclick = async function () {
+  var m = $('mMsg'); m.className = 'msg'; m.textContent = '';
+  var t = $('tel').value.replace(/\D/g, '');
+  if (!/^(258)?8[45]\d{7}$/.test(t)) { m.textContent = 'Escreva o seu número M-Pesa (84 ou 85 + 7 algarismos).'; return; }
+  var s = (await sb.auth.getSession()).data.session; if (!s) { m.textContent = 'Entre de novo na sua conta.'; return; }
+  var b = $('pagar'); b.disabled = true; b.textContent = 'Veja o telemóvel e ponha o PIN…';
+  try {
+    var r = await fetch('/api/mpesa-pagar', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token }, body: JSON.stringify({ tipo: 'plano_loja', telefone: t }) });
+    var j = await r.json();
+    b.disabled = false; b.textContent = 'Pagar';
+    if (j.erro) { m.textContent = j.erro; return; }
+    m.className = 'msg ok'; m.textContent = '✅ Pago!' + (j.ate ? ' Fica pago até ' + dt(j.ate) + '.' : '');
+    setTimeout(iniciar, 1200);
+  } catch (e) { b.disabled = false; b.textContent = 'Pagar'; m.textContent = 'Sem ligação. Se o M-Pesa já lhe pediu o PIN, espere e veja os pagamentos feitos antes de pagar outra vez.'; }
+};
+$('pagarC').onclick = function () { $('pagarC').style.display = 'none'; BBCartao.pagar($('cartao'), sb, { tipo: 'plano_loja' }, iniciar); };
+$('volta').onclick = function () { try { var r = document.referrer ? new URL(document.referrer) : null; if (r && r.host === location.host && history.length > 1) { history.back(); return; } } catch (e) {} location.href = 'painel-vendedor-v2.html'; };
+iniciar();
+</script>
+</body>
+</html>

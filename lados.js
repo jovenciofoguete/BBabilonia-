@@ -14,7 +14,7 @@
   var VENDEDOR = ['painel-vendedor', 'painel-vendedor-v2', 'fornecedor', 'fornecedor-novo', 'fornecedor-v3', 'fornecedor-envios',
     'fornecedor-saldo', 'fornecedor-disputas', 'fornecedor-pedidos-clientes', 'registar-produto', 'detalhes-fornecedor', 'loja-criar',
     'loja-editar', 'conta-bancaria', 'avisos-vendedor', 'produto-vendedor', 'importar-loja-v7', 'gongyingshang', 'fabrica',
-    'perfil-loja', 'meus-documentos'];
+    'perfil-loja', 'meus-documentos', 'plano-pagar'];
   var DONO = ['painel-admin', 'admin-bbabilonia', 'admin-lojas', 'admin-disputas', 'admin-fotos', 'admin-pedidos', 'admin', 'gerar-formas', 'admin-agentes', 'admin-pins', 'admin-saldos'];
   var AGENTE = ['atendimento', 'agentes', 'respostas', 'conversas', 'meus-dados'];
   /* páginas das equipas de agentes que o dono também usa no seu domínio (13/11/2026) */
