@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live · BBabilônia</title>
+<meta name="color-scheme" content="light">
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#fff;color:#111;line-height:1.35}
+header{padding:18px 16px 8px}
+header h1{font-size:26px;font-weight:800;display:flex;align-items:center;gap:10px}
+header p{color:#777;font-size:14px;margin-top:4px}
+main{max-width:640px;margin:0 auto;padding:6px 16px 20px}
+.lv{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid #eee;text-decoration:none;color:inherit}
+.av{position:relative;flex:none;width:64px;height:64px;border-radius:50%;padding:3px;background:#ef4444}
+.av img,.av span{width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:22px;background:#3b82f6}
+.av i{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);background:#ef4444;color:#fff;font-style:normal;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;border:2px solid #fff;white-space:nowrap}
+.tx{flex:1;min-width:0}
+.tx b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx small{display:block;color:#888;font-size:13.5px;margin-top:3px}
+.ir{flex:none;background:#ef4444;color:#fff;font-weight:800;font-size:14.5px;border-radius:999px;padding:10px 16px}
+.vazio{text-align:center;color:#888;padding:60px 20px}
+.vazio b{display:block;font-size:40px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<header><h1>🔴 Live</h1><p>Lojas em direto agora. Toque para assistir.</p></header>
+<main id="lista"><div class="vazio">A carregar…</div></main>
+<script>
+/* lives.html — BBabilônia (06/12/2026): lojas que estão em live agora (LIVES.sql: lives_agora) */
+(function () {
+  var U = 'https://dsfoqoeawvjafypycldz.supabase.co', K = 'sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0';
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function desde(t) { var m = Math.max(0, Math.floor((Date.now() - new Date(t)) / 60000)); return m < 1 ? 'começou agora' : m < 60 ? 'há ' + m + ' min' : 'há ' + Math.floor(m / 60) + ' h'; }
+  var ultimo = '';
+  function carregar() {
+    fetch(U + '/rest/v1/rpc/lives_agora', { method: 'POST', headers: { apikey: K, 'Content-Type': 'application/json' }, body: '{}' })
+      .then(function (r) { return r.ok ? r.json() : []; }, function () { return []; })
+      .then(function (l) {
+        l = Array.isArray(l) ? l : [];
+        var h = l.length ? l.map(function (x) {
+          var ini = (x.nome || 'L').trim().charAt(0).toUpperCase();
+          return '<a class="lv" href="live.html?sala=' + encodeURIComponent(x.sala) + '"><span class="av">' +
+            (x.foto ? '<img src="' + esc(x.foto) + '" alt="">' : '<span>' + esc(ini) + '</span>') + '<i>AO VIVO</i></span>' +
+            '<span class="tx"><b>' + esc(x.nome || 'Loja') + '</b><small>🔴 Em direto · ' + desde(x.inicio) + '</small></span><span class="ir">Assistir</span></a>';
+        }).join('') : '<div class="vazio"><b>📺</b>Nenhuma loja está em live agora.<br>Quando uma loja começar, aparece aqui e na aba Live.</div>';
+        if (h !== ultimo) { ultimo = h; document.getElementById('lista').innerHTML = h; }
+      });
+  }
+  carregar();
+  setInterval(function () { if (!document.hidden) carregar(); }, 20000);
+})();
+</script>
+<script src="menu-babilonia.js"></script>
+</body>
+</html>

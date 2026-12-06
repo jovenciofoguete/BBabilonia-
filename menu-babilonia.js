@@ -50,6 +50,8 @@ css.textContent=
 ".bb-nav svg{width:22px;height:22px}"+
 ".bb-nav .n{position:absolute;top:-6px;left:calc(50% + 8px);min-width:19px;height:19px;border-radius:10px;background:#ef4444;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px;border:2px solid #fff}"+
 "@media (prefers-color-scheme:dark){.bb-nav{background:#1d1838;border-top-color:#2e2852}.bb-nav a{color:#a9a2cf}.bb-nav .n{border-color:#1d1838}}"+
+".bb-rc{font-size:10.5px;font-weight:600;color:inherit;line-height:1}"+
+".bb-nav a.bb-live-on span.b{color:#ef4444}.bb-nav a.on.bb-live-on span.b{color:#fff}"+
 "body{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))!important}"+
 ".bb-fundo{position:fixed;inset:0;z-index:9500;background:rgba(17,14,34,.6);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif}"+
 ".bb-jan{background:#fff;color:#1b1740;border-radius:22px;width:100%;max-width:420px;position:relative;overflow:hidden;box-shadow:0 20px 50px #0006}"+
@@ -74,17 +76,36 @@ var ICON={
  inicio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>',
  chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
  carrinho:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>',
+ live:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>',
  conta:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>'
 };
 function menu(){
   if(d.querySelector(".bb-nav"))return;
   var pg=location.pathname.split("/").pop()||"index.html";
-  var itens=[["index.html","Início","inicio"],["chat-novo2.html","Chat","chat"],["carrinho.html","Carrinho","carrinho"],["conta.html","Meu Babilônia","conta"]];
-  var n=0;try{JSON.parse(localStorage.getItem("carrinho")||"[]").forEach(function(i){n+=Number(i.qtd)||0})}catch(e){}
+  /* (06/12/2026) "Carrinho" do menu de baixo passou a "Live" (o carrinho fica em cima); círculo vermelho quando há lojas em live */
+  var itens=[["index.html","Início","inicio"],["chat-novo2.html","Chat","chat"],["lives.html","Live","live"],["conta.html","Meu Babilônia","conta"]];
+  var n=0;
   var nav=d.createElement("nav");nav.className="bb-nav";
   nav.innerHTML=itens.map(function(i){
     return'<a href="'+i[0]+'"'+(pg===i[0]?' class="on"':'')+'><span class="b">'+ICON[i[2]]+'</span>'+(i[2]==="carrinho"&&n?'<span class="n">'+n+'</span>':'')+i[1]+'</a>'}).join("");
   d.body.appendChild(nav);
+  lives();setInterval(function(){if(!d.hidden)lives()},60000);
+  rotuloCarrinho();
+}
+/* número de lojas em live agora, num círculo vermelho por cima de "Live" */
+function lives(){
+  fetch("https://dsfoqoeawvjafypycldz.supabase.co/rest/v1/rpc/lives_agora",{method:"POST",headers:{apikey:"sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0","Content-Type":"application/json"},body:"{}"})
+   .then(function(r){return r.ok?r.json():[]}).then(function(l){
+    var a=d.querySelector('.bb-nav a[href="lives.html"]');if(!a)return;var k=Array.isArray(l)?l.length:0,b=a.querySelector(".n");
+    if(!b){b=d.createElement("span");b.className="n";a.insertBefore(b,a.children[1]||null)}
+    b.textContent=k>99?"99+":k;b.style.display=k?"flex":"none";a.classList.toggle("bb-live-on",!!k);
+   }).catch(function(){});
+}
+/* carrinho de cima com o nome por baixo */
+function rotuloCarrinho(){
+  var c=d.querySelector("header a.carrinho");if(!c||c.querySelector(".bb-rc"))return;
+  var s=d.createElement("span");s.className="bb-rc";s.textContent="Carrinho";c.appendChild(s);
+  c.style.width="auto";c.style.height="auto";c.style.display="flex";c.style.flexDirection="column";c.style.alignItems="center";c.style.gap="1px";
 }
 function janela(){
   if(d.querySelector(".bb-fundo"))return;

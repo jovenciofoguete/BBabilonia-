@@ -74,6 +74,23 @@ function mostrar(i, s) { $(i).classList.toggle('oculto', !s); }
 function vazio(t) { $('vazio').textContent = t; $('vazio').style.display = t ? 'flex' : 'none'; }
 function aoVivo(s) { $('selo').style.display = s ? 'inline-block' : 'none'; }
 function contar() { if (room) $('olhos').textContent = '👁 ' + room.remoteParticipants.size; }
+/* (06/12/2026) sinal para os clientes: a loja fica na aba 🔴 Live enquanto está em direto */
+var pulsoT = null;
+function sinal(ligar, s) {
+  clearInterval(pulsoT); pulsoT = null;
+  if (ligar) {
+    sb.rpc('live_comecar', { p_sala: s }).then(function () {}, function () {});
+    pulsoT = setInterval(function () { sb.rpc('live_pulso').then(function () {}, function () {}); }, 30000);
+  } else sb.rpc('live_parar').then(function () {}, function () {});
+}
+window.addEventListener('pagehide', function () {
+  if (!pulsoT) return;
+  try {
+    var k = 'sb-dsfoqoeawvjafypycldz-auth-token', t = JSON.parse(localStorage.getItem(k) || 'null');
+    if (t && t.access_token) fetch('https://dsfoqoeawvjafypycldz.supabase.co/rest/v1/rpc/live_parar', { method: 'POST', keepalive: true,
+      headers: { apikey: 'sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0', Authorization: 'Bearer ' + t.access_token, 'Content-Type': 'application/json' }, body: '{}' });
+  } catch (e) {}
+});
 
 async function pedirEntrada(papel) {
   var s = (await sb.auth.getSession()).data.session;
@@ -117,6 +134,7 @@ $('btComecar').onclick = async function () {
     if (pub && pub.track) pub.track.attach($('video'));
     vazio(''); aoVivo(true); contar(); msg('');
     $('link').textContent = 'https://bbabilonia.com/live.html?sala=' + j.sala;
+    sinal(true, j.sala);
     mostrar('btComecar', false); mostrar('btVirar', true); mostrar('btTerminar', true); mostrar('caixaLink', true);
   } catch (e) {
     msg('Não foi possível começar: ' + e.message + '. Verifique se deu permissão à câmara e ao microfone.');
@@ -133,6 +151,7 @@ $('btVirar').onclick = async function () {
 };
 
 $('btTerminar').onclick = async function () {
+  sinal(false);
   if (room) await room.disconnect();
   room = null; aoVivo(false); $('video').srcObject = null;
   vazio('Live terminada'); $('olhos').textContent = '👁 0';
@@ -147,7 +166,7 @@ $('btCopiar').onclick = function () {
 };
 
 function iniciarCliente() {
-  $('voltar').href = 'index.html'; $('voltar').textContent = 'Loja';
+  $('voltar').href = 'lives.html'; $('voltar').textContent = '← Lives';
   mostrar('caixaCliente', true);
   vazio('Toque em "Entrar na live" para assistir');
 }
