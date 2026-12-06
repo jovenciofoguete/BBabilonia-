@@ -62,13 +62,14 @@
     document.querySelectorAll("#tabs button").forEach(function (b) { b.classList.remove("on"); });
     ex.innerHTML = '<button class="voltar" data-x="voltar">← Voltar ao início</button>' +
       '<div class="box"><b>🛠️ Aluguer, serviços e diversos</b><p style="font-size:13px;color:#64748b;margin:6px 0 0">Cada anúncio só é visto no país da conta de quem o publicou. Fica escondido até a mensalidade da categoria ser aprovada (todos os países).</p>' +
-      '<div style="display:flex;gap:6px;margin-top:10px"><a class="bt" href="atd-servicos.html" style="flex:1;text-align:center;text-decoration:none;background:#059669">💵 Mensalidades e destaques pagos</a><button class="bt" type="button" id="serv-tx" style="flex:1;background:#7c3aed">🏷️ Taxas</button></div><div id="serv-taxas"></div>' +
+      '<div style="display:flex;gap:6px;margin-top:10px"><a class="bt" href="atd-servicos.html" style="flex:1;text-align:center;text-decoration:none;background:#059669">💵 Mensalidades e destaques pagos</a><button class="bt" type="button" id="serv-tx" style="flex:1;background:#7c3aed">🏷️ Preços dos serviços</button></div><div id="serv-taxas"></div>' +
       '<input id="serv-q" placeholder="Pesquisar (título, conta, província, telefone…)" style="margin-top:10px">' +
       '<div class="row" style="display:flex;gap:6px;margin-top:8px"><button class="bt" type="button" data-f="ativo">Ativos</button><button class="bt" type="button" data-f="removido">Removidos</button><button class="bt" type="button" data-f="">Todos</button></div>' +
       '<p style="font-size:13px;margin:8px 0 0" id="serv-t"></p><div class="msg" id="serv-m"></div></div><div id="serv-l"><div class="box">A carregar…</div></div>';
     ex.classList.remove("hide"); window.scrollTo(0, 0);
     $("serv-q").oninput = pintar;
     $("serv-tx").onclick = taxas;
+    taxas();   /* (06/12/2026) os preços dos serviços abrem logo */
     try { await carregar(); pintar(); } catch (e) { $("serv-m").textContent = erroSql(e); $("serv-l").innerHTML = ""; }
   }
 
@@ -105,13 +106,14 @@
         '<div style="display:flex;gap:6px">' + inp("meio2_nome", p.meio2_nome, "Meio 2 (opcional)") + inp("meio2_numero", p.meio2_numero, "Número") + inp("meio2_recetor", p.meio2_recetor, "Nome de quem recebe") + "</div>" +
         '<button class="bt" type="button" data-pp-ok style="margin-top:6px">Gravar ' + esc(p.pais || "país novo") + "</button></div>";
     };
-    c.innerHTML = '<div style="margin-top:10px"><b style="font-size:14px">🌍 Pagamento por país</b><p style="font-size:12.5px;color:#64748b;margin:4px 0 0">As taxas são em MT para todo o mundo. Cada país paga o equivalente na sua moeda: taxa × câmbio (arredondado para cima). Moçambique usa os números do 💵 Levantamento. Sem números, as contas desse país não conseguem pagar.</p>' +
-      PS.map(formPais).join("") + formPais(null) + "</div>" +
-      '<div style="margin-top:14px"><b style="font-size:14px">💳 Pagamentos internacionais (todos os países)</b><p style="font-size:12.5px;color:#64748b;margin:4px 0 0">Aparecem para todos os países, ao lado dos meios do país. Sem carteira/conta escrita, não aparecem.</p>' + GL.map(formGlobal).join("") + "</div>" +
-      '<div style="margin-top:14px"><b style="font-size:14px">Categorias novas (acrescentadas pelos clientes), por tipo</b>' +
+    /* (06/12/2026) os preços de cada serviço (com o botão Ativo) aparecem primeiro; os meios de pagamento por país ficam por baixo */
+    c.innerHTML = '<div style="margin-top:10px"><b style="font-size:15px">🏷️ Preços de cada serviço e aluguer (MTS por mês)</b><p style="font-size:12.5px;color:#64748b;margin:4px 0 6px">Escreva o valor e toque em Gravar. Botão Ativo ligado: cobra. Desligado: fica grátis.</p><b style="font-size:14px">Categorias novas (acrescentadas pelos clientes), por tipo</b>' +
       (d.tipos || []).map(function (t) { return linha(esc(t.nome), 'data-tipo="' + esc(t.tipo) + '"', t.taxa); }).join("") +
       ord.map(function (g) { return '<b style="display:block;font-size:14px;margin-top:12px">' + esc(g) + "</b>" + gs[g].map(function (k) { return linha(esc(k.nome) + (k.nova ? ' <small style="color:#7c3aed">(nova)</small>' : ""), 'data-cat="' + k.id + '"', k.taxa, k.ativo !== false); }).join(""); }).join("") +
-      '<p class="msg" id="serv-tx-m"></p></div>';
+      '<p class="msg" id="serv-tx-m"></p></div>' +
+      '<div style="margin-top:16px">' + '<b style="font-size:14px">🌍 Pagamento por país</b><p style="font-size:12.5px;color:#64748b;margin:4px 0 0">As taxas são em MT para todo o mundo. Cada país paga o equivalente na sua moeda: taxa × câmbio (arredondado para cima). Moçambique usa os números do 💵 Levantamento. Sem números, as contas desse país não conseguem pagar.</p>' +
+      PS.map(formPais).join("") + formPais(null) + "</div>" +
+      '<div style="margin-top:14px"><b style="font-size:14px">💳 Pagamentos internacionais (todos os países)</b><p style="font-size:12.5px;color:#64748b;margin:4px 0 0">Aparecem para todos os países, ao lado dos meios do país. Sem carteira/conta escrita, não aparecem.</p>' + GL.map(formGlobal).join("") + "</div>";
   }
 
   /* botão Ativo de cada serviço */
