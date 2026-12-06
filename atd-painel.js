@@ -83,6 +83,7 @@
       cartao({ a: "casos", i: "⚖️", t: "Casos dos clientes", s: "Os meus casos, Fila, Todos em aberto e Fechados", n: contaCasos() }) +
       (linkTopo("conversas") ? cartao({ href: "conversas.html", i: "💬", t: "Conversas", s: "Mensagens com clientes e fornecedores" }) : "") +
       ($("bb-ctb") ? cartao({ a: "contas", i: "👥", t: "Clientes e lojas", s: "Procurar, bloquear e remover" }) : "") +
+      ($("bb-ctb") ? cartao({ href: "atd-produtos.html", i: "🛡️", t: "Moderar produtos", s: "Ativar, inativar, bloquear ou remover" }) : "") +
       cartao({ href: "atd-lojas.html", i: "🏪", t: "Verificar lojas", s: "Conferir os documentos das lojas novas" }) +
       (linkTopo("respostas") ? cartao({ href: "respostas.html", i: "📚", t: "Respostas", s: "Respostas prontas" }) : "") +
       "</div><h2>Equipa</h2><div class=\"gr\">" +

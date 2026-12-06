@@ -242,7 +242,9 @@ async function iniciar() {
       get("products?select=*&supplier_id=eq." + dono + "&order=created_at.desc&limit=1000"),
       (async () => { let t = []; for (let o = 0; o < 20000; o += 1000) { const pg = await get("categories?select=id,name,parent_id&order=id&offset=" + o + "&limit=1000"); t = t.concat(pg || []); if (!pg || pg.length < 1000) break; } return t; })().catch(() => [])
     ]);
-    produtos = p.filter(x => x.active !== false); categorias = c;
+    produtos = p.filter(x => x.active !== false && !x.moderacao); categorias = c;
+    /* (06/12/2026) ordem diferente a cada entrada na loja */
+    for (let i = produtos.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = produtos[i]; produtos[i] = produtos[j]; produtos[j] = t; }
   } catch (e) {
     $("grelha").innerHTML = '<div class="estado"><p>Não foi possível carregar os produtos.</p><a href="javascript:location.reload()">Tentar de novo</a></div>';
     return;

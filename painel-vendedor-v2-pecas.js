@@ -63,6 +63,11 @@ function passos() {
 function lnProd(p, edit) {
   var f = fotoDe(p), st = stockDe(p), pub = p.active !== false, fe = p.fotos_estado || "ok";
   /* (05/12/2026) fotos verificadas depois de publicar: em verificação / recusado com o motivo e ponto vermelho */
+  /* (06/12/2026) produto moderado pela BBabilônia (inativo, bloqueado ou removido) com o motivo */
+  var md = p.moderacao, MD = { inativo: "⏸️ Inativado pela BBabilônia", bloqueado: "🚫 Bloqueado pela BBabilônia", removido: "🗑️ Removido pela BBabilônia" };
+  if (md && MD[md]) return '<div class="ln">' + (f ? '<img loading="lazy" alt="" src="' + esc(f) + '">' : '<div class="sf">Sem foto</div>') + '<div class="t"><b>' + esc(p.name || "Produto") + "</b><span>" + num(p.price, p.currency || "MZN") + "</span>" +
+    '<span style="display:block;color:#b91c1c;font-weight:700">🔴 ' + esc(MD[md]) + (p.moderacao_motivo ? " · Motivo: " + esc(p.moderacao_motivo) : "") + "</span></div>" +
+    '<div class="ac"><span class="bdg" style="background:#fee2e2;color:#991b1b">' + (md === "inativo" ? "Inativo" : md === "bloqueado" ? "Bloqueado" : "Removido") + "</span></div></div>";
   var est = fe === "recusada" ? '<span class="bdg" style="background:#fee2e2;color:#991b1b">❌ Recusado</span>'
     : fe === "por_verificar" ? '<span class="bdg" style="background:#fef3c7;color:#92400e">🔍 Em verificação</span>'
     : '<span class="bdg ' + (pub ? "b-ok" : "b-cz") + '">' + (pub ? "Publicado" : "Oculto") + "</span>";
@@ -91,7 +96,7 @@ function bloqueado(nome) {
 /* ---------- menu de cartões coloridos ---------- */
 function menu() {
   var f = S.user.id, nm = msgsNovas().length, npor = D.peds.filter(function (p) { return estPed(p)[2] === "por"; }).length;
-  var nrec = D.prods.filter(function (p) { return p.fotos_estado === "recusada"; }).length;
+  var nrec = D.prods.filter(function (p) { return p.fotos_estado === "recusada" || (p.moderacao && p.moderacao !== "removido"); }).length;
   var C = [
     ["Produtos", [["c2", "📦", "Produtos", "Ver, editar, ocultar e pesquisar", "#produtos", 1, nrec], ["c2", "➕", "Publicar produto", "Fotos, cores, tamanhos, stock e vídeo", "registar-produto.html", 1], ["c3", "📝", "Detalhes do produto", "Especificações e opções obrigatórias", "detalhes-fornecedor.html", 1]]],
     ["Encomendas e dinheiro", [["c8", "🧾", "Encomendas", "Todas as encomendas e os estados", "#encomendas", 1, npor], ["c8", "🚚", "Por enviar e Enviados", "Fotos do pacote, rastreamento e marcar enviado", "fornecedor-envios.html", 1], ["c10", "⚠️", "Disputas e reembolsos", "Responder ao cliente e ver as decisões", "fornecedor-disputas.html", 1], ["c4", "✅", "Entregues e saldo", "Saldo retido, entregues e marcar como entregue", "fornecedor-saldo.html", 1]]],
