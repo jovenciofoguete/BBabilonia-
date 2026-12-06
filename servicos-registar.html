@@ -59,7 +59,7 @@ select:focus,input:focus,textarea:focus{outline:none;border-color:#ff6a00}
 .hide{display:none!important}
 </style>
 <script src="cartao-pagar.js?v=1"></script>
-<script src="verificar-publicacoes.js?v=1"></script></head>
+<script src="verificar-publicacoes.js?v=2"></script></head>
 <body>
 <script>/* Botão voltar do telemóvel: volta aos serviços e nunca sai do site */
 (function(){var H='servicos.html';try{var r=document.referrer?new URL(document.referrer):null;if(r&&r.host===location.host&&history.length>1)return}catch(e){}
@@ -217,12 +217,15 @@ function pintarCats(){
  var exato=cats().some(function(c){return sem(c.nome)===q});
  $('cNova').classList.toggle('hide',!q||q.length<3||exato);
  $('cNovaNome').textContent='"'+$('cBusca').value.trim()+'"';
- $('cTipos').innerHTML=(INI.tipos||[]).map(function(t){return'<button type="button" data-t="'+esc(t.tipo)+'">'+esc(t.nome)+(INI.cobra?'<small>Mensalidade: '+esc(mts(t.taxa))+'</small>':'')+'</button>'}).join('');
+ $('cTipos').innerHTML=(INI.tipos||[]).map(function(t){return'<button type="button" data-t="'+esc(t.tipo)+'">'+esc(t.nome)+(PKN2[pkDe2(t.tipo)]?'<small>Pacote '+esc(PKN2[pkDe2(t.tipo)])+'</small>':'')+'</button>'}).join('');
 }
+/* (06/12/2026) pacotes: Serviços (inclui lugares fixos), Aluguer, Venda */
+var PKN2={servico:'Serviços',aluguer:'Aluguer',venda:'Venda'};
+function pkDe2(t){return t==='servico'||t==='fixo'?'servico':(t==='aluguer'||t==='venda'?t:'')}
 function escolher(c){
  CAT=c;$('catBox').classList.add('hide');$('formBox').classList.remove('hide');$('pagAqui').innerHTML='';msg('');
  $('selNome').textContent=c.grupo+' › '+c.nome;
- $('selTaxa').textContent=!INI.cobra?'':gratis(c)?'Esta categoria é grátis: não paga mensalidade e pode publicar quantas coisas quiser.':'Mensalidade desta categoria: '+mts(c.taxa)+' (30 dias) ou anual: '+mts(Number(c.taxa)*12)+' (12 meses). Com o pagamento feito pode publicar quantas coisas quiser nesta categoria.';
+ $('selTaxa').textContent=!INI.cobra?'':gratis(c)?'Esta categoria é grátis: não paga mensalidade e pode publicar quantas coisas quiser.':(PKN2[pkDe2(c.tipo)]?'Pacote '+PKN2[pkDe2(c.tipo)]+': '+mts(c.taxa)+' (30 dias) ou anual: '+mts(anoDe(c.taxa,c.taxa_ano))+' (12 meses). Com o pacote pago pode publicar tudo de '+PKN2[pkDe2(c.tipo)].toLowerCase()+', em qualquer categoria do pacote.':'Mensalidade desta categoria: '+mts(c.taxa)+' (30 dias) ou anual: '+mts(Number(c.taxa)*12)+' (12 meses). Com o pagamento feito pode publicar quantas coisas quiser nesta categoria.');
  var nm=!!c.adulto;$('nm').classList.toggle('hide',!nm);$('precoL').classList.toggle('hide',nm);$('preco').classList.toggle('hide',nm);
  $('descL').textContent=nm?'📝 Descrição da pessoa':'📝 Descrição';$('fotosMax').textContent=nm?'(até 5 fotos suas)':'(até 6)';
  if(nm&&!$('n_mail').value)$('n_mail').value=INI.email||'';
@@ -283,18 +286,23 @@ $('gravar').onclick=async function(){
   try{localStorage.setItem('bb-serv-prov-'+INI.pais,prov)}catch(e){}
   FOTOS=[];pintarFotos();['desc','preco'].forEach(function(x){$(x).value=''});
   var x=r.data||{};
-  if(x.visivel)msg((urls.length?'✅ Publicado. As fotos estão a ser verificadas (contactos, links, QR code). Logo a seguir aparece em "Aluguer, serviços e diversos" ('+prov+'). Não feche a página.':'✅ Publicado. Já aparece em "Aluguer, serviços e diversos" ('+prov+'). Pode publicar mais.'),true);
+  if(window.__bbVerifAgora)window.__bbVerifAgora();
+  if(x.estado==='recusada')msg('❌ Publicado, mas recusado: '+(x.motivo||'')+' Apague e publique de novo.');
+  else if(x.visivel)msg((x.estado==='por_verificar'?'✅ Publicado. Está em verificação (fotos e descrição). Logo que for verificado aparece em "Aluguer, serviços e diversos" ('+prov+'). Não feche a página.':'✅ Publicado. Já aparece em "Aluguer, serviços e diversos" ('+prov+'). Pode publicar mais.'),true);
   else if(x.pendente)msg('✅ Guardado. Fica visível quando a BBabilônia aprovar o pagamento que já enviou para '+x.categoria+'.',true);
-  else{msg('✅ Guardado. Para ficar visível, pague a mensalidade de '+x.categoria+':',true);$('pagAqui').innerHTML=caixaPagar(x.categoria_id,x.categoria,x.taxa)}
+  else{msg('✅ Guardado. Para ficar visível, pague a mensalidade de '+x.categoria+':',true);$('pagAqui').innerHTML=caixaPagar(x.categoria_id,x.categoria,x.taxa,anoCat(x.categoria_id))}
   meus();
  }catch(e){msg(e.message||String(e))}
  b.disabled=false;b.textContent='Publicar';
 };
 /* 💵 caixa para pagar a mensalidade de uma categoria (levantamento M-Pesa / e-Mola + provas) */
-function caixaPagar(id,nome,taxa){
- var mz=!!(INI&&INI.pais==='MZ'),p=pgInfo();
- var val=function(k){return mz?fmt(Math.ceil(taxa*k),'MZN'):(usd(taxa*k)!=null?fmt(usd(taxa*k),'USD'):num(taxa*k)+' MT (equivalente)')};
- return'<div class="pag" data-pag="'+esc(id)+'" data-taxa="'+esc(taxa)+'"><h3>💵 Mensalidade · '+esc(nome)+'</h3><div class="v" data-pv>'+esc(val(1))+'</div>'+
+/* (06/12/2026) a anuidade é a que o dono escreveu no pacote (sem ela: 12 meses) */
+function anoDe(taxa,ano){ano=Number(ano);return ano>0?ano:Number(taxa)*12}
+function anoCat(id){var c=((INI&&INI.categorias)||[]).filter(function(x){return String(x.id)===String(id)})[0];return c?c.taxa_ano:null}
+function caixaPagar(id,nome,taxa,ano){
+ var mz=!!(INI&&INI.pais==='MZ'),p=pgInfo(),A=anoDe(taxa,ano);
+ var val=function(k){var t=k===12?A:taxa;return mz?fmt(Math.ceil(t),'MZN'):(usd(t)!=null?fmt(usd(t),'USD'):num(t)+' MT (equivalente)')};
+ return'<div class="pag" data-pag="'+esc(id)+'" data-taxa="'+esc(taxa)+'" data-ano="'+esc(A)+'"><h3>💵 Mensalidade · '+esc(nome)+'</h3><div class="v" data-pv>'+esc(val(1))+'</div>'+
   '<p class="sub">Escolha por quanto tempo paga:</p>'+
   '<div class="meios" style="flex-wrap:wrap"><label><input type="radio" name="p'+id+'" value="mes" checked>📅 Mensal · <span data-pl="1">'+esc(val(1))+'</span> (30 dias)</label><label><input type="radio" name="p'+id+'" value="ano">🗓️ Anual · <span data-pl="12">'+esc(val(12))+'</span> (12 meses)</label></div>'+
   (mz?'<p class="sub">Ponha o número do seu M-Pesa. Vai aparecer no telemóvel o pedido de pagamento: ponha o PIN e a mensalidade fica paga logo.</p><label>📱 Número M-Pesa</label><input type="tel" inputmode="tel" data-tel placeholder="Ex.: 84 123 4567">'
@@ -303,10 +311,10 @@ function caixaPagar(id,nome,taxa){
 }
 /* mostra o valor certo (mensal ou anual) para o meio escolhido */
 function atualizarValor(bx){
- var taxa=Number(bx.getAttribute('data-taxa')),mz=!!(INI&&INI.pais==='MZ'),p=pgInfo(),per=(bx.querySelector('input[name^=p]:checked')||{}).value==='ano'?12:1;
- var val=function(k){return mz?fmt(Math.ceil(taxa*k),'MZN'):(usd(taxa*k)!=null?fmt(usd(taxa*k),'USD'):num(taxa*k)+' MT (equivalente)')};
+ var taxa=Number(bx.getAttribute('data-taxa')),A=Number(bx.getAttribute('data-ano'))||taxa*12,mz=!!(INI&&INI.pais==='MZ'),p=pgInfo(),per=(bx.querySelector('input[name^=p]:checked')||{}).value==='ano'?12:1;
+ var val=function(k){var t=k===12?A:taxa;return mz?fmt(Math.ceil(t),'MZN'):(usd(t)!=null?fmt(usd(t),'USD'):num(t)+' MT (equivalente)')};
  bx.querySelector('[data-pv]').textContent=val(per);
- var eq=bx.querySelector('[data-eq] b'),pe=bx.querySelector('[data-pe]');if(eq){eq.textContent=num(taxa*per)+' MT';pe.textContent=per===12?'em 12 meses':'por mês'}
+ var eq=bx.querySelector('[data-eq] b'),pe=bx.querySelector('[data-pe]');if(eq){eq.textContent=num(per===12?A:taxa)+' MT';pe.textContent=per===12?'em 12 meses':'por mês'}
  var pa=bx.querySelector('[data-pauto]');if(pa&&!pa.disabled)pa.textContent='Pagar '+val(per);
  [].forEach.call(bx.querySelectorAll('[data-pl]'),function(sp){sp.textContent=val(Number(sp.getAttribute('data-pl')))});
 }
@@ -335,19 +343,20 @@ async function meus(){
  if(r.error){$('meus').innerHTML='<p class="msg">'+esc(r.error.message)+'</p>';return}
  MEUS=r.data||{};var l=MEUS.anuncios||[],cs=(MEUS.categorias||[]).filter(function(c){return!gratis(c)}),ag=Date.now();
  $('cobBox').classList.toggle('hide',!MEUS.cobra);
+ if(location.hash==='#pagar')setTimeout(function(){try{$('cobBox').scrollIntoView({block:'start'})}catch(e){}},300);
  $('cob').innerHTML=!cs.length?'<p class="sub">Não tem mensalidades a pagar. Escolha a categoria abaixo.</p>':cs.map(function(c){
   var ok=c.valido_ate&&new Date(c.valido_ate).getTime()>ag,acabou=c.valido_ate&&!ok;
   var est=ok?'<span class="est ok">✅ Paga até '+esc(dia(c.valido_ate))+'</span>':c.pendente?'<span class="est esp">⏳ Pagamento por verificar</span>':
-   c.recusado?'<span class="est no">❌ Não aprovado: '+esc(c.recusado)+'</span>':acabou?'<span class="est no">⏰ O mês acabou: anúncios escondidos</span>':'<span class="est no">💵 Por pagar: anúncios escondidos</span>';
-  return'<div class="cob"><b>'+esc(c.categoria)+'</b> · '+esc(mts(c.taxa))+'/mês · anual '+esc(mts(Number(c.taxa)*12))+'<br>'+est+
+   c.recusado?'<span class="est no">❌ Não aprovado: '+esc(c.recusado)+'</span>':acabou?'<span class="est no">⏰ Os seus anúncios do '+esc(String(c.categoria||'').replace(/^Pacote/,'pacote'))+' estão invisíveis para os clientes até pagar a mensalidade.</span>':'<span class="est no">💵 Por pagar: anúncios escondidos</span>';
+  return'<div class="cob"><b>'+esc(c.categoria)+'</b> · '+esc(mts(c.taxa))+'/mês · anual '+esc(mts(anoDe(c.taxa,c.taxa_ano)))+'<br>'+est+
    ((!c.pendente&&!(ok&&(new Date(c.valido_ate).getTime()-ag)>5*864e5))?'<br><button class="bp" type="button" data-abre="'+c.categoria_id+'">'+(ok?'Pagar mais tempo (mês ou ano)':'Pagar agora (mês ou ano)')+'</button><div data-caixa="'+c.categoria_id+'"></div>':'')+'</div>';
  }).join('');
  $('meus').innerHTML=l.length?l.map(function(a){var f=(a.fotos||[])[0];
   return'<div class="meu">'+(f?'<img src="'+esc(f)+'" alt="">':'<div class="sf"></div>')+'<div class="t"><b>'+esc(a.categoria)+'</b><span>'+esc(a.provincia)+' · '+esc(String(a.descricao||'').slice(0,50))+'</span><br>'+
-   (a.fotos_estado==='por_verificar'?'<span class="est no">🔍 Em verificação (fotos)</span>':a.fotos_estado==='recusada'?'<span class="est no">❌ Foto recusada: '+String(a.fotos_motivo||'').replace(/[&<>"']/g,'')+'</span>':a.visivel?'<span class="est ok">👁️ Visível</span>':'<span class="est no">🙈 Escondido (mensalidade)</span>')+'</div><div style="display:flex;flex-direction:column;gap:6px"><a class="dst" href="servicos-destaque.html?id='+esc(a.id)+'">⭐ Destaque</a><button data-ap="'+esc(a.id)+'" type="button">Apagar</button></div></div>'}).join(''):'<p class="sub">Ainda não tem anúncios.</p>';
+   (a.fotos_estado==='por_verificar'?'<span class="est no">🔍 Em verificação</span>':a.fotos_estado==='recusada'?'<span class="est no">❌ Recusado: '+String(a.fotos_motivo||'').replace(/[&<>"']/g,'')+'</span>':a.visivel?'<span class="est ok">👁️ Visível</span>':'<span class="est no">🙈 Escondido (mensalidade)</span>')+'</div><div style="display:flex;flex-direction:column;gap:6px"><a class="dst" href="servicos-destaque.html?id='+esc(a.id)+'">⭐ Destaque</a><button data-ap="'+esc(a.id)+'" type="button">Apagar</button></div></div>'}).join(''):'<p class="sub">Ainda não tem anúncios.</p>';
 }
 $('cob').addEventListener('click',function(e){var b=e.target.closest('[data-abre]');if(!b)return;var id=b.getAttribute('data-abre'),c=(MEUS.categorias||[]).filter(function(x){return String(x.categoria_id)===id})[0];
- var cx=$('cob').querySelector('[data-caixa="'+id+'"]');cx.innerHTML=cx.innerHTML?'':caixaPagar(c.categoria_id,c.categoria,c.taxa)});
+ var cx=$('cob').querySelector('[data-caixa="'+id+'"]');cx.innerHTML=cx.innerHTML?'':caixaPagar(c.categoria_id,c.categoria,c.taxa,c.taxa_ano)});
 $('meus').addEventListener('click',async function(e){var b=e.target.closest('[data-ap]');if(!b)return;if(!confirm('Apagar este anúncio?'))return;b.disabled=true;
  var r=await sb.rpc('servicos_apagar',{p_id:b.getAttribute('data-ap')});if(r.error){alert(r.error.message);b.disabled=false;return}meus()});
 $('voltar').onclick=function(){if(history.state&&history.state.bbPag)history.back();else location.href='servicos.html'};

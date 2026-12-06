@@ -136,7 +136,17 @@
     }
   }
 
-  var api = { verificar: verificar, textoSuspeito: textoSuspeito };
+  /* (06/12/2026) só ler o texto da foto (panfletos dos serviços e aluguer: ver de que pacote falam) */
+  async function lerFicheiro(file) {
+    try {
+      var c = await abrir(file);
+      var t = await lerTexto(realcar(c));
+      if (String(t).replace(/[^A-Za-z\u00C0-\u00FF]/g, '').length < 12) t = t + '\n' + await lerTexto(c);
+      return { ok: true, texto: t };
+    } catch (e) { return { ok: false, texto: '' }; }
+  }
+
+  var api = { verificar: verificar, textoSuspeito: textoSuspeito, lerFicheiro: lerFicheiro };
   if (typeof window !== 'undefined') window.FiltroImagem = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

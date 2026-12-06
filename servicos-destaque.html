@@ -96,7 +96,7 @@ async function iniciar(){
  var c=D.config||{},b=$('barra');b.max=c.max_dias;b.value=Math.min(7,c.max_dias);$('eMin').textContent='1 dia';$('eMax').textContent=c.max_dias+' dias';
  var q=new URLSearchParams(location.search).get('id');
  var as=D.anuncios||[];
- $('ans').innerHTML=as.length?as.map(function(a){var st=!a.visivel?'<small class="no">Primeiro pague a mensalidade desta categoria</small>':a.pendente?'<small class="no">⏳ Pagamento por verificar</small>':a.destaque_ate&&new Date(a.destaque_ate)>new Date()?'<small class="ok">⭐ em destaque até '+esc(dh(a.destaque_ate))+'</small>':'';
+ $('ans').innerHTML=as.length?as.map(function(a){var st=!a.visivel?'<small class="no">Primeiro pague a mensalidade do pacote</small>':a.pendente?'<small class="no">⏳ Pagamento por verificar</small>':a.destaque_ate&&new Date(a.destaque_ate)>new Date()?'<small class="ok">⭐ em destaque até '+esc(dh(a.destaque_ate))+'</small>':'';
   return '<div class="an" data-id="'+esc(a.id)+'" data-ok="'+(a.visivel&&!a.pendente?1:0)+'">'+(a.foto?'<img alt="" src="'+esc(a.foto)+'">':'<div class="sf"></div>')+'<div><b>'+esc(a.titulo||a.categoria)+'</b><small>'+esc(a.categoria)+' · '+esc(a.provincia||'')+'</small>'+st+'</div></div>'}).join(''):'<p class="l">Ainda não tem anúncios. <a href="servicos-registar.html" style="color:#ff6a00;font-weight:700">Publicar um anúncio</a></p>';
  if(q&&as.some(function(a){return a.id===q&&a.visivel&&!a.pendente}))AN=q;else if(as.length===1&&as[0].visivel&&!as[0].pendente)AN=as[0].id;
  marcar();

@@ -5,6 +5,8 @@
    - Sem nada: a publicação fica visível sozinha.
    - Com algo: continua escondida e aparece o motivo para trocar a foto.
    - Se fechar a página a meio, retoma da próxima vez que abrir o painel.
+   (06/12/2026) Serviços e aluguer com pacote (Serviços, Aluguer, Venda): fotos e panfletos com contactos são aceites,
+   mas o texto da foto tem de falar do pacote pago; se não fala dele ou fala de outro pacote, é recusada.
    Carregado pelo perfil-loja-painel.js (painel do vendedor) e pelo servicos-registar.html. */
 (function () {
   if (window.__bbVerifPub) return; window.__bbVerifPub = 1;
@@ -24,7 +26,7 @@
   }
   function libs() {
     return script("filtro-contactos.js?v=1", function () { return !!window.FiltroContactos; })
-      .then(function () { return script("imagem-filtro.js?v=1", function () { return !!window.FiltroImagem; }); })
+      .then(function () { return script("imagem-filtro.js?v=2", function () { return !!window.FiltroImagem; }); })
       .then(function () { return script("desfocar-contactos.js?v=1", function () { return !!window.BBDesfocar; }); });
   }
 
@@ -78,6 +80,42 @@
     if (nova) v.nova = nova;
     return v;
   }
+  /* ---------- (06/12/2026) panfletos dos pacotes: o texto tem de ser do pacote pago ---------- */
+  var PKN = { servico: "Serviços", aluguer: "Aluguer", venda: "Venda" };
+  var PKR = {
+    venda: /\b(vendo|vende|vendem|vendemos|vender|venda|vendas|vendido|vendida|vende-se)\b/,
+    aluguer: /\b(aluga|alugo|alugam|alugamos|alugar|aluguer|alugueres|aluguel|arrenda|arrendo|arrendamos|arrendar|arrendamento|aluga-se|renda|rent)\b/,
+    servico: /\b(servico|servicos|presto|prestamos|prestacao|conserto|consertos|concerto|reparo|reparos|reparacao|reparacoes|reparamos|manutencao|instalacao|instalamos|lavagem|lavamos|mecanico|barbeiro|oficina)\b/
+  };
+  function norm(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+  function palavrasDe(t) { return (norm(t).match(/[a-z]{4,}/g) || []); }
+  function textoDoPacote(texto, it, oque) {
+    var Q = oque === "descricao" ? "a descrição" : "o panfleto", R = oque === "descricao" ? "Descrição recusada: " : "Foto recusada: ",
+        P = oque === "descricao" ? "Escreva só o que publica no pacote " : "Ponha uma foto do pacote ";
+    var t = norm(texto), ps = palavrasDe(texto);
+    if ((t.match(/[a-z]{3,}/g) || []).length < 4) return { ok: true };   /* foto sem texto (o produto, a casa…): aceite */
+    var pk = it.pk, nm = PKN[pk];
+    if (!it.fixo) {
+      for (var o in PKR) if (o !== pk && PKR[o].test(t))
+        return { ok: false, motivo: R + Q + " fala de " + PKN[o] + ", mas você pagou o pacote " + nm + ". " + P + nm + "." };
+    }
+    if (PKR[pk].test(t)) return { ok: true };
+    var dic = {}; palavrasDe((it.palavras || "") + " " + (it.categoria || "") + " " + (it.grupo || "") + " " + (oque === "descricao" ? "" : (it.descricao || ""))).forEach(function (w) { dic[w] = 1; });
+    for (var i = 0; i < ps.length; i++) if (dic[ps[i]]) return { ok: true };
+    return { ok: false, motivo: R + Q + " não fala do pacote " + nm + " (" + (it.categoria || "") + "). " + P + nm + "." };
+  }
+  async function verificarFotoPacote(url, it) {
+    var r; try { r = await fetch(url, { cache: "no-store" }); } catch (e) { return { erro: 1 }; }
+    if (!r.ok) return { ok: true };
+    var f = await paraFicheiro(await r.blob(), "foto");
+    if (!f) return { ok: false, motivo: "Formato de foto não suportado. Use JPG, PNG ou WEBP." };
+    if (!window.FiltroImagem.lerFicheiro) return { erro: 1 };
+    var l = await window.FiltroImagem.lerFicheiro(f);
+    if (!l.ok) return { erro: 1 };
+    return textoDoPacote(l.texto, it, "panfleto");
+  }
+  window.__bbTextoDoPacote = textoDoPacote;
+
   /* troca as fotos antigas pelas desfocadas em todo o produto (fotos, cores, versões) */
   function trocarUrls(x, mapa) {
     if (typeof x === "string") return mapa[x] || x;
@@ -163,7 +201,8 @@
       var r = await rpc("publicacoes_por_verificar");
       if (!r) return;
       var lista = (r.produtos || []).map(function (p) { return { tipo: "produto", id: p.id, nome: p.nome, fotos: fotosDoProduto(p), video: p.video_url, campos: { image_url: p.image_url, images: p.images, colors: p.colors } }; })
-        .concat((r.servicos || []).map(function (a) { return { tipo: "servico", id: a.id, nome: a.nome, fotos: (a.fotos || []).filter(function (u) { return typeof u === "string"; }), video: null, campos: { fotos: a.fotos } }; }));
+        .concat((r.servicos || []).map(function (a) { return { tipo: "servico", id: a.id, nome: a.nome, fotos: (a.fotos || []).filter(function (u) { return typeof u === "string"; }), video: null, campos: { fotos: a.fotos },
+          pk: PKN[a.pacote] ? a.pacote : null, fixo: a.tipo === "fixo", categoria: a.nome, grupo: a.grupo, descricao: a.descricao, palavras: a.palavras }; }));
       var rec = r.recusados || [];
       if (lista.length) await libs();
       var falhou = false;
@@ -172,8 +211,9 @@
         aviso("<b>🔍 A verificar as fotos de " + (lista.length - i) + " publicação(ões)…</b><small>" + esc(it.nome || "") + " · Fica escondida na plataforma até acabar. Não feche a página.</small>");
         if (!window.FiltroImagem) { falhou = true; break; }
         var res = { ok: true }, mapa = {}, trocou = false;
+        if (it.pk) res = textoDoPacote(it.descricao, it, "descricao");   /* (06/12/2026) a descrição também tem de falar do pacote */
         for (var j = 0; j < it.fotos.length && res.ok; j++) {
-          res = await verificarFoto(it.fotos[j]);
+          res = it.pk ? await verificarFotoPacote(it.fotos[j], it) : await verificarFoto(it.fotos[j]);
           if (res.nova) { mapa[it.fotos[j]] = res.nova; trocou = true; }
           if (!res.ok && !res.erro && it.fotos.length > 1) res.motivo = (res.motivo || "") + " (foto " + (j + 1) + " de " + it.fotos.length + ")";
         }
@@ -192,6 +232,7 @@
       else aviso("");
     } finally { aCorrer = false; }
   }
+  window.__bbVerifAgora = function () { setTimeout(correr, 300); };
   function arrancar() { correr(); setInterval(correr, 20000); }
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", arrancar); else arrancar();
 })();
