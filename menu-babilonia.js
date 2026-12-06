@@ -92,11 +92,15 @@ function menu(){
   lives();setInterval(function(){if(!d.hidden)lives()},60000);
   rotuloCarrinho();
 }
-/* número de lojas em live agora, num círculo vermelho por cima de "Live" */
+/* número de lojas em live agora (ainda não vistas), num círculo vermelho por cima de "Live" */
 function lives(){
   fetch("https://dsfoqoeawvjafypycldz.supabase.co/rest/v1/rpc/lives_agora",{method:"POST",headers:{apikey:"sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0","Content-Type":"application/json"},body:"{}"})
    .then(function(r){return r.ok?r.json():[]}).then(function(l){
-    var a=d.querySelector('.bb-nav a[href="lives.html"]');if(!a)return;var k=Array.isArray(l)?l.length:0,b=a.querySelector(".n");
+    /* (06/12/2026) depois de abrir a aba Live o círculo desaparece; só volta quando começar uma live nova */
+    l=Array.isArray(l)?l:[];var vis={};try{vis=JSON.parse(localStorage.getItem("bbLivesVistas")||"{}")}catch(e){}
+    if(location.pathname.split("/").pop()==="lives.html"){var nv={};l.forEach(function(x){nv[x.dono_id+"|"+x.inicio]=1});try{localStorage.setItem("bbLivesVistas",JSON.stringify(nv))}catch(e){}vis=nv}
+    l=l.filter(function(x){return!vis[x.dono_id+"|"+x.inicio]});
+    var a=d.querySelector('.bb-nav a[href="lives.html"]');if(!a)return;var k=l.length,b=a.querySelector(".n");
     if(!b){b=d.createElement("span");b.className="n";a.insertBefore(b,a.children[1]||null)}
     b.textContent=k>99?"99+":k;b.style.display=k?"flex":"none";a.classList.toggle("bb-live-on",!!k);
    }).catch(function(){});
