@@ -33,6 +33,7 @@
     "#bbr-vers label{margin:6px 0 2px;font-size:12.5px}#bbr-vers input{padding:9px 10px;font-size:15px}" +
     "#bbr-vers .ft{display:flex;align-items:center;justify-content:center;gap:6px;height:42px;border:1px solid var(--line,#2c2c30);border-radius:10px;background:var(--bg,#111);font-size:14px;overflow:hidden;cursor:pointer}" +
     "#bbr-vers .ft img{height:40px;width:40px;object-fit:cover}" +
+    ".bbr-div{display:flex;align-items:center;gap:8px;margin:12px 0 8px;color:var(--mut,#9a9aa2);font-size:13px}.bbr-div::after{content:'';flex:1;height:1px;background:var(--line,#2c2c30)}" +
     "#bbr-vers .add{width:100%;border:1.5px dashed #f97316;color:#fdba74;background:none}#bbr-vers .tot{color:var(--mut,#9a9aa2);font-size:13px;margin:6px 0}";
   (d.head || d.documentElement).appendChild(css);
 
@@ -139,6 +140,17 @@
     var vn = $("vn"); if (vn) m3.parentNode.insertBefore(vn, m3.nextSibling);
     var cg = $("cg"); if (cg) $("fg").parentNode.insertBefore(cg, $("fg").nextSibling);
     var h = h3De("Tamanhos e stock"); if (h) h.classList.add("bbr-esc");
+  }
+  /* (06/12/2026) pequena divisão entre as fotos do produto e as fotos de cada cor */
+  function divisoes() {
+    [["fg", "bbr-dfg", "📷 Fotos do produto"], ["cg", "bbr-dcg", "🎨 Fotos por cor"]].forEach(function (a) {
+      var g = $(a[0]); if (!g) return;
+      var dv = $(a[1]);
+      if (!dv) { dv = d.createElement("div"); dv.id = a[1]; dv.className = "bbr-div"; dv.textContent = a[2]; g.parentNode.insertBefore(dv, g); }
+      else if (dv.nextElementSibling !== g) g.parentNode.insertBefore(dv, g);
+      var mostra = g.children.length > 0 && !g.classList.contains("bbr-esc");
+      dv.style.display = mostra ? "" : "none";
+    });
   }
   function notaCor() { var n = $("cor-auto-nota"); if (n && !n.classList.contains("bbr-esc")) n.classList.add("bbr-esc"); }
 
@@ -257,9 +269,14 @@
     if (!FI || typeof FI.verificar !== "function") { v.file = f; v.prev = URL.createObjectURL(f); desenharV(); return; }
     aVerificar++; v.prev = ""; v.file = null; desenharV();
     var slot = $("bbr-vers") && $("bbr-vers").querySelector('[data-f="' + V.indexOf(v) + '"]'); if (slot) slot.textContent = "🔍…";
-    Promise.resolve(FI.verificar(f)).catch(function () { return { ok: false, motivo: "Não foi possível verificar a imagem." }; }).then(function (r) {
+    /* (06/12/2026) primeiro desfoca só a parte com contacto, QR, link ou nome da loja; depois verifica */
+    var nDesf = 0;
+    Promise.resolve(window.BBDesfocar ? window.BBDesfocar.ficheiro(f) : null).catch(function () { return null; }).then(function (d) {
+      if (d && d.mudou) { f = d.file; nDesf = d.partes; }
+      return FI.verificar(f);
+    }).catch(function () { return { ok: false, motivo: "Não foi possível verificar a imagem." }; }).then(function (r) {
       aVerificar--;
-      if (r && r.ok) { v.file = f; v.prev = URL.createObjectURL(f); msg(""); }
+      if (r && r.ok) { v.file = f; v.prev = URL.createObjectURL(f); msg(nDesf ? "Na foto da versão desfocámos a parte com contacto, código QR, link ou nome da loja." : ""); }
       else msg('Foto "' + f.name + '" não foi aceite: ' + ((r && r.motivo) || "não foi possível verificar."));
       if (V.indexOf(v) > -1) desenharV();
     });
@@ -437,5 +454,5 @@
   var n = 0, t = setInterval(function () { arrumar(); if (++n > 120) clearInterval(t); }, 250);
   var ts0 = $("ts"); if (ts0) new MutationObserver(function () { stock(); }).observe(ts0, { childList: true, subtree: true });
   if ($("cat")) $("cat").addEventListener("change", function () { setTimeout(verModo, 0); });
-  setInterval(function () { try { verModo(); regEsconder(); escreverOutra(); pq(); notaCor(); } catch (e) {} }, 800);
+  setInterval(function () { try { verModo(); regEsconder(); escreverOutra(); pq(); notaCor(); divisoes(); } catch (e) {} }, 400);
 })();

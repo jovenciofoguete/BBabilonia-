@@ -31,6 +31,7 @@
         if (!window.FiltroContactos) await carregarScript('filtro-contactos.js');
         if (!window.FiltroImagem) await carregarScript('imagem-filtro.js');
         if (!window.__bbRapida) await carregarScript('imagem-rapida.js');
+        if (!window.BBDesfocar) await carregarScript('desfocar-contactos.js?v=1');
         if (typeof window.BBPedeContacto !== 'function') await carregarScript('chat-traducao.js');
         // espera o imagem-rapida ligar-se ao imagem-filtro (faz isso sozinho até 10 s)
         for (var i = 0; i < 50 && !(window.FiltroImagem && window.FiltroImagem.verificar && window.__bbRapida); i++) {
@@ -125,8 +126,36 @@
     return { ok: true, motivo: '' };
   }
 
+  /* (06/12/2026) troca a foto pela versão com o contacto/QR/nome da loja desfocado */
+  function trocar(antigo, novo) {
+    try {
+      var url = URL.createObjectURL(novo);
+      [typeof fotos !== 'undefined' ? fotos : [], typeof cores !== 'undefined' ? cores : []].forEach(function (l) {
+        l.forEach(function (it) {
+          if (it.file !== antigo) return;
+          it.file = novo; it.prev = url;
+          if (it.__corAuto) { it.__corAuto = 0; if (it.nome && it.nome === it.__corAutoNome) it.nome = ''; }
+        });
+      });
+      if (typeof draw === 'function') draw();
+    } catch (e) {}
+  }
+  async function desfocarDepoisVerificar(file) {
+    await libs();
+    var f = file, n = 0;
+    if (window.BBDesfocar) {
+      var d = await window.BBDesfocar.ficheiro(file);
+      if (d && d.mudou) { trocar(file, d.file); f = d.file; n = d.partes; }
+    }
+    var r = await verificarImagem(f);
+    r.file = f; r.desfocadas = n;
+    return r;
+  }
+
   function verificarFicheiro(file, tipo) {
-    var p = (tipo === 'video' ? verificarVideo(file) : verificarImagem(file)).then(function (r) {
+    var p = (tipo === 'video' ? verificarVideo(file) : desfocarDepoisVerificar(file)).then(function (r) {
+      if (r.file && r.file !== file) file = r.file;
+      if (r.ok && r.desfocadas) aviso('Na foto "' + file.name + '" desfocámos só as letras com contacto, código QR, link ou nome da loja. O resto da foto fica igual.');
       if (!r.ok) {
         recusados.push(file);
         retirar(file);
