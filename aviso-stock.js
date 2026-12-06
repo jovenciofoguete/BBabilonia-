@@ -5,7 +5,8 @@
    2) Ao tocar em "Finalizar compra": aviso vermelho com contagem de 12 segundos;
       o OK só fica ativo no fim da contagem; depois do OK segue para o pagamento.
    (06/12/2026) O aviso aparece uma só vez por produto; no mesmo produto só volta a aparecer passadas 24 horas.
-   O chat aberto por "consultar stock" tem o botão "← Voltar ao carrinho" (chat-novo2.html, &de=carrinho). */
+   O chat aberto por "consultar stock" tem o botão "← Voltar ao carrinho" (chat-novo2.html, &de=carrinho).
+   O produto já não é enviado sozinho no chat: aparece o cartão do produto e o cliente toca "Enviar". */
 (function () {
   if (window.__bbAvisoStock) return; window.__bbAvisoStock = 1;
   var d = document;
@@ -69,7 +70,7 @@
     if (v === undefined) { b.disabled = true; buscarVendedores([id]); setTimeout(function () { b.disabled = false; abrirChat(i, b); }, 900); return; }
     if (!v) { alert("Não foi possível encontrar o fornecedor deste produto."); return; }
     location.href = "chat-novo2.html?vendedor=" + encodeURIComponent(v) + "&produto=" + encodeURIComponent(id) +
-      "&assunto=" + encodeURIComponent("Stock: " + (i.nome || i.name || "Produto")) + "&auto=1&de=carrinho";
+      "&assunto=" + encodeURIComponent("Stock: " + (i.nome || i.name || "Produto")) + "&de=carrinho";
   }
 
   function poeBotoes() {

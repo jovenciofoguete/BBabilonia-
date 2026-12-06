@@ -6,7 +6,8 @@
    - FORNECEDOR: respostas prontas "✅ Sim, tenho", "🎨 Sim, posso personalizar em X dias"
      e "❌ Não podemos ajudar com isso".
    As mensagens são enviadas pela função normal do chat (passam pelo filtro anti-contactos e pela tradução).
-   Ficheiro novo: não altera o chat.html. */
+   Ficheiro novo: não altera o chat.html.
+   (06/12/2026) o botão "+ Mais um design" passou a bb-mais-des: tinha o mesmo id do ➕ do chat e estragava-o depois de abrir a tabela. */
 (function () {
   if (window.__bbPerguntas) return; window.__bbPerguntas = 1;
   var d = document, $ = function (i) { return d.getElementById(i); };
@@ -108,12 +109,12 @@
   }
   function abrirTabela() {
     cx.innerHTML = '<h3>🧾 Personalização</h3><p class="s">Uma linha por design. Escreva a cor por palavras (sem números). Para a imagem de referência, envie a foto com 📎.</p>' +
-      '<div id="bb-lns">' + linha(0) + '</div><button type="button" class="mais" id="bb-mais">+ Mais um design</button>' +
+      '<div id="bb-lns">' + linha(0) + '</div><button type="button" class="mais" id="bb-mais-des">+ Mais um design</button>' +
       '<label>Observações (opcional)</label><input id="bb-obs" maxlength="200" placeholder="Ex.: bordado dourado na manga">' +
       '<div class="err" id="bb-err"></div><div class="bt"><button class="no" id="bb-f">Fechar</button><button class="ok" id="bb-ok">Enviar ao fornecedor</button></div>';
     modal.style.display = 'flex';
     var n = 1;
-    $('bb-mais').onclick = function () { $('bb-lns').insertAdjacentHTML('beforeend', linha(n++)); };
+    $('bb-mais-des').onclick = function () { $('bb-lns').insertAdjacentHTML('beforeend', linha(n++)); };
     $('bb-lns').onclick = function (e) {
       var r = e.target.closest('[data-rm]'); if (!r) return;
       if ($('bb-lns').children.length > 1) r.parentNode.remove();
