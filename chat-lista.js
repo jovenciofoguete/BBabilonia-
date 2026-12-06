@@ -15,7 +15,7 @@
   css.textContent =
     'body.bb-l{background:#fff}' +
     'body.bb-l #topo{background:#fff;color:#111;padding:16px 16px 6px!important;min-height:0}' +
-    'body.bb-l #titulo{font-size:26px;font-weight:800}' +
+    'body.bb-l #titulo{font-size:26px;font-weight:800}body.bb-l #topo #voltar{color:#111;font-size:26px}' +
     'body.bb-l #lista{padding:0;background:#fff}' +
     '#bb-sep{display:flex;gap:10px;padding:8px 16px 10px;background:#fff;position:sticky;top:0;z-index:2}' +
     '#bb-sep button{border:1.5px solid #ddd;background:#fff;color:#333;border-radius:999px;padding:8px 16px;font:600 15px Arial,sans-serif;display:flex;align-items:center;gap:6px}' +
@@ -103,8 +103,21 @@
     try { var tp = window.parent.parent; if (tp !== window && tp.document.getElementById('cn2')) tp.document.body.classList.toggle('bb-semnav', v !== 'lista'); } catch (e) {}
   }
   var mostrarAntigo = window.mostrar;
-  window.mostrar = function (v) { mostrarAntigo(v); lado(v); };
-  lado(window.vista || '');
+  window.mostrar = function (v) { mostrarAntigo(v); lado(v); setaPainel(v); };
+  /* fornecedor: na lista, a seta ← volta ao painel */
+  function setaPainel(v) {
+    var b = $('voltar'); if (!VEND || !b) return;
+    if (v === 'lista') { b.style.display = 'inline'; b.setAttribute('data-bb-painel', '1'); }
+    else b.removeAttribute('data-bb-painel');
+  }
+  d.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#voltar[data-bb-painel]'); if (!b || window.vista !== 'lista') return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    var t = window.top;
+    try { if (t.history.length > 1) { t.history.back(); return; } } catch (x) {}
+    try { window.parent.parent.location.href = 'painel-vendedor-v2.html'; } catch (x) { location.href = 'painel-vendedor-v2.html'; }
+  }, true);
+  lado(window.vista || ''); setaPainel(window.vista || '');
 
   async function dados() {
     var eu = window.eu;
