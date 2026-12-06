@@ -26,7 +26,8 @@
     tv: ['televis', 'tv'], televisao: ['televis', 'tv'], tenis: ['tenis', 'sapatilh'], sapatilha: ['sapatilh', 'tenis'],
     frigorifico: ['frigorif', 'geleira'], geleira: ['geleira', 'frigorif'], carro: ['carro', 'automov', 'viatura'], mota: ['mota', 'motorizada', 'moto']
   };
-  function raiz(w) { return w.length > 5 ? w.slice(0, Math.max(4, w.length - 2)) : w.replace(/(es|s)$/, '').slice(0, Math.max(3, w.length - 1)); }
+  function sing(w) { return w.replace(/(oes|aes)$/, 'ao').replace(/eis$/, 'el').replace(/s$/, ''); }
+  function raiz(w) { w = w.replace(/(oes|aes)$/, 'ao').replace(/eis$/, 'el').replace(/s$/, ''); return w.length > 5 ? w.slice(0, Math.max(4, w.length - 2)) : w; }
   function bate(texto, q) {
     if (texto.indexOf(q) > -1) return true;
     var ps = texto.split(/[^a-z0-9]+/);
@@ -40,14 +41,33 @@
     if (!sel) return;
     var q = norm(input.value);
     list.innerHTML = '';
-    var lastGroup = null, shown = 0;
-    Array.prototype.forEach.call(sel.options, function (o) {
+    var lastGroup = null, shown = 0, achados = [];
+    Array.prototype.forEach.call(sel.options, function (o, idx) {
       if (!o.value) return;
       var parts = o.text.split(/\s*[›>]\s*/);
       var name = parts.pop();
       var group = parts.join(' › ');
       if (!group && o.parentNode.tagName === 'OPTGROUP') group = o.parentNode.label;
-      if (q && !bate(norm(o.text + ' ' + group), q)) return;
+      var nn = norm(name), ng = norm(group), pt = 0;
+      if (q) {
+        /* (06/12/2026) primeiro as categorias cujo nome bate; depois as que só batem pelo grupo */
+        /* o que foi pesquisado aparece primeiro: igual (ou só singular/plural) > começa por > palavra que começa por > contém > parecido > pelo grupo */
+        var pal = nn.split(/[^a-z0-9]+/).filter(Boolean);
+        if (nn === q || sing(nn) === sing(q)) pt = 0;
+        else if (nn.indexOf(q) === 0) pt = 1;
+        else if (pal.some(function (p) { return p.indexOf(q) === 0 || sing(p) === sing(q); })) pt = 2;
+        else if (nn.indexOf(q) > -1) pt = 3;
+        else if (bate(nn, q)) pt = 4;
+        else if ((function (u) { return sing(u) === sing(q) || (u.indexOf(' ') < 0 && (SIN[q] || []).some(function (r) { return u.indexOf(r) === 0; })); })(ng.split(/\s*›\s*/).pop())) pt = 5;
+        else if (ng.indexOf(q) > -1) pt = 6;
+        else if (bate(nn + ' ' + ng, q)) pt = 7;
+        else return;
+      }
+      achados.push({ o: o, name: name, group: group, pt: pt, i: idx });
+    });
+    achados.sort(function (a, b) { return a.pt - b.pt || a.i - b.i; });
+    achados.forEach(function (x) {
+      var o = x.o, name = x.name, group = x.group;
       if (group && group !== lastGroup) {
         var h = document.createElement('div');
         h.textContent = group;
