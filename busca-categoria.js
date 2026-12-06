@@ -27,7 +27,7 @@
     frigorifico: ['frigorif', 'geleira'], geleira: ['geleira', 'frigorif'], carro: ['carro', 'automov', 'viatura'], mota: ['mota', 'motorizada', 'moto']
   };
   function sing(w) { return w.replace(/(oes|aes)$/, 'ao').replace(/eis$/, 'el').replace(/s$/, ''); }
-  function raiz(w) { w = w.replace(/(oes|aes)$/, 'ao').replace(/eis$/, 'el').replace(/s$/, ''); return w.length > 5 ? w.slice(0, Math.max(4, w.length - 2)) : w; }
+  function raiz(w) { w = w.replace(/(oes|aes)$/, 'ao').replace(/eis$/, 'el').replace(/s$/, ''); return w.length > 5 ? w.slice(0, Math.max(5, w.length - 2)) : w; }
   function bate(texto, q) {
     if (texto.indexOf(q) > -1) return true;
     var ps = texto.split(/[^a-z0-9]+/);
@@ -35,6 +35,40 @@
       var rs = (SIN[w] || []).concat([raiz(w)]);
       return rs.some(function (r) { return ps.some(function (p) { return p.indexOf(r) === 0; }); });
     });
+  }
+
+  /* (06/12/2026) o que foi pesquisado aparece primeiro, também pelos outros nomes (celular = telemóvel) */
+  var SINF = {
+    celular: ['telemovel', 'smartphone'], celulares: ['telemovel', 'smartphone'], telefone: ['telemovel', 'telefone'], smartphone: ['telemovel', 'smartphone'],
+    laptop: ['laptop', 'portatil', 'macbook', 'notebook'], notebook: ['notebook', 'laptop', 'portatil'], computador: ['computador', 'portatil'],
+    tv: ['televisor', 'televisao', 'tv'], televisao: ['televisor', 'televisao'], tenis: ['tenis', 'sapatilha'], sapatilha: ['sapatilha', 'tenis'],
+    frigorifico: ['frigorifico', 'geleira'], geleira: ['geleira', 'frigorifico'], carro: ['carro', 'automovel', 'viatura'], mota: ['mota', 'motorizada', 'moto']
+  };
+  function formas(w) {
+    var f = [w, w.replace(/s$/, ''), w.replace(/es$/, ''), w.replace(/(oes|aes)$/, 'ao'), w.replace(/eis$/, 'el'), w.replace(/eis$/, 'il'), w.replace(/ais$/, 'al'), w.replace(/ns$/, 'm')];
+    return f;
+  }
+  function igual(a, b) { var fb = formas(b); return formas(a).some(function (x) { return x.length > 1 && fb.indexOf(x) > -1; }); }
+  function pontos1(nn, ng, q) {
+    var pal = nn.split(/[^a-z0-9]+/).filter(Boolean), ult = ng.split(/\s*›\s*/).pop();
+    if (nn === q || igual(nn, q)) return 0;                 /* a própria categoria */
+    if (ult && igual(ult, q)) {                              /* dentro da categoria com esse nome (as que também batem pelo nome primeiro) */
+      if (nn.indexOf(q) === 0) return 1;
+      if (pal.some(function (p) { return p.indexOf(q) === 0 || igual(p, q); })) return 1.3;
+      return 1.6;
+    }
+    if (nn.indexOf(q) === 0) return 2;                       /* começa por */
+    if (pal.some(function (p) { return p.indexOf(q) === 0 || igual(p, q); })) return 3;
+    if (nn.indexOf(q) > -1) return 4;
+    if (bate(nn, q)) return 5;
+    if (ng.indexOf(q) > -1) return 6;
+    if (bate(nn + ' ' + ng, q)) return 7;
+    return -1;
+  }
+  function pontos(nn, ng, q) {
+    var qs = [q].concat(SINF[q] || []), m = -1;
+    qs.forEach(function (x, k) { var p = pontos1(nn, ng, x); if (!k && qs.length > 1 && p >= 5) p = -1; if (p > -1) { if (k) p += 3.5; if (m < 0 || p < m) m = p; } });
+    return m;
   }
 
   function render() {
@@ -52,16 +86,8 @@
       if (q) {
         /* (06/12/2026) primeiro as categorias cujo nome bate; depois as que só batem pelo grupo */
         /* o que foi pesquisado aparece primeiro: igual (ou só singular/plural) > começa por > palavra que começa por > contém > parecido > pelo grupo */
-        var pal = nn.split(/[^a-z0-9]+/).filter(Boolean);
-        if (nn === q || sing(nn) === sing(q)) pt = 0;
-        else if (nn.indexOf(q) === 0) pt = 1;
-        else if (pal.some(function (p) { return p.indexOf(q) === 0 || sing(p) === sing(q); })) pt = 2;
-        else if (nn.indexOf(q) > -1) pt = 3;
-        else if (bate(nn, q)) pt = 4;
-        else if ((function (u) { return sing(u) === sing(q) || (u.indexOf(' ') < 0 && (SIN[q] || []).some(function (r) { return u.indexOf(r) === 0; })); })(ng.split(/\s*›\s*/).pop())) pt = 5;
-        else if (ng.indexOf(q) > -1) pt = 6;
-        else if (bate(nn + ' ' + ng, q)) pt = 7;
-        else return;
+        pt = pontos(nn, ng, q);
+        if (pt < 0) return;
       }
       achados.push({ o: o, name: name, group: group, pt: pt, i: idx });
     });
