@@ -101,7 +101,7 @@
   var precoIn = d.getElementById("preco");
   if (precoIn && precoIn.tagName === "INPUT" && d.getElementById("sv")) {
     lerTaxa().then(function () {
-      if (!d.getElementById("bb-tx-r")) { var el = linha(precoIn, null, moedaDe); el.id = "bb-tx-r"; }
+      if (!d.getElementById("bb-tx-r")) { var el = linha(precoIn, d.getElementById("bbr-linha"), moedaDe); el.id = "bb-tx-r"; }
       var n = 0;
       (function esperar() {
         var box = d.getElementById("bb-pq");

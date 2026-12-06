@@ -106,7 +106,9 @@
       dica.textContent = "O cliente só pode comprar a partir desta quantidade (soma de todas as cores e tamanhos). Deixe 1 se vende à peça.";
       /* fica logo antes de "Descrição" (depois da caixa da moeda, que é montada por outro ficheiro) */
       var ds = d.getElementById("desc"), antes = ds && ds.previousElementSibling && ds.previousElementSibling.tagName === "LABEL" ? ds.previousElementSibling : ds;
-      if (antes) { antes.parentNode.insertBefore(lb, antes); antes.parentNode.insertBefore(inp, antes); antes.parentNode.insertBefore(dica, antes); }
+      var slot = d.getElementById("bbr-mi");   /* (06/12/2026) modelo novo: "Mín. peças" ao lado do preço e da moeda */
+      if (slot) { lb.textContent = "Mín. peças"; slot.appendChild(lb); slot.appendChild(inp); }
+      else if (antes) { antes.parentNode.insertBefore(lb, antes); antes.parentNode.insertBefore(inp, antes); antes.parentNode.insertBefore(dica, antes); }
       else { preco.parentNode.insertBefore(dica, preco.nextSibling); preco.parentNode.insertBefore(inp, dica); preco.parentNode.insertBefore(lb, inp); }
     }
     var sv = d.getElementById("sv"), sv0 = sv.onclick;

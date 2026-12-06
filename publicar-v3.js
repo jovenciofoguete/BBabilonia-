@@ -114,9 +114,9 @@
       if (!$('catb').classList.contains('hide')) row.category_id = $('cat').value;
       var res = await sb.from('products').insert(row).select('id').single();
       if (res.error) throw new Error('falhou guardar o produto: ' + res.error.message);
-      msg('Produto publicado ✓ As fotos estão a ser verificadas (contactos, links, QR code). Fica visível na plataforma logo a seguir.');
-      /* (05/12/2026) volta ao painel, onde as fotos são verificadas antes de o produto ficar visível */
-      setTimeout(function () { location.href = '/painel-vendedor-v2.html'; }, 1800);
+      msg('Produto publicado ✓');
+      /* (06/12/2026) volta logo ao painel, sem espera (as fotos são verificadas lá, no painel de produtos) */
+      location.href = '/painel-vendedor-v2.html';
     } catch (e) {
       msg('Erro: ' + (e.message || e));
       $('sv').disabled = false;

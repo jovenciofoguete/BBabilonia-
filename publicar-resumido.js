@@ -53,7 +53,12 @@
 
   /* ---------- Preço · Moeda · Mín. peças na mesma linha ---------- */
   function linha() {
-    var pr = $("preco"); if (!pr || $("bbr-linha")) return;
+    var pr = $("preco"); if (!pr) return;
+    if ($("bbr-linha")) {   // modelo novo já no fornecedor-novo.html: só garante o "Mín. peças" no seu lugar
+      var pm = $("pedMin"), mi = $("bbr-mi");
+      if (pm && mi && pm.parentNode !== mi) { var lb0 = labelAntes(pm), dc = pm.nextElementSibling; if (lb0) { lb0.textContent = "Mín. peças"; mi.appendChild(lb0); } mi.appendChild(pm); if (dc && /cliente só pode comprar/i.test(dc.textContent)) dc.classList.add("bbr-esc"); }
+      return;
+    }
     var ped = $("pedMin"), mf = $("moeda-fixa"), ms = $("moeda");
     if (!ped) return;                                     // espera o pedido-minimo.js
     var lp = labelAntes(pr), lm = labelAntes(ms), lped = labelAntes(ped);
@@ -105,7 +110,7 @@
     var inp = cb.querySelector('input[type="search"]'); if (!inp) return;
     var bar = inp.parentNode, box = bar.parentNode, st = bar.nextElementSibling, lista = st && st.nextElementSibling;
     if (!lista) return;
-    catBox = box;
+    catBox = box; box.classList.add("bbr-ok");
     inp.placeholder = "O que vendes? Ex.: Laptop, Sapatos, Calções";
     function abrir(on) { lista.style.display = on ? "" : "none"; }
     function estado() { var esc0 = !$("cat").value; st.style.display = esc0 ? "none" : ""; }
@@ -303,7 +308,7 @@
     return box;
   }
   function esconderNormal(on) {
-    [$("ts"), $("cg"), $("bbr-bcor"), $("bb-pq")].forEach(function (x) { if (x) x.classList.toggle("bbr-esc", on); });
+    [$("ts"), $("cg"), $("bbr-bcor"), $("ac"), $("bb-pq")].forEach(function (x) { if (x) x.classList.toggle("bbr-esc", on); });
     var pr = $("preco"); if (pr && pr.parentNode && pr.parentNode.classList.contains("pr")) pr.parentNode.classList.toggle("bbr-esc", on);
     var m3 = $("bbr-m3"); if (m3) m3.classList.toggle("dois", on);
     var mt = $("bbr-mt"); if (mt) mt.textContent = on ? "Fotos e vídeo" : "Fotos, cores e vídeo";
@@ -450,8 +455,6 @@
   /* ---------- arrumar (os outros ficheiros acrescentam partes aos poucos) ---------- */
   function arrumar() {
     try { topo(); linha(); moedaCurta(); taxaNoSitio(); pq(); categoria(); midia(); notaCor(); stock(); verModo(); regEsconder(); escreverOutra(); } catch (e) {}
-    /* o formulário só aparece quando já está arrumado (sem piscar o modelo antigo) */
-    if ($("bbr-linha") && $("bbr-m3") && catBox) d.documentElement.classList.add("bbr-pronto");
   }
   arrumar();
   var n = 0, t = setInterval(function () { arrumar(); if (++n > 120) clearInterval(t); }, 250);

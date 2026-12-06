@@ -72,7 +72,7 @@
         }).join('') + '</div>';
       }
       if (!unico()) {
-        h += '<div class="tl-pas">1. Toque nos tamanhos que tem</div><div class="tl-chips">' +
+        h += '<div class="tl-pas">Tamanhos (toque para escolher)</div><div class="tl-chips">' +
           lista().map(function (t) {
             return '<button type="button" class="tl-chip' + (mk.indexOf(t) > -1 ? ' on' : '') + '" data-tam="' + esc(t) + '">' + esc(t) + '</button>';
           }).join('') + '</div>' +
@@ -82,12 +82,12 @@
       if (!mk.length) {
         h += '<p class="tl-nota">Toque nos tamanhos acima para escrever a quantidade de cada um.</p>';
       } else {
-        h += '<div class="tl-pas">' + (unico() ? 'Quantidade em stock' : '2. Quantidade de cada tamanho') + '</div>';
+        h += '<div class="tl-pas">' + 'Quantidade em stock' + '</div>';
         if (mk.length * cs.length > 1) {
-          h += '<div class="tl-lote"><input id="tl-qt" type="number" min="0" inputmode="numeric" placeholder="Quantidade">' +
+          h += '<div class="tl-lote"><input id="tl-qt" type="number" min="0" inputmode="numeric" placeholder="Quantidade para todos">' +
             (cs.length > 1 ? '<select id="tl-onde"><option value="">Todas as cores</option>' +
               cs.map(function (c, i) { return '<option value="' + i + '">Só ' + esc(c) + '</option>'; }).join('') + '</select>' : '') +
-            '<button type="button" data-acao="aplicar">Aplicar a todos</button></div>';
+            '<button type="button" data-acao="aplicar">✓ Marcar para todos</button></div>';
         }
         cs.forEach(function (cor, i) {
           var f = fotoDe(cor);
@@ -102,7 +102,7 @@
           });
           h += '</div>';
         });
-        h += '<div class="tl-total" id="tl-total"></div><p class="tl-nota">Tamanho com 0 ou vazio não aparece ao cliente.</p>';
+        h += '<div class="tl-total" id="tl-total"></div>';
       }
       ts.innerHTML = h;
       totais();

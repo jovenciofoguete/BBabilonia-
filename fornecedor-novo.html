@@ -2,9 +2,6 @@
 <html lang="pt"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fornecedor • BBabilônia</title>
-<script>/* (06/12/2026) dentro do "Publicar produto": não mostra o formulário antigo enquanto o novo se arruma */
-(function(){try{if(window.parent!==window&&/registar-produto/.test(parent.location.pathname)){var h=document.documentElement;h.classList.add('bbr-esconde');setTimeout(function(){h.classList.add('bbr-pronto')},8000)}}catch(e){}})();</script>
-<style>html.bbr-esconde:not(.bbr-pronto) #form{visibility:hidden}html.bbr-esconde:not(.bbr-pronto) body::after{content:'A carregar…';position:fixed;top:40%;left:0;right:0;text-align:center;color:#9a9aa2;font:16px system-ui}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
 :root{--bg:#111;--card:#1c1c1f;--line:#2c2c30;--tx:#f3f3f3;--mut:#9a9aa2;--ac:#ff4d6a}
@@ -27,6 +24,21 @@ button{padding:12px 16px;border-radius:10px;border:1px solid var(--line);backgro
 #ts .ts-item label{color:var(--tx);margin:0 0 2px}
 #ts .ts-item input{background:var(--bg);color:var(--tx);border:1px solid var(--line)}
 #ts .ts-nota{color:var(--mut)}
+
+/* (06/12/2026) modelo novo do Publicar produto já no próprio ficheiro (o antigo foi retirado) */
+body:has(#form:not(.hide))>h1{display:none}
+#bbr-top{display:flex;align-items:center;gap:10px;margin:2px 0 6px}#bbr-top button{border:0;background:none;color:inherit;font-size:26px;padding:0 6px 0 0;line-height:1}#bbr-top b{font-size:22px}
+#bbr-linha{display:flex;gap:9px;align-items:flex-end}#bbr-linha>div{flex:1;min-width:0}#bbr-linha>div.mo{flex:.85}#bbr-linha>div.mi{flex:.65}
+#bbr-linha label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bbr-linha #moeda-fixa{padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.bbr-m3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 10px}.bbr-m3.dois{grid-template-columns:1fr 1fr}
+.bbr-m3 button{padding:12px 4px;font-size:13.5px;line-height:1.3}.bbr-m3 button b{display:block;font-size:22px;font-weight:400}.bbr-m3 small{color:var(--mut);font-size:12px}
+.bbr-div{display:flex;align-items:center;gap:8px;margin:12px 0 8px;color:var(--mut);font-size:13px}.bbr-div::after{content:'';flex:1;height:1px;background:var(--line)}
+#cor-auto-nota{display:none!important}
+#bb-pq:not([data-bbr])>*:not(h4){display:none}
+#catb>div:not(.bbr-ok)>div:nth-child(3){display:none}
+#catb input[type=search]{font-size:14.5px!important}
+#ts .ts-tipo,#ts .ts-cor,#ts .ts-nota,#ts .ts-item{display:none}
 </style></head><body>
 <h1>Área do fornecedor</h1>
 <div id="login">
@@ -36,23 +48,27 @@ button{padding:12px 16px;border-radius:10px;border:1px solid var(--line);backgro
  <button class="p" id="cri" style="background:none;border-color:var(--line)">Criar conta de fornecedor</button>
 </div>
 <div id="form" class="hide">
+ <div id="bbr-top"><button type="button" id="bbr-voltar" aria-label="Voltar">←</button><b>Publicar produto</b></div>
  <label>Nome do produto</label><input id="nome">
- <label>Preço</label><input id="preco" type="number" inputmode="decimal">
- <label>Moeda</label><select id="moeda"><option>MZN</option><option>USD</option><option>EUR</option><option>ZAR</option><option>BRL</option></select>
+ <div id="bbr-linha">
+  <div class="pr"><label>Preço</label><input id="preco" type="number" inputmode="decimal"></div>
+  <div class="mo"><label>Moeda</label><select id="moeda"><option>MZN</option><option>USD</option><option>EUR</option><option>ZAR</option><option>BRL</option></select></div>
+  <div class="mi" id="bbr-mi"></div>
+ </div>
  <label>Descrição</label><textarea id="desc" rows="3"></textarea>
- <div id="catb" class="hide"><label>Categoria (grupo › subgrupo)</label><select id="cat"></select></div>
+ <div id="catb" class="hide"><label>Categoria</label><select id="cat"></select></div>
 
- <h3>Fotos do produto</h3><div class="g" id="fg"></div>
- <button id="af" style="margin-top:10px">+ Adicionar fotos</button>
+ <label id="bbr-mt">Fotos, cores e vídeo</label>
+ <div id="bbr-m3" class="bbr-m3">
+  <button type="button" id="af"><b>📷</b>Fotos</button>
+  <button type="button" id="ac"><b>🎨</b>Cor com foto</button>
+  <button type="button" id="av"><b>🎬</b>Vídeo<br><small>opcional</small></button>
+ </div>
+ <span id="vn" style="color:var(--mut)"></span>
+ <div class="bbr-div" id="bbr-dfg" style="display:none">📷 Fotos do produto</div><div class="g" id="fg"></div>
+ <div class="bbr-div" id="bbr-dcg" style="display:none">🎨 Fotos por cor</div><div class="g" id="cg"></div>
 
- <h3>Cores (uma foto por cor)</h3><div class="g" id="cg"></div>
- <button id="ac" style="margin-top:10px">+ Adicionar cor com foto</button>
-
- <h3>Tamanhos e stock por cor</h3>
  <div id="ts"></div>
-
- <h3>Vídeo (opcional)</h3>
- <button id="av">+ Escolher vídeo</button> <span id="vn" style="color:var(--mut)"></span>
 
  <button class="p" id="sv">Publicar produto</button><div id="m"></div>
 </div>
@@ -66,6 +82,7 @@ const sb=supabase.createClient('https://dsfoqoeawvjafypycldz.supabase.co','sb_pu
 (function(){const of=sb.from.bind(sb);sb.from=function(t){if(t!=='categories')return of(t);let sel='*',ord=null;const o={select(s){sel=s||'*';return o},order(c,op){ord=[c,op];return o},limit(){return o},range(){return o},
  then(res,rej){return (async()=>{let all=[];for(let i=0;i<20000;i+=1000){let q=of('categories').select(sel);q=ord?q.order(ord[0],ord[1]||{}):q.order('id');const r=await q.range(i,i+999);if(r.error)return all.length?{data:all,error:null}:r;all=all.concat(r.data||[]);if(!r.data||r.data.length<1000)break}if(ord)all.sort((a,b)=>String(a[ord[0]]).localeCompare(String(b[ord[0]]),'pt'));return {data:all,error:null}})().then(res,rej)}};return o}})();
 const $=i=>document.getElementById(i);
+$('bbr-voltar').onclick=()=>{try{if(history.length>1){history.back();return}}catch(e){}try{top.location.href='painel-vendedor-v2.html'}catch(e){location.href='painel-vendedor-v2.html'}};
 let user=null,fotos=[],cores=[],video=null;
 const msg=t=>$('m').textContent=t;
 function refreshTs(){
