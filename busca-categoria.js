@@ -73,7 +73,8 @@
 
   function render() {
     if (!sel) return;
-    var q = norm(input.value);
+    /* (06/12/2026) o teclado do telemóvel põe um espaço no fim ("Celular "): tira os espaços a mais */
+    var q = norm(input.value).trim().replace(/\s+/g, ' ');
     list.innerHTML = '';
     var lastGroup = null, shown = 0, achados = [];
     Array.prototype.forEach.call(sel.options, function (o, idx) {
