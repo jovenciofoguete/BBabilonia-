@@ -159,7 +159,7 @@ button.g:disabled{opacity:.5}
     b.disabled = false;
     if (res.error) { msg($("mt"), /bb_taxas_config_definir|function/i.test(res.error.message) ? "Falta correr o SQL das taxas (LINKS-IMPOSTOS.sql) no Supabase." : res.error.message); return; }
     CFG = res.data.config || o;
-    msg($("mt"), "✅ Taxas guardadas. " + (res.data.recalculados || 0) + " preços recalculados.", true);
+    msg($("mt"), "✅ Taxas guardadas. " + (res.data.recalculados || 0) + " preços recalculados.", true); voltarMenu();
   };
   $("gp").onclick = async function () {
     var b = this; b.disabled = true; msg($("mp"), "A guardar…", true);
@@ -168,8 +168,10 @@ button.g:disabled{opacity:.5}
       p_pro_mz: Number($("pmz").value) || 0, p_pro_int: Number($("pint").value) || 0 });
     b.disabled = false;
     if (r.error) { msg($("mp"), erro(r.error)); return; }
-    msg($("mp"), "✅ Planos guardados.", true); carregar();
+    msg($("mp"), "✅ Planos guardados.", true); voltarMenu();
   };
+  /* 06/12/2026 — depois de guardar volta ao menu principal do painel */
+  function voltarMenu() { setTimeout(function () { if (history.length > 1 && document.referrer.indexOf(location.host) > -1) history.back(); else location.href = "painel-admin.html"; }, 900); }
   $("voltar").onclick = function (e) { if (history.length > 1 && document.referrer.indexOf(location.host) > -1) { e.preventDefault(); history.back(); } };
   carregar();
 })();
