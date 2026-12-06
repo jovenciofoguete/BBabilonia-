@@ -39,8 +39,7 @@
     var c = String(x.pais || "").toUpperCase();
     var f = bandeira(c);
     var prov = String(x.provincia || "").trim(), bairro = String(x.bairro || "").trim(), dist = String(x.distrito || "").trim();
-    if (prov && dist && bairro) return { t: (f + " " + prov + " \u00b7 " + dist + " \u00b7 " + bairro).trim(), titulo: "Loja em " + bairro + ", " + dist + ", " + prov + " (" + nomePais(c) + ")" };
-    if (prov && bairro) return { t: (f + " " + prov + " \u00b7 " + bairro).trim(), titulo: "Loja em " + bairro + ", " + prov + " (" + nomePais(c) + ")" };
+    /* (06/12/2026) o cliente só vê a bandeira e a província (sem distrito nem bairro) */
     if (prov) return { t: (f + " " + prov).trim(), titulo: "Loja em " + prov + " (" + nomePais(c) + ")" };
     if (c) return { t: (f + " " + nomePais(c)).trim(), titulo: "Fornecedor de " + nomePais(c) };
     return null;

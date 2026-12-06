@@ -52,9 +52,9 @@ h1{font-size:1.25rem;margin:8px 0 4px}
 <div id="galeria"></div>
 <div class="info"><h1 id="nome"></h1><div class="preco" id="preco"></div></div>
 <div id="opcoes"></div>
-<div id="cores"></div>
+<div id="cores" style="display:none"></div>
 <div id="detalhes"></div>
-<div class="barra"><div><strong id="total">0</strong><span id="resumo">Escolha as quantidades</span></div><button id="add" disabled>Adicionar ao carrinho</button></div>
+<div class="barra"><div><strong id="total">0</strong><span id="resumo">Tamanhos e quantidades no carrinho</span></div><button id="add" disabled>Adicionar ao carrinho</button></div>
 
 <script src="categorias-detalhes.js"></script>
 <script>
@@ -288,11 +288,21 @@ function totais(){
   var rs=document.getElementById("resumo");
   if(!grupos.length)rs.textContent="Sem stock disponível";
   else if(fa.length)rs.textContent="Escolha: "+fa.join(", ");
-  else rs.textContent=n?(n+" peça(s) em "+e.length+" linha(s)"):"Escolha as quantidades";
-  document.getElementById("add").disabled=!n||fa.length>0;
+  else rs.textContent="Tamanhos e quantidades no carrinho";
+  /* (06/12/2026) tamanhos e quantidades escolhem-se no carrinho */
+  document.getElementById("add").disabled=!grupos.length||fa.length>0;
 }
 
 document.getElementById("add").onclick=function(){
+  if(!grupos.length||faltaEscolher().length)return;
+  /* (06/12/2026) vai para o carrinho, onde escolhe tamanhos e quantidades */
+  var pe=[];try{pe=JSON.parse(localStorage.getItem("carrinho-escolher")||"[]");if(!Array.isArray(pe))pe=[]}catch(x){pe=[]}
+  var extra=resumoEscolha();
+  pe=pe.filter(function(i){return!(String(i.id)===String(P.id)&&(i.extra||"")===extra)});
+  pe.unshift({id:P.id,nome:P.nome_,foto:P.image_url||"",extra:extra,opcoes:JSON.parse(JSON.stringify(escolha)),medidas:escolha["Modo"]==="Medidas personalizadas"?JSON.parse(JSON.stringify(medidas)):null});
+  localStorage.setItem("carrinho-escolher",JSON.stringify(pe));
+  try{top.location.href="carrinho.html"}catch(x){location.href="carrinho.html"}
+  return;
   var e=escolhidos();if(!e.length)return;
   var c=cart();
   e.forEach(function(x){

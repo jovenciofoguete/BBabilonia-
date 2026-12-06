@@ -3,13 +3,29 @@
    1) Em cada produto do carrinho: botão "💬 Chat — consultar stock" que abre o chat da loja
       (com o filtro anti-contactos) já com o produto (foto, preço e link) no início da conversa.
    2) Ao tocar em "Finalizar compra": aviso vermelho com contagem de 12 segundos;
-      o OK só fica ativo no fim da contagem; depois do OK segue para o pagamento. */
+      o OK só fica ativo no fim da contagem; depois do OK segue para o pagamento.
+   (06/12/2026) O aviso aparece uma só vez por produto; no mesmo produto só volta a aparecer passadas 24 horas.
+   O chat aberto por "consultar stock" tem o botão "← Voltar ao carrinho" (chat-novo2.html, &de=carrinho). */
 (function () {
   if (window.__bbAvisoStock) return; window.__bbAvisoStock = 1;
   var d = document;
   if (!d.getElementById("lista") || !d.getElementById("rodape") || typeof window.desenhar !== "function") return;
   var SUPA = "https://dsfoqoeawvjafypycldz.supabase.co", KEY = "sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0";
   var SEG = 12, VEND = {}, pedidos = {};
+  var VISTO = "bb-aviso-stock", DIA = 24 * 60 * 60 * 1000;
+  function vistos() { try { var o = JSON.parse(localStorage.getItem(VISTO) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
+  /* produtos do carrinho que ainda não tiveram o aviso nas últimas 24 horas */
+  function porAvisar() {
+    var v = vistos(), agora = Date.now();
+    return lista().map(idI).filter(Boolean).filter(function (x, n, a) { return a.indexOf(x) === n; })
+      .filter(function (k) { return !(Number(v[k]) > agora - DIA); });
+  }
+  function marcar(ids) {
+    var v = vistos(), agora = Date.now();
+    Object.keys(v).forEach(function (k) { if (!(Number(v[k]) > agora - DIA)) delete v[k]; });
+    ids.forEach(function (k) { v[k] = agora; });
+    try { localStorage.setItem(VISTO, JSON.stringify(v)); } catch (e) {}
+  }
 
   var css = d.createElement("style");
   css.textContent =
@@ -53,7 +69,7 @@
     if (v === undefined) { b.disabled = true; buscarVendedores([id]); setTimeout(function () { b.disabled = false; abrirChat(i, b); }, 900); return; }
     if (!v) { alert("Não foi possível encontrar o fornecedor deste produto."); return; }
     location.href = "chat-novo2.html?vendedor=" + encodeURIComponent(v) + "&produto=" + encodeURIComponent(id) +
-      "&assunto=" + encodeURIComponent("Stock: " + (i.nome || i.name || "Produto")) + "&auto=1";
+      "&assunto=" + encodeURIComponent("Stock: " + (i.nome || i.name || "Produto")) + "&auto=1&de=carrinho";
   }
 
   function poeBotoes() {
@@ -93,6 +109,8 @@
     var b = e.target && e.target.closest ? e.target.closest("#btn") : null;
     if (!b || b.disabled) return;
     e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-    aviso(function () { location.href = "finalizar.html"; });
+    var ids = porAvisar();
+    if (!ids.length) { location.href = "finalizar.html"; return; }
+    aviso(function () { marcar(ids); location.href = "finalizar.html"; });
   }, true);
 })();

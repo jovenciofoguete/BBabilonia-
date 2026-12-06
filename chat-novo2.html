@@ -1,8 +1,15 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chat - BBabilônia</title>
-<style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%}</style></head>
+<style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%}
+body.bb-dc{display:flex;flex-direction:column}body.bb-dc iframe{flex:1;height:auto;min-height:0}
+#bb-vc{flex:none;display:flex;align-items:center;gap:8px;width:100%;padding:12px 16px;border:0;background:#e67e22;color:#fff;font:700 16px Arial,sans-serif;text-align:left}</style></head>
 <body><iframe id="cn2"></iframe>
+<script>/* (06/12/2026) chat aberto pelo "consultar stock" do carrinho: botão para voltar ao carrinho */
+(function(){if(new URLSearchParams(location.search).get("de")!=="carrinho")return;
+ var b=document.createElement("button");b.id="bb-vc";b.type="button";b.textContent="← Voltar ao carrinho";
+ b.onclick=function(){if(/\/carrinho\.html/.test(document.referrer)&&history.length>1)history.back();else location.href="carrinho.html"};
+ document.body.classList.add("bb-dc");document.body.insertBefore(b,document.body.firstChild);})();</script>
 <script>document.getElementById("cn2").src="chat-novo.html"+location.search+location.hash;</script>
 <script>
 var vistos=new WeakMap();

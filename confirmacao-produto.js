@@ -70,7 +70,7 @@
     var h = "<h3>🛡️ Verificação BBabilônia</h3>";
     if (loja) {
       var c = String(loja.pais || "").toUpperCase();
-      var partes = [loja.provincia, loja.distrito, loja.bairro].filter(function (x) { return x && String(x).trim(); });
+      var partes = [loja.provincia].filter(function (x) { return x && String(x).trim(); });
       if (partes.length) h += "<div class='lc'>📍 " + esc(bandeira(c)) + " " + esc(partes.join(" · ")) + "</div>";
       var tot = Number(loja.avaliacoes) || 0, boas = Number(loja.positivas) || 0;
       h += tot ? "<div class='pa'>👍 " + Math.round(boas * 100 / tot) + "% avaliações positivas (" + tot + ")</div>"
