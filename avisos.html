@@ -76,13 +76,27 @@ function ligar(){
   if(a.link)location.href=a.link;else carregar();
  }});
 }
+/* (06/12/2026) cada coisa no seu painel: nos Avisos não aparecem mensagens nem pedidos um a um.
+   Fica só um aviso "💬 Novas mensagens (N)" que abre o painel de mensagens e um "🧾 Pedidos (N)" que abre o painel de pedidos;
+   os outros avisos (ex.: da BBabilônia) aparecem cada um com o seu nome. */
+function eMsg(a){return /^\s*(💬\s*)?nova mensagem/i.test(a.titulo||'')||/(^|\/)(chat|chat-novo|chat-novo2|conversas)\.html/i.test(a.link||'')}
+function ePed(a){var t=(a.titulo||'')+' '+(a.texto||'');return (window.BBPastas&&BBPastas.pedidoDe(a))||/pedido|encomenda|pagamento|\bpago\b|reembolso|cancelad|envio|enviad|entreg|rastre|disputa/i.test(t)||/^(pedidos|rastreio|checkout|pagar)/i.test(a.link||'')}
+/* os avisos por ler quando a página abriu continuam a contar até tocar (o sino marca todos como vistos ao abrir os Avisos) */
+var INI=null;
+function porLer(f){if(!INI){INI={};avisos.forEach(function(a){if(!a.lido)INI[a.id]=1})}return avisos.filter(function(a){return f(a)&&(!a.lido||INI[a.id])})}
+async function irPara(lista,url){var ids=lista.map(function(a){if(INI)delete INI[a.id];return a.id});try{if(ids.length)await sb.from('avisos').update({lido:true}).eq('user_id',eu.id).in('id',ids)}catch(e){}location.href=url}
 function desenhar(){
  var n=avisos.filter(function(a){return!a.lido}).length;
  $('cont').textContent=n?('Avisos ('+n+' por ler)'):'Avisos';
- /* (21/11/2026) avisos em pastas por encomenda; antigas por mês */
- if(window.BBPastas){BBPastas.render($('lista'),avisos,linhaAviso,'Ainda não tem avisos.',ligar);return}
- $('lista').innerHTML=avisos.length?avisos.map(linhaAviso).join(''):'<div class="vazio">Ainda não tem avisos.</div>';
+ var M=porLer(eMsg),P=porLer(function(a){return!eMsg(a)&&ePed(a)});
+ var outros=avisos.filter(function(a){return!eMsg(a)&&!ePed(a)});
+ var h='';
+ if(M.length)h+='<div class="av nl" data-ir="m"><i class="pt"></i><div><b>💬 Novas mensagens ('+M.length+')</b><span>Toque para ver no painel de mensagens</span><small>'+quando(M[0].created_at)+'</small></div></div>';
+ if(P.length)h+='<div class="av nl" data-ir="p"><i class="pt"></i><div><b>🧾 Pedidos ('+P.length+')</b><span>Toque para ver no painel de pedidos</span><small>'+quando(P[0].created_at)+'</small></div></div>';
+ h+=outros.map(function(a){return linhaAviso(a,avisos.indexOf(a))}).join('');
+ $('lista').innerHTML=h||'<div class="vazio">Ainda não tem avisos.</div>';
  ligar();
+ document.querySelectorAll('[data-ir]').forEach(function(el){el.onclick=function(){if(el.getAttribute('data-ir')==='m')irPara(M,'chat-novo2.html');else irPara(P,'pedidos.html')}});
 }
 async function carregar(){
  if(!eu)return;
