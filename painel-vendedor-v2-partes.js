@@ -20,7 +20,7 @@ V.inicio = function () {
     '<div class="cx"><h2>Visão geral de vendas <span class="sub" style="margin-left:auto">Últimos 30 dias</span></h2><div class="tres"><div><span>Total de vendas</span><b>' + num(p30.reduce(function (s, p) { return s + Number(p.total || 0); }, 0), m) + "</b></div><div><span>Nº de pedidos</span><b>" + p30.length + "</b></div><div><span>Clientes</span><b>" + Object.keys(cli).length + "</b></div></div>" + barrasSvg(porDia(D.peds.filter(pago), 30, "created_at", "total")) + "</div></div>" +
     '<div class="g2"><div class="cx"><h2>Produtos recentes <a href="#produtos">Ver todos ›</a></h2>' + (D.prods.slice(0, 5).map(function (p) { return lnProd(p, aprovada); }).join("") || '<p class="vazio">Ainda não publicou produtos.</p>') + "</div>" +
     '<div class="cx"><h2>Encomendas recentes <a href="#encomendas">Ver todas ›</a></h2>' + (D.peds.slice(0, 5).map(lnPed).join("") || '<p class="vazio">Ainda não recebeu encomendas.</p>') + "</div></div>" +
-    '<div class="cx"><h2>Mensagens recentes <a href="#mensagens">Ver todas ›</a></h2>' + (D.convs.slice(0, 3).map(lnConv).join("") || '<p class="vazio">Ainda não tem mensagens de clientes.</p>') + "</div>";
+    '<div class="cx"><h2>Mensagens recentes <a href="#mensagens">Ver todas ›</a></h2>' + (H.convsOrdem().slice(0, 3).map(lnConv).join("") || '<p class="vazio">Ainda não tem mensagens de clientes.</p>') + "</div>";
 };
 V.produtos = function () {
   if (!aprovada) return bloqueado("Publicar e gerir produtos");
@@ -36,7 +36,7 @@ V.encomendas = function () {
     (l.map(lnPed).join("") || '<p class="vazio">Nenhuma encomenda aqui.</p>') + '</div><div class="g2"><a class="bt g" href="fornecedor-envios.html">🚚 Por enviar e Enviados</a><a class="bt g" href="fornecedor-disputas.html">⚠️ Disputas e reembolsos</a><a class="bt g" href="fornecedor-saldo.html">✅ Entregues e saldo</a></div>';
 };
 V.mensagens = function () {
-  return '<div class="cx"><h2>Mensagens <a class="bt p" href="chat-novo2.html" style="color:#fff">Abrir conversas</a></h2>' + (D.convs.map(lnConv).join("") || '<p class="vazio">Ainda não tem mensagens de clientes.</p>') + '</div>';
+  return '<div class="cx"><h2>Mensagens <a class="bt p" href="chat-novo2.html" style="color:#fff">Abrir conversas</a></h2>' + (H.convsOrdem().map(lnConv).join("") || '<p class="vazio">Ainda não tem mensagens de clientes.</p>') + '</div>';
 };
 V.loja = function () {
   var lk = location.origin + location.pathname.replace(/[^/]*$/, "") + "loja.html?f=" + S.user.id;

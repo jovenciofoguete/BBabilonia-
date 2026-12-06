@@ -14,8 +14,9 @@ f.addEventListener("load",function(){
   try{
     var d=f.contentDocument;
     if(d.getElementById("bb-filtro"))return;
-    var l=["filtro-contactos-v2.js?v=3","filtro-local-africa.js?v=1","chat-privado.js?v=1","imagem-rapida-v2.js?v=1","chat-extra.js?v=1","chat-pagamento.js?v=1","chat-pagamento-fotos.js?v=1","chat-traducao.js?v=1","chat-perguntas.js?v=1","chat-melhorias.js?v=1","chat-fotos.js?v=1","chat-media.js?v=1","chat-sessao.js?v=1","pais-cliente.js?v=1","chat-mocambique.js?v=1","chat-lido.js?v=1"];
+    var l=["filtro-contactos-v2.js?v=3","filtro-local-africa.js?v=1","chat-privado.js?v=1","imagem-rapida-v2.js?v=1","chat-extra.js?v=1","chat-pagamento.js?v=1","chat-pagamento-fotos.js?v=1","chat-traducao.js?v=1","chat-perguntas.js?v=1","chat-melhorias.js?v=1","chat-fotos.js?v=1","chat-media.js?v=1","chat-sessao.js?v=1","pais-cliente.js?v=1","chat-mocambique.js?v=1","chat-lido.js?v=1","conversa-menu.js?v=1","chat-lista.js?v=1"];
     /* (07/11/2026) o modo funcionário (responder em nome da loja) só no domínio do fornecedor; em bbabilonia.com todos são clientes comuns */
+    /* (06/12/2026) chat-lista.js: lista das mensagens arrumada como no Alibaba */
     /* (14/11/2026) filtro-local-africa.js: com fornecedores de África não passa localização, endereço, ruas nem encontros. chat-mocambique.js: fornecedor e cliente em Moçambique — sem link de pagamento e sem partilha do endereço de entrega. pais-cliente.js: sem o país do cliente escolhido, "Compartilhar endereço de entrega" fica inativo */
     if(/^(suppliers|fornecedor|supplies)\./i.test(location.hostname))l.splice(3,0,"chat-funcionario.js?v=1");
     for(var i=0;i<l.length;i++){

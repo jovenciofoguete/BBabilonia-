@@ -82,11 +82,48 @@ function lnPed(p) {
   var e = estPed(p), it = arr(p.items), f = it[0] && it[0].foto;
   return '<div class="ln">' + (f ? '<img loading="lazy" alt="" src="' + esc(f) + '">' : '<div class="sf">🧾</div>') + '<div class="t"><b>#' + esc(String(p.id).slice(0, 8).toUpperCase()) + " · " + esc(p.customer_name || "Cliente") + "</b><span>" + num(p.total, p.currency || "MZN") + " · " + data(p.created_at) + " · " + it.length + (it.length === 1 ? " artigo" : " artigos") + '</span></div><div class="ac"><span class="bdg ' + e[1] + '">' + e[0] + '</span><a class="bt" href="' + (e[2] === "por" ? "fornecedor-envios.html" : e[2] === "ent" ? "fornecedor-saldo.html" : "fornecedor-envios.html") + '">Ver</a></div></div>';
 }
+/* (06/12/2026) conversas arrumadas como no Alibaba: foto com bola vermelha de mensagens por ler, nome, produto, última mensagem, dia/hora e foto do produto */
+function quandoConv(t) { if (!t) return ""; var x = new Date(t), h = new Date(); h.setHours(0, 0, 0, 0); if (x >= h) return x.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" }); if (x >= h - DIA) return "Ontem"; if (x >= h - 6 * DIA) return x.toLocaleDateString("pt-PT", { weekday: "long" }); return x.toLocaleDateString("pt-PT"); }
+function ultimaConv(c) { return D.msgs.filter(function (x) { return x.conversa_id === c.id && apagadaDepois(c, x); })[0]; }
 function lnConv(c) {
-  var m = D.msgs.filter(function (x) { return x.conversa_id === c.id; })[0], nova = m && porLer(m);
+  if (!document.getElementById("bb-lnc")) { var st = document.createElement("style"); st.id = "bb-lnc"; st.textContent = ".lc{display:flex;gap:12px;align-items:flex-start;padding:12px 0 0;text-decoration:none;color:inherit}.lc .av{position:relative;flex:none;width:52px;height:52px}.lc .av>span{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:20px}.lc .av b{position:absolute;top:-4px;right:-4px;min-width:21px;height:21px;border-radius:11px;background:#ef1c1c;color:#fff;font-size:12px;line-height:21px;text-align:center;padding:0 6px;border:2px solid #fff}.lc .tx{flex:1;min-width:0;padding-bottom:12px;border-bottom:1px solid var(--li,#eee)}.lc .l1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.lc .nm{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lc .hr{flex:none;font-size:12.5px;color:#888}.lc .l2{display:flex;gap:10px;margin-top:2px}.lc .l2>div{flex:1;min-width:0}.lc .pr{font-size:13px;color:#888;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lc .ul{font-size:14.5px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lc.nl .ul{font-weight:800}.lc.fx{background:#f6f6f6;border-radius:10px}.lc .pf{flex:none;width:48px;height:48px;border-radius:8px;object-fit:cover;background:#f3f3f3}"; document.head.appendChild(st); }
+  var m = ultimaConv(c), meu = D.msgs.filter(function (x) { return x.conversa_id === c.id && x.remetente_id === S.user.id; })[0];
+  var es = (EST || {})[c.id] || {};
+  var n = D.msgs.filter(function (x) { return x.conversa_id === c.id && apagadaDepois(c, x) && porLer(x) && (!meu || new Date(x.created_at) > new Date(meu.created_at)); }).length;
   var cor = ["#10b981", "#3b82f6", "#a855f7", "#f59e0b", "#ec4899"][String(c.cliente_id || c.id).charCodeAt(0) % 5];
-  var txt = !m ? "Sem mensagens" : m.tipo === "imagem" ? "📷 Imagem" : m.tipo === "endereco" ? "📍 Endereço de entrega" : m.texto;
-  return '<a class="ln" href="chat-novo2.html?conversa=' + encodeURIComponent(c.id) + '"><div class="av2" style="background:' + cor + '">' + esc((c.assunto || "C").charAt(0).toUpperCase()) + '</div><div class="t"><b>' + esc(c.assunto || "Conversa") + "</b><span>" + esc(txt) + '</span></div><div class="ac"><span class="sub">' + (m ? hora(m.created_at) : "") + "</span>" + (nova ? '<span class="bdg b-er">nova</span>' : "") + "</div></a>";
+  var dd = (m && m.dados) || {};
+  var txt = !m ? "Sem mensagens" : dd.produto ? "[Produto]" : dd.pagamento ? "[Link de pagamento]" : m.tipo === "imagem" ? "[Imagem]" : m.tipo === "endereco" ? "[Endereço de entrega]" : m.texto;
+  var p = D.prods.filter(function (x) { return x.id === c.produto_id; })[0], pf = p ? fotoDe(p) : "";
+  var nome = "Cliente " + String(c.cliente_id || "").slice(0, 4).toUpperCase();
+  return '<a class="lc bb-segura' + (n ? " nl" : "") + (es.fixada ? " fx" : "") + '" href="chat-novo2.html?conversa=' + encodeURIComponent(c.id) + '"><div class="av"><span style="background:' + cor + '">C</span>' + (n ? "<b>" + n + "</b>" : "") + '</div><div class="tx"><div class="l1"><span class="nm">' + esc(nome) + '</span><span class="hr">' + (es.fixada ? "📌 " : "") + esc(quandoConv(m ? m.created_at : c.created_at)) + '</span></div><div class="l2"><div><div class="pr">' + esc((p && p.name) || c.assunto || "Conversa") + '</div><div class="ul">' + (es.bloqueada ? '<span style="color:#e11d48">🚫 Bloqueada · </span>' : "") + esc(txt) + "</div></div>" + (pf ? '<img class="pf" src="' + esc(pf) + '" alt="" loading="lazy">' : "") + "</div></div></a>";
+}
+/* (06/12/2026) fixar no topo, arquivar, bloquear e apagar (tocar e segurar; conversa-menu.js + CONVERSA-ACOES.sql) */
+var EST = null, aLerEst = false, menuLigado = false;
+function lerEst() {
+  if (aLerEst || !api) return; aLerEst = true;
+  api("conversa_estado?select=*").then(function (r) { var o = {}; (r || []).forEach(function (e) { o[e.conversa_id] = e; }); EST = o; }, function () { EST = EST || {}; })
+    .then(function () { aLerEst = false; if (!Object.keys(EST).length && !lerEst.mudou) return; lerEst.mudou = false; try { if (/^#?(mensagens|inicio)?$/.test(location.hash)) { var y = window.scrollY; desenhar(); window.scrollTo(0, y); } } catch (e) {} });
+}
+function ligarMenuConv() {
+  if (menuLigado) return; menuLigado = true;
+  var go = function () {
+    window.BBConvMenu.segurar("a.lc", function (a) {
+      var cid = decodeURIComponent((a.getAttribute("href").split("conversa=")[1] || "").split("&")[0]), nm = a.querySelector(".nm");
+      window.BBConvMenu.abrir(nm ? nm.textContent : "", (EST || {})[cid], async function (ac) {
+        try { await api("rpc/conversa_estado_mudar", "POST", { p_conversa: cid, p_acao: ac }); } catch (e) { alert(e.message); return; }
+        EST = null; lerEst.mudou = true; lerEst();
+      });
+    });
+  };
+  if (window.BBConvMenu) go(); else { var sc = document.createElement("script"); sc.src = "conversa-menu.js?v=1"; sc.onload = go; document.head.appendChild(sc); }
+}
+function apagadaDepois(c, m) { var e = (EST || {})[c.id]; return !e || !e.apagada_em || new Date(m.created_at) > new Date(e.apagada_em); }
+function convsOrdem() {
+  if (EST === null) lerEst();
+  ligarMenuConv();
+  var e = EST || {};
+  return D.convs.filter(function (c) { var x = e[c.id]; if (!x) return true; if (x.arquivada) return false; return !x.apagada_em || !!ultimaConv(c); })
+    .sort(function (a, b) { var fa = e[a.id] && e[a.id].fixada ? 1 : 0, fb = e[b.id] && e[b.id].fixada ? 1 : 0; if (fa !== fb) return fb - fa; return new Date((ultimaConv(b) || b).created_at) - new Date((ultimaConv(a) || a).created_at); });
 }
 function bloqueado(nome) {
   /* (29/11/2026) sem aprovação: o painel abre quando o perfil da loja está completo */
@@ -110,6 +147,6 @@ function menu() {
     C.map(function (g) { return '<div class="sec">' + g[0] + '</div><div class="grid">' + g[1].map(function (c) { var b = c[5] && !aprovada; return '<a class="c ' + c[0] + (b ? " bloq" : "") + '" href="' + c[4] + '"' + (b ? " data-bloq" : "") + '><span class="i">' + c[1] + "</span><b>" + c[2] + "</b><span>" + c[3] + "</span>" + (c[6] && !b ? '<i class="nb">' + c[6] + "</i>" : "") + "</a>"; }).join("") + "</div>"; }).join("");
 }
 
-return { sync: sync, esc: esc, num: num, arr: arr, k: k, data: data, hora: hora, hoje: hoje, desde: desde, estadoLoja: estadoLoja, fotoDe: fotoDe, stockDe: stockDe, estPed: estPed, pago: pago, msgsNovas: msgsNovas, linhaSvg: linhaSvg, barrasSvg: barrasSvg, porDia: porDia, soma: soma, cresc: cresc, moeda: moeda, cabLoja: cabLoja, passos: passos, lnProd: lnProd, lnPed: lnPed, lnConv: lnConv, bloqueado: bloqueado, menu: menu };
+return { sync: sync, esc: esc, num: num, arr: arr, k: k, data: data, hora: hora, hoje: hoje, desde: desde, estadoLoja: estadoLoja, fotoDe: fotoDe, stockDe: stockDe, estPed: estPed, pago: pago, msgsNovas: msgsNovas, linhaSvg: linhaSvg, barrasSvg: barrasSvg, porDia: porDia, soma: soma, cresc: cresc, moeda: moeda, cabLoja: cabLoja, passos: passos, lnProd: lnProd, lnPed: lnPed, lnConv: lnConv, convsOrdem: convsOrdem, bloqueado: bloqueado, menu: menu };
 })();
                                                                        
