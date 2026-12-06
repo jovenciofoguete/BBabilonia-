@@ -51,7 +51,7 @@ css.textContent=
 ".bb-nav .n{position:absolute;top:-6px;left:calc(50% + 8px);min-width:19px;height:19px;border-radius:10px;background:#ef4444;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px;border:2px solid #fff}"+
 "@media (prefers-color-scheme:dark){.bb-nav{background:#1d1838;border-top-color:#2e2852}.bb-nav a{color:#a9a2cf}.bb-nav .n{border-color:#1d1838}}"+
 ".bb-rc{font-size:10.5px;font-weight:600;color:inherit;line-height:1}"+
-".bb-nav a.bb-live-on span.b{color:#ef4444}.bb-nav a.on.bb-live-on span.b{color:#fff}"+
+".bb-nav .n.bb-ponto{min-width:14px;width:14px;height:14px;padding:0}.bb-nav a.bb-live-on span.b{color:#ef4444}.bb-nav a.on.bb-live-on span.b{color:#fff}"+
 "body{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))!important}"+
 ".bb-fundo{position:fixed;inset:0;z-index:9500;background:rgba(17,14,34,.6);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif}"+
 ".bb-jan{background:#fff;color:#1b1740;border-radius:22px;width:100%;max-width:420px;position:relative;overflow:hidden;box-shadow:0 20px 50px #0006}"+
@@ -93,16 +93,21 @@ function menu(){
   rotuloCarrinho();
 }
 /* número de lojas em live agora (ainda não vistas), num círculo vermelho por cima de "Live" */
+/* lives que este cliente pode ver: de Moçambique só para clientes de Moçambique */
+window.BBPrefs.livesPara=function(l){l=Array.isArray(l)?l:[];var mz=String(pref().pais||"").toUpperCase()==="MZ";return l.filter(function(x){return mz||String(x.pais||"").toUpperCase()!=="MZ"})};
 function lives(){
   fetch("https://dsfoqoeawvjafypycldz.supabase.co/rest/v1/rpc/lives_agora",{method:"POST",headers:{apikey:"sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0","Content-Type":"application/json"},body:"{}"})
    .then(function(r){return r.ok?r.json():[]}).then(function(l){
-    /* (06/12/2026) depois de abrir a aba Live o círculo desaparece; só volta quando começar uma live nova */
-    l=Array.isArray(l)?l:[];var vis={};try{vis=JSON.parse(localStorage.getItem("bbLivesVistas")||"{}")}catch(e){}
+    /* (06/12/2026) círculo vermelho enquanto houver live; o número só conta as lives novas e some ao abrir a aba Live.
+       Lives de lojas de Moçambique só aparecem a clientes de Moçambique; as de outros países aparecem a todos. */
+    l=window.BBPrefs.livesPara(l);
+    var vis={};try{vis=JSON.parse(localStorage.getItem("bbLivesVistas")||"{}")}catch(e){}
     if(location.pathname.split("/").pop()==="lives.html"){var nv={};l.forEach(function(x){nv[x.dono_id+"|"+x.inicio]=1});try{localStorage.setItem("bbLivesVistas",JSON.stringify(nv))}catch(e){}vis=nv}
-    l=l.filter(function(x){return!vis[x.dono_id+"|"+x.inicio]});
-    var a=d.querySelector('.bb-nav a[href="lives.html"]');if(!a)return;var k=l.length,b=a.querySelector(".n");
+    var novas=l.filter(function(x){return!vis[x.dono_id+"|"+x.inicio]}).length;
+    var a=d.querySelector('.bb-nav a[href="lives.html"]');if(!a)return;var b=a.querySelector(".n");
     if(!b){b=d.createElement("span");b.className="n";a.insertBefore(b,a.children[1]||null)}
-    b.textContent=k>99?"99+":k;b.style.display=k?"flex":"none";a.classList.toggle("bb-live-on",!!k);
+    b.textContent=novas?(novas>99?"99+":novas):"";b.classList.toggle("bb-ponto",!novas&&l.length>0);
+    b.style.display=l.length?"flex":"none";a.classList.toggle("bb-live-on",l.length>0);
    }).catch(function(){});
 }
 /* carrinho de cima com o nome por baixo */

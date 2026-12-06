@@ -22,11 +22,16 @@ main{max-width:640px;margin:0 auto;padding:6px 16px 20px}
 .ir{flex:none;background:#ef4444;color:#fff;font-weight:800;font-size:14.5px;border-radius:999px;padding:10px 16px}
 .vazio{text-align:center;color:#888;padding:60px 20px}
 .vazio b{display:block;font-size:40px;margin-bottom:10px}
+.abas{display:flex;gap:8px;margin:4px 0 6px}
+.abas button{flex:1;border:1.5px solid #ddd;background:#fff;color:#333;border-radius:999px;padding:11px 8px;font:700 15px system-ui,sans-serif}
+.abas button.on{border-color:#ef4444;color:#ef4444;background:#fff1f1}
+.abas i{font-style:normal;background:#ef4444;color:#fff;border-radius:999px;font-size:12px;padding:1px 7px;margin-left:4px}
+.sec{font-size:13px;font-weight:800;color:#c2410c;letter-spacing:.5px;text-transform:uppercase;margin:16px 0 2px}
 </style>
 </head>
 <body>
 <header><h1>🔴 Live</h1><p>Lojas em direto agora. Toque para assistir.</p></header>
-<main id="lista"><div class="vazio">A carregar…</div></main>
+<main><div class="abas" id="abas" hidden><button type="button" data-a="mz">🇲🇿 Moçambique</button><button type="button" data-a="int">🌍 Internacionais</button></div><div id="lista"><div class="vazio">A carregar…</div></div></main>
 <script>
 /* lives.html — BBabilônia (06/12/2026): lojas que estão em live agora (LIVES.sql: lives_agora) */
 (function () {
@@ -39,16 +44,37 @@ main{max-width:640px;margin:0 auto;padding:6px 16px 20px}
       .then(function (r) { return r.ok ? r.json() : []; }, function () { return []; })
       .then(function (l) {
         l = Array.isArray(l) ? l : [];
-        var h = l.length ? l.map(function (x) {
+        /* (06/12/2026) lives de lojas de Moçambique só para clientes de Moçambique; as de outros países para todos */
+        if (window.BBPrefs && BBPrefs.livesPara) l = BBPrefs.livesPara(l);
+        function linha(x) {
           var ini = (x.nome || 'L').trim().charAt(0).toUpperCase();
           return '<a class="lv" href="live.html?sala=' + encodeURIComponent(x.sala) + '"><span class="av">' +
             (x.foto ? '<img src="' + esc(x.foto) + '" alt="">' : '<span>' + esc(ini) + '</span>') + '<i>AO VIVO</i></span>' +
             '<span class="tx"><b>' + esc(x.nome || 'Loja') + '</b><small>🔴 Em direto · ' + desde(x.inicio) + '</small></span><span class="ir">Assistir</span></a>';
-        }).join('') : '<div class="vazio"><b>📺</b>Nenhuma loja está em live agora.<br>Quando uma loja começar, aparece aqui e na aba Live.</div>';
+        }
+        var mz = l.filter(function (x) { return String(x.pais || '').toUpperCase() === 'MZ'; }), fora = l.filter(function (x) { return String(x.pais || '').toUpperCase() !== 'MZ'; });
+        /* (06/12/2026) dois lados: esquerda Moçambique, direita Internacionais (só clientes de Moçambique veem os dois) */
+        var clienteMZ = !!(window.BBPrefs && String(BBPrefs.ler().pais || '').toUpperCase() === 'MZ');
+        var ab = document.getElementById('abas'); ab.hidden = !clienteMZ;
+        var lado = clienteMZ && location.hash !== '#internacionais' ? 'mz' : 'int';
+        ab.querySelectorAll('button').forEach(function (b) {
+          var a = b.getAttribute('data-a'), n = (a === 'mz' ? mz : fora).length;
+          b.classList.toggle('on', a === lado); b.innerHTML = (a === 'mz' ? '🇲🇿 Moçambique' : '🌍 Internacionais') + (n ? '<i>' + n + '</i>' : '');
+        });
+        var mostra = lado === 'mz' ? mz : fora;
+        var h = mostra.length ? mostra.map(linha).join('') : (l.length ? '<div class="vazio"><b>📺</b>' + (lado === 'mz' ? 'Nenhuma loja de Moçambique está em live agora.' : 'Nenhuma loja internacional está em live agora.') + '</div>' : '<div class="vazio"><b>📺</b>Nenhuma loja está em live agora.<br>Quando uma loja começar, aparece aqui e na aba Live.</div>');
         if (h !== ultimo) { ultimo = h; document.getElementById('lista').innerHTML = h; }
       });
   }
-  carregar();
+  document.getElementById('abas').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var a = b.getAttribute('data-a');
+    if (a === 'int' && location.hash !== '#internacionais') history.pushState(null, '', '#internacionais');
+    else if (a === 'mz' && location.hash === '#internacionais') { history.back(); return; }
+    ultimo = ''; carregar();
+  });
+  window.addEventListener('popstate', function () { ultimo = ''; carregar(); });
+  if (document.readyState === 'complete') carregar(); else window.addEventListener('load', carregar);
   setInterval(function () { if (!document.hidden) carregar(); }, 20000);
 })();
 </script>
