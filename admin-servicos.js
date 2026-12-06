@@ -83,8 +83,8 @@
     /* (06/12/2026) cada serviço com o seu botão Ativo: ligado cobra a taxa; desligado fica grátis (a taxa fica guardada) */
     var d = r.data || {}, linha = function (rot, attr, v, ativo) {
       var tg = ativo === undefined ? "" : '<label title="Ativo" style="flex:none;position:relative;width:46px;height:26px;margin:0;cursor:pointer"><input type="checkbox" data-tx-at ' + attr + (ativo ? " checked" : "") + ' style="opacity:0;width:0;height:0;position:absolute">' +
-        '<i style="position:absolute;inset:0;border-radius:26px;background:' + (ativo ? "#16a34a" : "#cbd5e1") + '"></i><i style="position:absolute;width:20px;height:20px;top:3px;left:' + (ativo ? "23px" : "3px") + ';border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003"></i></label>';
-      return '<div data-tx-ln style="display:flex;gap:6px;align-items:center;border-top:1px solid #eee;padding:6px 0' + (ativo === false ? ";opacity:.55" : "") + '"><span style="flex:1;font-size:13.5px">' + rot + (ativo === false ? ' <small style="color:#64748b">(grátis)</small>' : "") + '</span><input type="number" min="0" value="' + esc(v) + '" style="width:90px;margin:0" ' + attr + '><span style="font-size:12px">MTS</span><button class="bt" type="button" data-tx-ok style="width:auto;margin:0;padding:8px 10px">Gravar</button>' + tg + '</div>';
+        '<i data-tg-f style="position:absolute;inset:0;border-radius:26px;transition:background .15s;background:' + (ativo ? "#16a34a" : "#cbd5e1") + '"></i><i data-tg-b style="position:absolute;width:20px;height:20px;top:3px;transition:left .15s;left:' + (ativo ? "23px" : "3px") + ';border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003"></i></label>';
+      return '<div data-tx-ln style="display:flex;gap:6px;align-items:center;border-top:1px solid #eee;padding:6px 0' + (ativo === false ? ";opacity:.55" : "") + '"><span style="flex:1;font-size:13.5px">' + rot + (ativo === undefined ? "" : ' <small data-tx-gr style="color:#64748b' + (ativo === false ? "" : ";display:none") + '">(grátis)</small>') + '</span><input type="number" min="0" value="' + esc(v) + '" style="width:90px;margin:0" ' + attr + '><span style="font-size:12px">MTS</span><button class="bt" type="button" data-tx-ok style="width:auto;margin:0;padding:8px 10px">Gravar</button>' + tg + '</div>';
     };
     var gs = {}, ord = [];
     (d.categorias || []).forEach(function (k) { if (!gs[k.grupo]) { gs[k.grupo] = []; ord.push(k.grupo); } gs[k.grupo].push(k); });
@@ -107,7 +107,7 @@
         '<button class="bt" type="button" data-pp-ok style="margin-top:6px">Gravar ' + esc(p.pais || "país novo") + "</button></div>";
     };
     /* (06/12/2026) os preços de cada serviço (com o botão Ativo) aparecem primeiro; os meios de pagamento por país ficam por baixo */
-    c.innerHTML = '<div style="margin-top:10px"><b style="font-size:15px">🏷️ Preços de cada serviço e aluguer (MTS por mês)</b><p style="font-size:12.5px;color:#64748b;margin:4px 0 6px">Escreva o valor e toque em Gravar. Botão Ativo ligado: cobra. Desligado: fica grátis.</p><b style="font-size:14px">Categorias novas (acrescentadas pelos clientes), por tipo</b>' +
+    c.innerHTML = '<div style="margin-top:10px"><b style="font-size:15px">🏷️ Preços de cada serviço e aluguer (MTS por mês)</b><p style="font-size:12.5px;color:#64748b;margin:4px 0 6px">Escreva o valor e toque em Gravar. Botão Ativo ligado: cobra. Desligado: fica grátis.</p><div style="display:flex;gap:6px;margin:0 0 8px"><button class="bt" type="button" data-tx-todos="1" style="flex:1;margin:0;background:#16a34a">✅ Ligar todos</button><button class="bt" type="button" data-tx-todos="0" style="flex:1;margin:0;background:#64748b">⛔ Desligar todos</button></div><b style="font-size:14px">Categorias novas (acrescentadas pelos clientes), por tipo</b>' +
       (d.tipos || []).map(function (t) { return linha(esc(t.nome), 'data-tipo="' + esc(t.tipo) + '"', t.taxa); }).join("") +
       ord.map(function (g) { return '<b style="display:block;font-size:14px;margin-top:12px">' + esc(g) + "</b>" + gs[g].map(function (k) { return linha(esc(k.nome) + (k.nova ? ' <small style="color:#7c3aed">(nova)</small>' : ""), 'data-cat="' + k.id + '"', k.taxa, k.ativo !== false); }).join(""); }).join("") +
       '<p class="msg" id="serv-tx-m"></p></div>' +
@@ -116,14 +116,23 @@
       '<div style="margin-top:14px"><b style="font-size:14px">💳 Pagamentos internacionais (todos os países)</b><p style="font-size:12.5px;color:#64748b;margin:4px 0 0">Aparecem para todos os países, ao lado dos meios do país. Sem carteira/conta escrita, não aparecem.</p>' + GL.map(formGlobal).join("") + "</div>";
   }
 
-  /* botão Ativo de cada serviço */
+  /* botão Ativo de cada serviço: muda só a linha, sem voltar a carregar a lista */
+  function pintarLinha(ln, ativo) {
+    var at = ln.querySelector("[data-tx-at]"); if (!at) return;
+    at.checked = ativo;
+    ln.style.opacity = ativo ? "" : ".55";
+    var f = ln.querySelector("[data-tg-f]"), b = ln.querySelector("[data-tg-b]"), g = ln.querySelector("[data-tx-gr]");
+    if (f) f.style.background = ativo ? "#16a34a" : "#cbd5e1";
+    if (b) b.style.left = ativo ? "23px" : "3px";
+    if (g) g.style.display = ativo ? "none" : "";
+  }
   document.addEventListener("change", async function (e) {
     var at = e.target && e.target.closest ? e.target.closest("#serv-taxas [data-tx-at]") : null; if (!at) return;
-    at.disabled = true;
-    var rr = await sb.rpc("dono_servicos_cobrar", { p_categoria: Number(at.getAttribute("data-cat")), p_ativo: at.checked });
+    var ln = at.closest("[data-tx-ln]"), quer = at.checked;
+    pintarLinha(ln, quer); at.disabled = true;
+    var rr = await sb.rpc("dono_servicos_cobrar", { p_categoria: Number(at.getAttribute("data-cat")), p_ativo: quer });
     at.disabled = false;
-    if (rr.error) { at.checked = !at.checked; alert(erroSql(rr.error)); return; }
-    var c2 = $("serv-taxas"); if (c2) { var y = window.scrollY; c2.innerHTML = ""; await taxas(); window.scrollTo(0, y); }
+    if (rr.error) { pintarLinha(ln, !quer); alert(erroSql(rr.error)); }
   });
   document.addEventListener("click", async function (e) {
     var t = e.target && e.target.closest ? e.target : null; if (!t) return;
@@ -151,6 +160,17 @@
       pp.disabled = false;
       if (r3.error) { alert(erroSql(r3.error)); return; }
       pp.textContent = "✓ Gravado"; setTimeout(function () { var c2 = $("serv-taxas"); if (c2) { c2.innerHTML = ""; taxas(); } }, 900);
+      return;
+    }
+    var td = t.closest("#serv-taxas [data-tx-todos]");
+    if (td) {
+      var on = td.getAttribute("data-tx-todos") === "1";
+      if (!confirm(on ? "Ligar todos? Todos os serviços passam a cobrar a sua taxa." : "Desligar todos? Todos os serviços ficam grátis (as taxas ficam guardadas).")) return;
+      td.disabled = true;
+      var rt = await sb.rpc("dono_servicos_cobrar_todos", { p_ativo: on });
+      td.disabled = false;
+      if (rt.error) { alert(erroSql(rt.error)); return; }
+      document.querySelectorAll("#serv-taxas [data-tx-ln]").forEach(function (ln) { pintarLinha(ln, on); });
       return;
     }
     var tx = t.closest("#serv-taxas [data-tx-ok]");
