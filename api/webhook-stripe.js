@@ -97,6 +97,10 @@ async function marcarPago(pedidoId, referencia) {
 async function pagamentoExtra(pi) {
   const m = pi.metadata || {};
   const n = function (v) { return v === undefined || v === '' ? null : v; };
+  if (m.tipo === 'plano_loja') {
+    await supabase('rpc/bb_plano_pago_auto', 'POST', { p_user: m.user, p_valor: Number(pi.amount_received || pi.amount || 0) / 100, p_moeda: 'USD', p_ref: pi.id, p_meio: 'cartao' });
+    return;
+  }
   await supabase('rpc/pagamento_cartao_pago', 'POST', {
     p_user: m.user, p_tipo: m.tipo,
     p_categoria: n(m.categoria) == null ? null : parseInt(m.categoria, 10),

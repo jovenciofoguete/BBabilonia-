@@ -45,7 +45,7 @@ async function sbFetch(path, opts) {
 
 // (23/11/2026) Fora de Moçambique: destaque de produto, mensalidade e destaque de serviços pagos por cartão em USD.
 // Fica aprovado sozinho quando o Stripe confirma (webhook-stripe.js → pagamento_cartao_pago). Ninguém aprova à mão.
-const TIPOS_CARTAO = ['destaque', 'servico_mensalidade', 'servico_destaque'];
+const TIPOS_CARTAO = ['destaque', 'servico_mensalidade', 'servico_destaque', 'plano_loja'];
 async function utilizadorDe(req) {
   const tok = String((req.headers && (req.headers.authorization || req.headers.Authorization)) || '').replace(/^Bearer\s+/i, '');
   if (!tok) return null;
@@ -66,6 +66,12 @@ async function pagarCartaoExtra(req, res, b) {
     p_produto: b.tipo === 'destaque' ? (String(b.produto_id || '') || null) : null
   };
   let c;
+  /* (06/12/2026) mensalidade/anuidade da loja e anuidade Pro (lojas internacionais): valor sempre da base de dados */
+  if (b.tipo === 'plano_loja') {
+    try { c = await sbFetch('rpc/bb_plano_calcular', { method: 'POST', body: JSON.stringify({ p_user: u.id }) }); }
+    catch (e) { return res.status(500).json({ erro: 'Ainda falta correr o SQL dos planos no Supabase.' }); }
+    if (c && !c.erro) c = { usd: 0, valor_mt: Number(c.valor_mzn || 0) };
+  } else
   try { c = await sbFetch('rpc/pagamento_cartao_calcular', { method: 'POST', body: JSON.stringify(args) }); }
   catch (e) { return res.status(500).json({ erro: 'Ainda falta correr o SQL dos pagamentos por cartão no Supabase.' }); }
   if (!c || c.erro) return res.status(400).json({ erro: (c && c.erro) || 'Não foi possível calcular o valor.' });

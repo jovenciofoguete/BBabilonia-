@@ -52,8 +52,14 @@ async function cambio(valor, de, para) {
 }
 function ref(id) { return (String(id).replace(/[^0-9a-z]/gi, "").slice(0, 8) + Date.now().toString(36)).toUpperCase().slice(0, 20); }
 
-async function c2bMZ(msisdn, valor, referencia, terceiro) {
-  const k = env("MPESA_MZ_API_KEY"), pk = env("MPESA_MZ_PUBLIC_KEY"), sp = env("MPESA_MZ_SERVICE_PROVIDER_CODE");
+/* (06/12/2026) cada sítio recebe na sua conta M-Pesa de empresa, escrita pelo dono no painel (🏦 Contas que recebem):
+   "planos" = mensalidades, anuidades e destaques; "comissoes" = vendas e comissões da plataforma. Sem conta escrita usa a da Vercel. */
+async function contaMZ(sitio) {
+  try { const c = await supa("rpc/bb_conta_receber_api", "POST", { p_id: "mz_" + sitio }); if (c && /^[0-9]{4,10}$/.test(String(c))) return String(c); } catch (e) {}
+  return env("MPESA_MZ_SERVICE_PROVIDER_CODE");
+}
+async function c2bMZ(msisdn, valor, referencia, terceiro, sitio) {
+  const k = env("MPESA_MZ_API_KEY"), pk = env("MPESA_MZ_PUBLIC_KEY"), sp = await contaMZ(sitio || "comissoes");
   if (!k || !pk || !sp) return { ativo: false };
   const host = env("MPESA_MZ_HOST", env("MPESA_MZ_AMBIENTE", "sandbox") === "producao" ? "https://api.vm.co.mz:18352" : "https://api.sandbox.vm.co.mz:18352");
   const r = await fetch(host + "/ipg/v1x/c2bPayment/singleStage/", {
@@ -119,7 +125,7 @@ async function transporte(req, res, b, tel) {
   const resumo = { moeda: "MZN", subtotal: Math.round(subtotal * 100) / 100, taxa_rede: Math.round(taxaRede * 100) / 100, total };
   if (b.acao === "cotar") return fim(resumo);
   const referencia = ref(o.id + "t"), terceiro = ref(o.id + "tx");
-  const r = await c2bMZ(tel.msisdn, total, referencia, terceiro);
+  const r = await c2bMZ(tel.msisdn, total, referencia, terceiro, "comissoes");
   if (!r.ativo) return fim({ erro: "O pagamento M-Pesa de Moçambique ainda não está ativo (faltam as chaves da Vodacom).", ...resumo });
   if (!r.ok) {
     const motivo = { "INS-5": "Pagamento cancelado no telemóvel.", "INS-6": "Pagamento recusado.", "INS-9": "O tempo para pôr o PIN terminou.", "INS-2006": "Saldo M-Pesa insuficiente.", "INS-2051": "Número M-Pesa inválido.", "INS-10": "Pagamento repetido." }[r.codigo];
@@ -140,7 +146,7 @@ async function transporte(req, res, b, tel) {
    O valor e o número vêm SEMPRE da base de dados (nunca do pedido). Cada pagamento só pode ser tentado uma vez de cada vez (reserva)
    e, se não ficar claro se o dinheiro saiu, fica "a pagar" e NÃO repete (evita pagar a dobrar). e-Mola e sem chaves B2C: fica para o dono pagar à mão. */
 async function b2cMZ(msisdn, valor, referencia, terceiro) {
-  const k = env("MPESA_MZ_API_KEY"), pk = env("MPESA_MZ_PUBLIC_KEY"), sp = env("MPESA_MZ_SERVICE_PROVIDER_CODE");
+  const k = env("MPESA_MZ_API_KEY"), pk = env("MPESA_MZ_PUBLIC_KEY"), sp = await contaMZ("comissoes");
   if (!k || !pk || !sp || env("MPESA_MZ_B2C", "sim") === "nao") return { ativo: false };
   const host = env("MPESA_MZ_HOST", env("MPESA_MZ_AMBIENTE", "sandbox") === "producao" ? "https://api.vm.co.mz:18345" : "https://api.sandbox.vm.co.mz:18345");
   const r = await fetch(host + "/ipg/v1x/b2cPayment/", {
@@ -208,7 +214,7 @@ async function destaque(req, res, b, tel) {
   const resumo = { moeda: "MZN", total: Math.ceil(total + total * tr), dias, alcance: c.alcance };
   if (b.acao === "cotar") return fim(resumo);
   const referencia = ref(String(b.produto_id) + "d"), terceiro = ref(String(b.produto_id) + "dx");
-  const r = await c2bMZ(tel.msisdn, resumo.total, referencia, terceiro);
+  const r = await c2bMZ(tel.msisdn, resumo.total, referencia, terceiro, "planos");
   if (!r.ativo) return fim({ erro: "O pagamento M-Pesa de Moçambique ainda não está ativo (faltam as chaves da Vodacom).", ...resumo });
   if (!r.ok) {
     const motivo = { "INS-5": "Pagamento cancelado no telemóvel.", "INS-6": "Pagamento recusado.", "INS-9": "O tempo para pôr o PIN terminou.", "INS-2006": "Saldo M-Pesa insuficiente.", "INS-2051": "Número M-Pesa inválido.", "INS-10": "Pagamento repetido." }[r.codigo];
@@ -243,7 +249,7 @@ async function servicoAuto(req, res, b, tel) {
   if (b.acao === "cotar") return fim(resumo);
   const base = String(args.p_categoria || args.p_anuncio || u.id) + (tipo === "destaque" ? "sd" : "sm");
   const referencia = ref(base), terceiro = ref(base + "x");
-  const r = await c2bMZ(tel.msisdn, total, referencia, terceiro);
+  const r = await c2bMZ(tel.msisdn, total, referencia, terceiro, "planos");
   if (!r.ativo) return fim({ erro: "O pagamento M-Pesa de Moçambique ainda não está ativo (faltam as chaves da Vodacom).", ...resumo });
   if (!r.ok) {
     const motivo = { "INS-5": "Pagamento cancelado no telemóvel.", "INS-6": "Pagamento recusado.", "INS-9": "O tempo para pôr o PIN terminou.", "INS-2006": "Saldo M-Pesa insuficiente.", "INS-2051": "Número M-Pesa inválido.", "INS-10": "Pagamento repetido." }[r.codigo];
@@ -252,6 +258,39 @@ async function servicoAuto(req, res, b, tel) {
   const refPag = String(r.transacao || referencia);
   try {
     const ate = await supa("rpc/servicos_auto_pago", "POST", { ...args, p_valor: total, p_ref: refPag });
+    return fim({ ok: true, referencia: refPag, ate, ...resumo });
+  } catch (e) {
+    return fim({ erro: "O M-Pesa recebeu o pagamento (referência " + refPag + ") mas não ficou registado. Não pague outra vez: fale com o atendimento e diga esta referência. " + (e && e.message || "") });
+  }
+}
+
+/* (06/12/2026) MENSALIDADE / ANUIDADE DA LOJA e ANUIDADE PRO pagas pelo fornecedor de Moçambique: número + PIN no telemóvel.
+   Chamada: { tipo: "plano_loja", telefone, acao?: "cotar" } com a sessão do fornecedor. O valor vem SEMPRE da base de dados (bb_plano_calcular).
+   Recebe na conta M-Pesa "planos" (mensalidades, anuidades e destaques), separada da conta das comissões. */
+async function planoLoja(req, res, b, tel) {
+  const fim = (o) => res.end(JSON.stringify(o));
+  if (tel.pais !== "MZ") return fim({ erro: "O pagamento por M-Pesa só existe em Moçambique (números 84 ou 85)." });
+  const aut = String((req.headers && (req.headers.authorization || req.headers.Authorization)) || "").replace(/^Bearer\s+/i, "");
+  const u = await utilizador(aut);
+  if (!u) return fim({ erro: "Entre de novo na sua conta e tente outra vez." });
+  let c;
+  try { c = await supa("rpc/bb_plano_calcular", "POST", { p_user: u.id }); } catch (e) { return fim({ erro: "Ainda falta correr o SQL dos planos no Supabase." }); }
+  if (!c || c.erro) return fim({ erro: (c && c.erro) || "Não foi possível calcular o valor." });
+  if (!c.mz) return fim({ erro: "A sua loja não é de Moçambique: pague por cartão." });
+  const total = Math.ceil(Number(c.valor_mzn));
+  if (!(total > 0)) return fim({ erro: "Neste momento a sua loja não tem nada para pagar." });
+  const resumo = { moeda: "MZN", total, tipo: c.tipo, periodo: c.periodo };
+  if (b.acao === "cotar") return fim(resumo);
+  const referencia = ref(u.id + "pl"), terceiro = ref(u.id + "plx");
+  const r = await c2bMZ(tel.msisdn, total, referencia, terceiro, "planos");
+  if (!r.ativo) return fim({ erro: "O pagamento M-Pesa de Moçambique ainda não está ativo (faltam as chaves da Vodacom).", ...resumo });
+  if (!r.ok) {
+    const motivo = { "INS-5": "Pagamento cancelado no telemóvel.", "INS-6": "Pagamento recusado.", "INS-9": "O tempo para pôr o PIN terminou.", "INS-2006": "Saldo M-Pesa insuficiente.", "INS-2051": "Número M-Pesa inválido." }[r.codigo];
+    return fim({ erro: motivo || ("M-Pesa não concluiu o pagamento" + (r.texto ? ": " + r.texto : ".") + (r.codigo ? " (" + r.codigo + ")" : "")), codigo: r.codigo });
+  }
+  const refPag = String(r.transacao || referencia);
+  try {
+    const ate = await supa("rpc/bb_plano_pago_auto", "POST", { p_user: u.id, p_valor: total, p_moeda: "MZN", p_ref: refPag, p_meio: "mpesa" });
     return fim({ ok: true, referencia: refPag, ate, ...resumo });
   } catch (e) {
     return fim({ erro: "O M-Pesa recebeu o pagamento (referência " + refPag + ") mas não ficou registado. Não pague outra vez: fale com o atendimento e diga esta referência. " + (e && e.message || "") });
@@ -269,6 +308,7 @@ export default async function handler(req, res) {
     if (b.tipo === "transporte") return await transporte(req, res, b, tel);
     if (b.tipo === "destaque") return await destaque(req, res, b, tel);
     if (b.tipo === "servico_mensalidade" || b.tipo === "servico_destaque") return await servicoAuto(req, res, b, tel);
+    if (b.tipo === "plano_loja") return await planoLoja(req, res, b, tel);
     if (!b.order_id) return res.end(JSON.stringify({ erro: "Falta o pedido." }));
     const os = await supa("orders?select=*&id=eq." + encodeURIComponent(b.order_id));
     const o = os && os[0];
