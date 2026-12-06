@@ -21,7 +21,7 @@ input:focus{outline:none;border-color:#0ea5e9}
 button,a.bt{display:block;width:100%;margin-top:14px;padding:14px;border:0;border-radius:14px;font:inherit;font-size:16px;font-weight:800;color:#fff;background:linear-gradient(90deg,#10b981,#0ea5e9);cursor:pointer;text-align:center;text-decoration:none}
 button:disabled{opacity:.55}
 .msg{margin-top:12px;font-size:14.5px;color:#dc2626}.msg.ok{color:#047857}
-.hide{display:none}
+.hide{display:none!important}
 </style>
 </head>
 <body>
@@ -45,21 +45,35 @@ button:disabled{opacity:.55}
   var h = location.hostname, volta = /^suppliers\./i.test(h) ? "/painel-vendedor-v2.html" : /^(admin|administrator)\./i.test(h) ? "/painel-admin.html" : /^(service|atendimento)\./i.test(h) ? "/atendimento.html" : "/conta.html";
   $("entrar").href = volta;
   var hp = new URLSearchParams(location.hash.slice(1));
-  if (hp.get("error") || hp.get("error_code")) {
-    $("espera").classList.add("hide");
-    $("msg").textContent = /expired/i.test(hp.get("error_code") || hp.get("error_description") || "") ? "Este link já expirou ou já foi usado. Peça um link novo." : "Link inválido. Peça um link novo.";
-    $("denovo").classList.remove("hide");
-    return;
+  /* 06/12/2026 — o Supabase só aceita o link do email uma vez. Se o mesmo link abrir de novo neste telemóvel (outro separador, voltar, recarregar),
+     usa a sessão de recuperação guardada da primeira abertura (válida 1 hora) e mostra na mesma os campos da palavra-passe nova */
+  var KR = "bb-recup", guardada = null;
+  try { guardada = JSON.parse(localStorage.getItem(KR) || "null"); if (!guardada || !guardada.rt || Date.now() - guardada.t > 3600000) { guardada = null; localStorage.removeItem(KR); } } catch (e) { guardada = null; }
+  if (hp.get("access_token") && hp.get("refresh_token") && hp.get("type") === "recovery") {
+    guardada = { at: hp.get("access_token"), rt: hp.get("refresh_token"), t: Date.now() };
+    try { localStorage.setItem(KR, JSON.stringify(guardada)); } catch (e) {}
   }
-  var sb = supabase.createClient("https://dsfoqoeawvjafypycldz.supabase.co", "sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0", { auth: { persistSession: false, detectSessionInUrl: true } });
+  var erroLink = hp.get("error") || hp.get("error_code");
+  function falhou() {
+    $("espera").classList.add("hide");
+    $("msg").textContent = /expired/i.test(hp.get("error_code") || hp.get("error_description") || "") ? "Este link já expirou ou já foi usado. Peça um link novo." : (erroLink ? "Link inválido. Peça um link novo." : "Abra esta página a partir do link que recebeu no email.");
+    $("denovo").classList.remove("hide");
+  }
+  if (erroLink && !guardada) { falhou(); return; }
+  var sb = supabase.createClient("https://dsfoqoeawvjafypycldz.supabase.co", "sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0", { auth: { persistSession: false, detectSessionInUrl: !erroLink } });
   var pronto = false;
-  function mostrar() { if (pronto) return; pronto = true; $("espera").classList.add("hide"); $("form").classList.remove("hide"); try { history.replaceState(null, "", location.pathname); } catch (e) {} }
+  function mostrar() { if (pronto) return; pronto = true; $("espera").classList.add("hide"); $("msg").textContent = ""; $("denovo").classList.add("hide"); $("form").classList.remove("hide"); try { history.replaceState(null, "", location.pathname); } catch (e) {} }
   sb.auth.onAuthStateChange(function (ev, s) { if (s && (ev === "PASSWORD_RECOVERY" || ev === "SIGNED_IN" || ev === "INITIAL_SESSION")) mostrar(); });
   setTimeout(async function () {
+    if (pronto) return;
     var s = (await sb.auth.getSession()).data.session;
     if (s) return mostrar();
-    if (!pronto) { $("espera").classList.add("hide"); $("msg").textContent = "Abra esta página a partir do link que recebeu no email."; $("denovo").classList.remove("hide"); }
-  }, 2500);
+    if (guardada) {
+      try { var r = await sb.auth.setSession({ access_token: guardada.at, refresh_token: guardada.rt }); if (r && r.data && r.data.session && !r.error) return mostrar(); } catch (e) {}
+      try { localStorage.removeItem(KR); } catch (e) {}
+    }
+    if (!pronto) falhou();
+  }, erroLink ? 50 : 2500);
   $("gr").onclick = async function () {
     var a = $("p1").value, b = $("p2").value, m = $("msg"); m.className = "msg"; m.textContent = "";
     if (a.length < 6) { m.textContent = "Escreva pelo menos 6 letras ou números."; return; }
@@ -68,6 +82,7 @@ button:disabled{opacity:.55}
     var r = await sb.auth.updateUser({ password: a });
     this.disabled = false;
     if (r.error) { m.textContent = /different|same/i.test(r.error.message) ? "A palavra-passe nova tem de ser diferente da antiga." : r.error.message; return; }
+    try { localStorage.removeItem(KR); } catch (e) {}
     try { await sb.auth.signOut({ scope: "local" }); } catch (e) {}
     $("form").classList.add("hide");
     m.className = "msg ok"; m.textContent = "✓ Palavra-passe mudada. Já pode entrar com a palavra-passe nova.";
