@@ -145,7 +145,7 @@
   function chatBloco(env, def, podeDados, p) {
     def = def || {};
     var h = "", v = function (x) { return esc(x != null ? x : ""); };
-    h += '<button class="ac-bt" style="background:#0ea5e9" data-acx="chat">💬 Chat com o cliente</button>' +
+    h += '<button class="ac-bt" style="background:#0ea5e9" data-acx="chat">💬 Chat com o cliente<i data-bola="' + esc(p && p.order_id) + '" style="display:none;margin-left:6px;min-width:20px;height:20px;line-height:20px;border-radius:10px;background:#ef4444;color:#fff;font-style:normal;font-size:12px;font-weight:800;padding:0 5px"></i></button>' +
       '<div class="ac-ch" data-chat style="display:none"><div class="ac-ms"><div class="ac-sis">A carregar…</div></div>' +
       (podeDados ? (
         '<button class="ac-bt v" data-acx="dados">' + (env ? "✏️ Corrigir os dados de pagamento do transporte" : "📨 Enviar dados de pagamento do transporte") + '</button>' +
@@ -239,6 +239,11 @@
     el.innerHTML = (L.length ? L.map(function (p, i) { return caixa(p, i, modo, ENV[String(p.order_id)], DEF, ENT[String(p.order_id)], RS); }).join("") :
       '<div class="ac-c ac-vz">' + (modo === "verificacao" ? "Ainda não há pedidos seus para acompanhar." : "Não há pedidos em acompanhamento.") + "</div>");
     provasImg(sb, el);
+    /* (06/12/2026) bola vermelha com as mensagens do cliente por ler em cada pedido */
+    if (L.length) sb.rpc("envio_chat_por_ler", { p_orders: L.map(function (p) { return p.order_id; }) }).then(function (r7) {
+      if (!r7 || r7.error || !r7.data) return;
+      el.querySelectorAll("[data-bola]").forEach(function (b) { var n = r7.data[b.getAttribute("data-bola")]; if (n > 0) { b.textContent = n; b.style.display = "inline-block"; } });
+    }).catch(function () {});
     el.querySelectorAll("[data-ac]").forEach(function (c) {
       var i = +c.getAttribute("data-ac"), p = L[i], m = c.querySelector(".ac-m");
       c.addEventListener("change", async function (e) {

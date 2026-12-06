@@ -254,12 +254,14 @@
     PED = p; EST = e;
     if (/cancel/i.test(String(p.status || "")) && !e.mensagens) return;
     if (!e.afr && !e.recolhido && !e.mensagens && (e.entregue || (!c && !e.recolhido) || (c && c.estado === "enviado"))) return;
-    var comChat = !!(e.mensagens || e.recolhido || c);
+    /* (06/12/2026) chat do pedido desde o início (pedido pago de Moçambique): cliente, atendimento, agentes de busca e dono; bola vermelha com as mensagens por ler */
+    var pagoP = /pago|paid|retido|liberado|succeeded|confirmado/i.test(String(p.payment_status || "")) || /pago|paid/i.test(String(p.status || ""));
+    var comChat = !!(e.mensagens || e.recolhido || c || (e.afr && pagoP));
+    var bola = e.novas ? ' <i style="display:inline-block;min-width:20px;height:20px;line-height:20px;border-radius:10px;background:#ef4444;color:#fff;font-style:normal;font-size:12px;font-weight:800;text-align:center;padding:0 5px;vertical-align:middle">' + e.novas + "</i>" : "";
     var h = "<h3>🚚 " + ((e.afr || e.recolhido) ? "Acompanhamento do pedido" : "Envio da encomenda") + "</h3>" + ((e.afr || e.recolhido) ? linha5(e, p) : "") +
       (!(e.afr || e.recolhido) && !(e.entregue || (c && c.estado === "enviado")) ? estadoHtml(e) : "") +
       (c && c.estado === "aguarda_pagamento" && String(p.cliente_pais || "").toUpperCase() === "MZ" ? pagarHtml(c, p) : "") +
-      (e.novas ? '<span class="nv" id="bb-env-nv">📩 Tem ' + e.novas + (e.novas === 1 ? " mensagem nova" : " mensagens novas") + " sobre o envio</span>" : "") +
-      (comChat ? '<button class="bt' + (e.novas ? "" : " l") + '" type="button" id="bb-env-abrir">💬 ' + (aberto ? "Fechar o chat" : "Abrir o chat do envio") + "</button>" +
+      (comChat ? '<button class="bt' + (e.novas ? "" : " l") + '" type="button" id="bb-env-abrir">💬 ' + (aberto ? "Fechar o chat" : "Chat do pedido" + bola) + "</button>" +
       '<div class="ch" id="bb-env-ch"' + (aberto ? "" : ' style="display:none"') + '><div class="ms" id="bb-env-ms"><div class="sis">A carregar…</div></div>' +
       '<div class="es"><input id="bb-env-in" placeholder="Escreva uma mensagem" maxlength="1000"><button type="button" id="bb-env-env">Enviar</button></div><div class="m" id="bb-env-cm"></div></div>' : "");
     var box = d.createElement("div"); box.className = "box"; box.id = "bb-envio"; box.innerHTML = h;
@@ -269,7 +271,7 @@
     ligarPagar(p);
     if (!comChat) return;
     $("bb-env-abrir").onclick = function () {
-      aberto = !aberto; $("bb-env-ch").style.display = aberto ? "" : "none"; this.textContent = aberto ? "💬 Fechar o chat" : "💬 Abrir o chat do envio";
+      aberto = !aberto; $("bb-env-ch").style.display = aberto ? "" : "none"; this.textContent = aberto ? "💬 Fechar o chat" : "💬 Chat do pedido";
       this.classList.add("l");
       if (aberto) { carregarChat(); relogio = relogio || setInterval(function () { if (!d.hidden && $("bb-env-ms")) carregarChat(); }, 10000); }
       else { clearInterval(relogio); relogio = null; }
