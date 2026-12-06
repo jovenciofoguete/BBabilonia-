@@ -75,7 +75,8 @@
   function tipoPorTexto(txt) {
     var t = semAcentos(txt);
     if (!t) return 'geral';
-    if (/\b(vestid|conjunt|macac|jardineir|fato|terno|pijam|uniform|bikini|biquini|fato de banho)/.test(t)) return 'inteira';
+    if (/\bconjunt/.test(t)) return 'conjunto';             // só o conjunto pode ter 2 cores (ex.: "Bege Branco")
+    if (/\b(vestid|macac|jardineir|fato|terno|pijam|uniform|bikini|biquini|fato de banho)/.test(t)) return 'inteira';
     if (/\b(calcad|sapat|tenis|sandal|bota|chinel|salto|mocassi|sneaker|pantuf)/.test(t)) return 'pes';
     if (/\b(calca|jean|ganga|calcao|calcoes|short|bermud|saia|legging|cargo|jogger)/.test(t)) return 'inferior';
     if (/\b(blus|t-shirt|tshirt|camis|shirt|casac|jaquet|jacket|blazer|colete|sweat|hoodie|moletom|top|cropped|polo|sueter|cardigan|corpete|regata)/.test(t)) return 'superior';
@@ -263,6 +264,115 @@
     return 'Cinzento';
   }
 
+  /* (06/12/2026) tecido claro ou às riscas (verde-claro, bege com riscas brancas…): os pixels um a um parecem
+     cinzentos, mas a média da peça tem cor. Devolve o nome dessa cor, ou '' se for mesmo branco/cinza/preto. */
+  function corMedia(px, tirado, X0, X1, Y0, Y1, minC, neutros) {
+    var x, y, i, k, r = 0, g = 0, b = 0, n = 0;
+    for (y = Y0; y < Y1; y++) for (x = X0; x < X1; x++) {
+      i = y * N + x; if (tirado[i]) continue; k = i * 4;
+      if (Math.max(px[k], px[k + 1], px[k + 2]) < 45) continue;   // sombras pretas não contam
+      if (neutros && !CINZA[nomePixel(px[k], px[k + 1], px[k + 2])] && nomePixel(px[k], px[k + 1], px[k + 2]) !== 'Bege') continue; // só o tecido (não os sapatos vermelhos ao lado)
+      r += px[k]; g += px[k + 1]; b += px[k + 2]; n++;
+    }
+    if (n < 20) return '';
+    r /= n; g /= n; b /= n;
+    var o = hsv(r, g, b), h = o.h, c = o.c, v = o.v;
+    if (c < (minC || 0.05)) return '';
+    if (h >= 15 && h < 65) return v > 0.5 ? 'Bege' : 'Castanho';
+    if (h >= 65 && h < 165) return 'Verde';
+    if (h >= 165 && h < 250) return 'Azul';
+    if (h >= 250 && h < 290) return 'Roxo';
+    if (h >= 290 && h < 345) return 'Rosa';
+    return v > 0.7 ? 'Rosa' : 'Vermelho';
+  }
+
+  /* Uma só peça (calça, blusa, sapatos, ou cada parte de um conjunto) = uma cor ("Preto Branco" se for às riscas). */
+  function nomeZona(px, tirado, X0, X1, Y0, Y1) {
+    var r = contar(px, tirado, X0, X1, Y0, Y1);
+    if (!r.total) return '';
+    var fam = {};
+    Object.keys(r.conta).forEach(function (nm) { var fa = FAMILIA[nm] || nm; fam[fa] = (fam[fa] || 0) + r.conta[nm]; });
+    var lista = Object.keys(fam).map(function (fa) { return { nome: fa, s: fam[fa] / r.total }; }).sort(function (a, b) { return b.s - a.s; });
+    var top = lista[0];
+    if (top.nome !== 'Cinza*') {
+      var melhor = top.nome, mv = 0;
+      Object.keys(r.conta).forEach(function (nm) { if ((FAMILIA[nm] || nm) === top.nome && r.conta[nm] > mv) { mv = r.conta[nm]; melhor = nm; } });
+      return melhor;
+    }
+    var cz = nomeCinza(r.vCinza.slice());
+    if (cz === 'Branco') { var mb = corMedia(px, tirado, X0, X1, Y0, Y1, 0.06, true); return mb || cz; }   // branco com riscas de cor (bege…)
+    if (cz !== 'Cinzento') return cz;
+    var m = corMedia(px, tirado, X0, X1, Y0, Y1);
+    if (m) return m;
+    if (lista[1] && lista[1].s >= 0.2 && !PELE[lista[1].nome]) return lista[1].nome;
+    var esc = 0, cla = 0, tv = 0;
+    r.vCinza.forEach(function (p) { tv += p[1]; if (p[0] <= 0.3) esc += p[1]; else if (p[0] >= 0.8) cla += p[1]; });
+    if (tv && esc / tv >= 0.25 && cla / tv >= 0.2) return 'Preto Branco';
+    return cz;
+  }
+
+  /* (06/12/2026) sapatos numa foto com outras peças (camisa, calções…): são as peças pequenas e soltas em baixo.
+     Devolve uma máscara só com os sapatos, ou null se não der para separar. */
+  function sapatos(tirado0) {
+    // encolhe o objeto um pouco para soltar os sapatos que encostam nos calções/camisa
+    var tirado = new Uint8Array(tirado0), e, i;
+    for (e = 0; e < 3; e++) {
+      var t2 = new Uint8Array(tirado);
+      for (i = 0; i < N * N; i++) {
+        if (tirado[i]) continue;
+        var x = i % N, y = (i / N) | 0;
+        if (x === 0 || y === 0 || x === N - 1 || y === N - 1 || tirado[i - 1] || tirado[i + 1] || tirado[i - N] || tirado[i + N]) t2[i] = 1;
+      }
+      tirado = t2;
+    }
+    var lab = new Int32Array(N * N), comps = [], total = 0;
+    for (i = 0; i < N * N; i++) if (!tirado[i]) total++;
+    if (!total) return null;
+    for (i = 0; i < N * N; i++) {
+      if (tirado[i] || lab[i]) continue;
+      var id = comps.length + 1, pilha = [i], n = 0, sy = 0; lab[i] = id;
+      while (pilha.length) {
+        var p = pilha.pop(); n++; sy += (p / N) | 0;
+        var x = p % N;
+        [x > 0 ? p - 1 : -1, x < N - 1 ? p + 1 : -1, p - N, p + N].forEach(function (q) {
+          if (q >= 0 && q < N * N && !tirado[q] && !lab[q]) { lab[q] = id; pilha.push(q); }
+        });
+      }
+      comps.push({ id: id, n: n, my: sy / n / N });
+    }
+    var grandes = comps.filter(function (c) { return c.n >= N * N * 0.006; });
+    if (grandes.length < 2) return null;                       // foto só dos sapatos (ou tudo junto): usa a foto toda
+    var maior = grandes.reduce(function (a, b) { return a.n > b.n ? a : b; });
+    var sp = grandes.filter(function (c) { return c !== maior && c.n < total * 0.35 && c.my > 0.45; });
+    if (!sp.length) return null;
+    var ids = {}; sp.forEach(function (c) { ids[c.id] = 1; });
+    var m = new Uint8Array(N * N);
+    for (i = 0; i < N * N; i++) m[i] = ids[lab[i]] ? 0 : 1;
+    return m;
+  }
+
+  /* Sapatos encostados às outras peças: a cor que aparece em baixo e quase não aparece no resto da foto. */
+  function corSapatos(px, tirado, X0, X1, Y0, Y1) {
+    var h = Y1 - Y0; if (h < 20) return '';
+    var yc = Y0 + Math.floor(h * 0.62);
+    var baixo = contar(px, tirado, X0, X1, yc, Y1), cima = contar(px, tirado, X0, X1, Y0, yc);
+    if (!baixo.total || !cima.total) return '';
+    function fr(r, nm) { var v = 0; Object.keys(r.conta).forEach(function (k) { if ((FAMILIA[k] || k) === nm) v += r.conta[k]; }); return v / r.total; }
+    var melhor = '', mv = 0;
+    Object.keys(baixo.conta).forEach(function (k) {
+      var nm = FAMILIA[k] || k; if (nm === 'Cinza*') return;
+      var b = fr(baixo, nm), c = fr(cima, nm);
+      if (b >= 0.06 && b > c * 2.5 && b > mv) { mv = b; melhor = nm; }
+    });
+    if (!melhor) {
+      // sapatos pretos/brancos: o tom de cinza que só aparece em baixo
+      var tons = function (r) { var e = 0, c = 0, t = 0; r.vCinza.forEach(function (p) { t += p[1]; if (p[0] <= 0.3) e += p[1]; else if (p[0] >= 0.8) c += p[1]; }); return { e: e / (r.total || 1), c: c / (r.total || 1) }; };
+      var tb = tons(baixo), tc = tons(cima);
+      if (tb.e >= 0.06 && tb.e > tc.e * 2.5) melhor = 'Preto';
+    }
+    return melhor;
+  }
+
   /* px: RGBA (Uint8ClampedArray) de N x N; tipo: 'inferior' | 'superior' | 'pes' | 'inteira' | 'geral' */
   function nomearPixels(px, tipo) {
     var zona = ZONAS[tipo] || null;
@@ -280,6 +390,35 @@
         var h = Y1 - Y0; Y0 = Math.floor(by0 + zona.y0 * h); Y1 = Math.ceil(by0 + zona.y1 * h);
       }
     }
+    if (tipo === 'pes') {
+      var sp = sapatos(tirado); if (sp) return nomeZona(px, sp, 0, N, 0, N).split(' ')[0];
+      // a última faixa grande (em baixo) já são os sapatos? senão os sapatos estão encostados às outras peças
+      var gs = faixas(px, tirado).filter(function (q) { return q.len >= N * 0.06; });
+      var ulf = gs[gs.length - 1];
+      if (gs.length > 1 && ulf && ulf.len >= N * 0.2) { var cs = corSapatos(px, tirado, bx0, bx1 + 1, by0, by1 + 1); if (cs) return cs; }
+    }
+    if (zona) return nomeZona(px, tirado, X0, X1, Y0, Y1).split(' ')[0];
+    if (tipo !== 'conjunto') {
+      // (06/12/2026) uma só peça ou categoria sem peça conhecida: uma só cor, a do objeto (nunca do fundo)
+      var u = nomeZona(px, tirado, X0, X1, Y0, Y1);
+      return u === 'Multicolor' ? u : u.split(' ')[0];
+    }
+    if (tipo === 'conjunto') {
+      // conjunto (camisa + calções…): a cor de cada peça, de cima para baixo, sem os sapatos
+      var sg = faixas(px, tirado).filter(function (s) { return s.len >= N * 0.08; });
+      if (sg.length > 2) { var ul = sg[sg.length - 1]; if (ul.meio > 0.75 && ul.len < N * 0.2) sg = sg.filter(function (s) { return s !== ul; }); }
+      if (sg.length >= 2) {
+        var duas = sg.slice().sort(function (p, q) { return q.len - p.len; }).slice(0, 2).sort(function (p, q) { return p.y0 - q.y0; });
+        var nomes = [];
+        duas.forEach(function (s) {
+          var nm = nomeZona(px, tirado, X0, X1, s.y0, s.y1 + 1);
+          nm.split(' ').forEach(function (w) { if (w && nomes.indexOf(w) < 0) nomes.push(w); });
+        });
+        if (nomes.length === 1) return nomes[0];
+        if (nomes.length === 2) return nomes.join(' ');
+        if (nomes.length > 2) return 'Multicolor';
+      }
+    }
     var r = contar(px, tirado, X0, X1, Y0, Y1);
     if (!r.total) return '';
     var fam = {};
@@ -294,7 +433,6 @@
       return { nome: nome, s: fam[fa].s / r.total };
     }).sort(function (a, b) { return b.s - a.s; });
 
-    if (zona) return lista[0].nome; // uma só peça (calça, blusa, sapatos) = uma só cor
 
     // objeto inteiro (vestido, conjunto, outros): 1 cor; 2 cores fortes -> "Preto Branco"; 3+ -> Multicolor
     // pele (braços, cara) e cor parecida com o fundo não contam como 2.ª cor
