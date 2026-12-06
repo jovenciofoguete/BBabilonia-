@@ -64,7 +64,7 @@
   var tent=0,feito=false;
   var t=setInterval(async function(){
     if(++tent>60){clearInterval(t);return}
-    if(typeof conv==='undefined'||!conv||String(conv.produto_id)!==String(prod)||typeof api!=='function')return;
+    if(typeof conv==='undefined'||!conv||String(conv.vendedor_id)!==String(p.get('vendedor'))||typeof api!=='function')return;
     clearInterval(t);
     if(feito)return;feito=true;
     try{

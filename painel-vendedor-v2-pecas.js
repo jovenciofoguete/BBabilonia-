@@ -24,7 +24,10 @@ function estPed(p) {
   return ["Por enviar", "b-av", "por"];
 }
 function pago(p) { return k(p.payment_status) === "pago" && estPed(p)[2] !== "can"; }
-function msgsNovas() { return D.msgs.filter(function (m) { return m.remetente_id !== S.user.id && new Date(m.created_at) > desde(1); }); }
+/* (06/12/2026) a mensagem deixa de ser "nova" depois de a conversa ser aberta (chat-lido.js guarda quando foi lida) */
+function lidoEm(cid) { try { var v = localStorage.getItem("bbLido:" + cid); return v ? new Date(v) : null; } catch (e) { return null; } }
+function porLer(m) { var l = lidoEm(m.conversa_id); return m.remetente_id !== S.user.id && new Date(m.created_at) > desde(1) && (!l || new Date(m.created_at) > l); }
+function msgsNovas() { return D.msgs.filter(porLer); }
 
 /* ---------- desenho: peças ---------- */
 function linhaSvg(vals) {
@@ -80,10 +83,10 @@ function lnPed(p) {
   return '<div class="ln">' + (f ? '<img loading="lazy" alt="" src="' + esc(f) + '">' : '<div class="sf">🧾</div>') + '<div class="t"><b>#' + esc(String(p.id).slice(0, 8).toUpperCase()) + " · " + esc(p.customer_name || "Cliente") + "</b><span>" + num(p.total, p.currency || "MZN") + " · " + data(p.created_at) + " · " + it.length + (it.length === 1 ? " artigo" : " artigos") + '</span></div><div class="ac"><span class="bdg ' + e[1] + '">' + e[0] + '</span><a class="bt" href="' + (e[2] === "por" ? "fornecedor-envios.html" : e[2] === "ent" ? "fornecedor-saldo.html" : "fornecedor-envios.html") + '">Ver</a></div></div>';
 }
 function lnConv(c) {
-  var m = D.msgs.filter(function (x) { return x.conversa_id === c.id; })[0], nova = m && m.remetente_id !== S.user.id && new Date(m.created_at) > desde(1);
+  var m = D.msgs.filter(function (x) { return x.conversa_id === c.id; })[0], nova = m && porLer(m);
   var cor = ["#10b981", "#3b82f6", "#a855f7", "#f59e0b", "#ec4899"][String(c.cliente_id || c.id).charCodeAt(0) % 5];
   var txt = !m ? "Sem mensagens" : m.tipo === "imagem" ? "📷 Imagem" : m.tipo === "endereco" ? "📍 Endereço de entrega" : m.texto;
-  return '<a class="ln" href="chat-novo2.html"><div class="av2" style="background:' + cor + '">' + esc((c.assunto || "C").charAt(0).toUpperCase()) + '</div><div class="t"><b>' + esc(c.assunto || "Conversa") + "</b><span>" + esc(txt) + '</span></div><div class="ac"><span class="sub">' + (m ? hora(m.created_at) : "") + "</span>" + (nova ? '<span class="bdg b-er">nova</span>' : "") + "</div></a>";
+  return '<a class="ln" href="chat-novo2.html?conversa=' + encodeURIComponent(c.id) + '"><div class="av2" style="background:' + cor + '">' + esc((c.assunto || "C").charAt(0).toUpperCase()) + '</div><div class="t"><b>' + esc(c.assunto || "Conversa") + "</b><span>" + esc(txt) + '</span></div><div class="ac"><span class="sub">' + (m ? hora(m.created_at) : "") + "</span>" + (nova ? '<span class="bdg b-er">nova</span>' : "") + "</div></a>";
 }
 function bloqueado(nome) {
   /* (29/11/2026) sem aprovação: o painel abre quando o perfil da loja está completo */
@@ -100,7 +103,7 @@ function menu() {
   var C = [
     ["Produtos", [["c2", "📦", "Produtos", "Ver, editar, ocultar e pesquisar", "#produtos", 1, nrec], ["c2", "➕", "Publicar produto", "Fotos, cores, tamanhos, stock e vídeo", "registar-produto.html", 1], ["c3", "📝", "Detalhes do produto", "Especificações e opções obrigatórias", "detalhes-fornecedor.html", 1]]],
     ["Encomendas e dinheiro", [["c8", "🧾", "Encomendas", "Todas as encomendas e os estados", "#encomendas", 1, npor], ["c8", "🚚", "Por enviar e Enviados", "Fotos do pacote, rastreamento e marcar enviado", "fornecedor-envios.html", 1], ["c10", "⚠️", "Disputas e reembolsos", "Responder ao cliente e ver as decisões", "fornecedor-disputas.html", 1], ["c4", "✅", "Entregues e saldo", "Saldo retido, entregues e marcar como entregue", "fornecedor-saldo.html", 1]]],
-    ["Clientes e vendas", [["c5", "💬", "Mensagens", "Conversas com os clientes", "#mensagens", 0, nm], ["c7", "🔔", "Avisos", "Pedidos, pagamentos e mensagens", "avisos.html", 0], ["c3", "📊", "Estatísticas", "Visitas, vendas e produtos mais vistos", "#estatisticas", 1], ["c11", "📣", "Marketing", "Lives e partilhar a loja e os produtos", "#marketing", 1]]],
+    ["Clientes e vendas", [["c5", "💬", "Mensagens", "Conversas com os clientes", "#mensagens", 0, nm], ["c7", "🔔", "Avisos", "Pedidos, pagamentos e mensagens", "avisos-vendedor.html", 0], ["c3", "📊", "Estatísticas", "Visitas, vendas e produtos mais vistos", "#estatisticas", 1], ["c11", "📣", "Marketing", "Lives e partilhar a loja e os produtos", "#marketing", 1]]],
     ["A minha loja", [["c1", "🏪", "A minha loja", "Perfil, documentos e estado", "#loja", 0], ["c9", "⚙️", "Editar a loja", "Países de entrega, meios de envio e descrição", "loja-editar.html", 1], ["c4", "💳", "Mensalidade e anuidade", "Pagar por M-Pesa ou cartão", "plano-pagar.html", 0], ["c6", "🛍️", "Ver a minha loja", "Como os clientes veem a sua loja", "loja.html?f=" + encodeURIComponent(f), 0], ["c12", "👤", "Conta", "Email, palavra-passe e sair", "#conta", 0], ["c6", "🎧", "Centro de ajuda", "Perguntas frequentes e regras", "#ajuda", 0]]]
   ];
   return (aprovada ? "" : '<div class="aviso"><b>Dica:</b> só lojas <b>aprovadas</b> podem publicar produtos. Comece por "A minha loja".</div>') +

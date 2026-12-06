@@ -176,10 +176,15 @@ async function listar() {
 }
 
 async function novaConversa(v, prod, ass) {
-  var q = 'conversas?select=*&cliente_id=eq.' + eu + '&vendedor_id=eq.' + encodeURIComponent(v) +
-    (prod ? '&produto_id=eq.' + encodeURIComponent(prod) : '&produto_id=is.null');
+  /* (06/12/2026) uma só conversa por cliente e loja, como no Alibaba: outro produto da mesma loja entra na mesma conversa */
+  var q = 'conversas?select=*&cliente_id=eq.' + eu + '&vendedor_id=eq.' + encodeURIComponent(v) + '&order=created_at.asc&limit=1';
   var ex = await api(q);
-  if (ex.length) return abrir(ex[0].id);
+  if (ex.length) {
+    if (prod && String(ex[0].produto_id || '') !== String(prod)) {
+      try { await api('conversas?id=eq.' + encodeURIComponent(ex[0].id), 'PATCH', { produto_id: prod, assunto: ass || ex[0].assunto }); } catch (e) {}
+    }
+    return abrir(ex[0].id);
+  }
   var n = await api('conversas', 'POST', { tipo: 'cliente_vendedor', cliente_id: eu, vendedor_id: v, produto_id: prod || null, assunto: ass || 'Conversa com o fornecedor' });
   return abrir(n[0].id);
 }

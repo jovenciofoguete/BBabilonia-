@@ -36,7 +36,7 @@ V.encomendas = function () {
     (l.map(lnPed).join("") || '<p class="vazio">Nenhuma encomenda aqui.</p>') + '</div><div class="g2"><a class="bt g" href="fornecedor-envios.html">🚚 Por enviar e Enviados</a><a class="bt g" href="fornecedor-disputas.html">⚠️ Disputas e reembolsos</a><a class="bt g" href="fornecedor-saldo.html">✅ Entregues e saldo</a></div>';
 };
 V.mensagens = function () {
-  return '<div class="cx"><h2>Mensagens <a class="bt p" href="chat-novo2.html" style="color:#fff">Abrir conversas</a></h2>' + (D.convs.map(lnConv).join("") || '<p class="vazio">Ainda não tem mensagens de clientes.</p>') + '</div><div class="cx"><a class="bt g" href="avisos.html">🔔 Avisos de pedidos, pagamentos e mensagens</a></div>';
+  return '<div class="cx"><h2>Mensagens <a class="bt p" href="chat-novo2.html" style="color:#fff">Abrir conversas</a></h2>' + (D.convs.map(lnConv).join("") || '<p class="vazio">Ainda não tem mensagens de clientes.</p>') + '</div>';
 };
 V.loja = function () {
   var lk = location.origin + location.pathname.replace(/[^/]*$/, "") + "loja.html?f=" + S.user.id;
