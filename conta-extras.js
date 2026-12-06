@@ -1,6 +1,8 @@
 /* conta-extras.js — B-Babilônia: novidades em Meu Babilônia (conta.html), como no AliExpress
    ❤️ Favoritos · 🏪 Lojas que sigo · 🕘 Vistos recentemente · 👤 O meu perfil (nome, telefone, palavra-passe) · 🗑️ Apagar a conta
-   Não altera conta.html: só acrescenta caixas por baixo de "Os meus pedidos". */
+   Não altera conta.html: só acrescenta caixas por baixo de "Os meus pedidos".
+   (06/12/2026) Tudo isto fica no seu canto: botão "⚙️ Definições da conta" no menu, que abre uma página só com estas caixas
+   (seta ← e o voltar do telemóvel fecham e voltam ao menu). */
 (function () {
   if (window.__bbContaExtras) return; window.__bbContaExtras = 1;
   if ((location.pathname.split("/").pop() || "") !== "conta.html") return;
@@ -25,12 +27,45 @@
       ".bbx-l .ic{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#10b981,#0ea5e9);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;flex:none}" +
       ".bbx-l a{flex:1;font-weight:700;color:inherit;text-decoration:none}.bbx-l button{border:0;border-radius:20px;padding:7px 12px;font:inherit;font-size:13px;font-weight:700;background:var(--fundo);color:var(--suave)}" +
       ".bbx-ok{color:#047857;font-size:14px;margin-top:8px}.bbx-er{color:#e11d48;font-size:14px;margin-top:8px}" +
-      ".bbx-perigo{border:2px solid #fecdd3}.bbx-perigo .btn{background:#ffe4e6;color:#be123c;box-shadow:none}";
+      ".bbx-perigo{border:2px solid #fecdd3}.bbx-perigo .btn{background:#ffe4e6;color:#be123c;box-shadow:none}" +
+      "#bbx-def{position:fixed;inset:0;z-index:50;background:var(--fundo);overflow-y:auto;-webkit-overflow-scrolling:touch;display:none}#bbx-def.on{display:block}" +
+      "#bbx-def .bbx-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:14px 16px;background:linear-gradient(135deg,#10b981 0%,#0ea5e9 55%,#2563eb 100%);color:#fff}" +
+      "#bbx-def .bbx-top button{border:0;background:none;color:#fff;font-size:26px;line-height:1;padding:0 6px 0 0}#bbx-def .bbx-top b{font-size:18px}" +
+      "#bbx-def .bbx-in{max-width:640px;margin:0 auto;padding:14px 14px 110px}" +
+      ".t.t8{background:linear-gradient(135deg,#64748b,#334155)}" +
+      "body.bbx-def-on{overflow:hidden}";
     document.head.appendChild(css);
+
+    /* página "Definições da conta" */
+    var def = document.getElementById("bbx-def");
+    if (!def) {
+      def = document.createElement("div"); def.id = "bbx-def";
+      def.innerHTML = '<div class="bbx-top"><button type="button" aria-label="Voltar">←</button><b>⚙️ Definições da conta</b></div><div class="bbx-in"></div>';
+      document.body.appendChild(def);
+      def.querySelector(".bbx-top button").onclick = function () { fechar(); };
+    }
+    var dentro = def.querySelector(".bbx-in");
+    function abrirDef() { if (location.hash !== "#definicoes") location.hash = "definicoes"; else mostrar(); }
+    function fechar() { if (location.hash === "#definicoes") history.back(); else mostrar(); }
+    function mostrar() {
+      var on = location.hash === "#definicoes" && !painel.classList.contains("hide");
+      def.classList.toggle("on", on); document.body.classList.toggle("bbx-def-on", on);
+      if (on) def.scrollTop = 0;
+    }
+    window.addEventListener("hashchange", mostrar);
+    function botao() {
+      var g = painel.querySelector(".grid"); if (!g || document.getElementById("bbx-bdef")) return;
+      var b = document.createElement("button"); b.type = "button"; b.id = "bbx-bdef"; b.className = "t t8";
+      b.innerHTML = '<span class="e2">⚙️</span><b>Definições da conta</b>';
+      b.onclick = abrirDef;
+      var sair = document.getElementById("sair");
+      g.insertBefore(b, sair && sair.parentNode === g ? sair : null);
+    }
+    botao(); new MutationObserver(botao).observe(painel, { childList: true, subtree: true });
 
     function caixa(id, html) {
       var d = document.getElementById(id);
-      if (!d) { d = document.createElement("div"); d.id = id; d.className = "sec"; var g = painel.querySelector(".grid"); painel.insertBefore(d, g); }
+      if (!d) { d = document.createElement("div"); d.id = id; d.className = "sec"; dentro.appendChild(d); }
       d.innerHTML = html; return d;
     }
     async function produtos(ids) {
@@ -114,6 +149,7 @@
     }, true);
 
     async function ver() {
+      mostrar();
       if (painel.classList.contains("hide")) { feito = null; return; }
       var s = (await sb.auth.getSession()).data.session; if (!s || feito === s.user.id) return;
       feito = s.user.id;
