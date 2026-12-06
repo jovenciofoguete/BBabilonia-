@@ -32,13 +32,15 @@ h2{font-size:21px;margin:6px 0}p{font-size:15px;color:#475569;line-height:1.5;ma
 <div id="cx" class="hide"><div class="bx" id="bx"></div></div>
 <script>
 (function(){
+/* 06/12/2026 — link do email "Esqueci a palavra-passe": vai sempre à página da palavra-passe nova (não entra direto na conta) */
+if(/(^|&)type=recovery(&|$)/.test(location.hash.slice(1))&&location.pathname!=='/nova-palavra-passe.html'){location.replace('/nova-palavra-passe.html'+location.hash);return}
 var URL_SB='https://dsfoqoeawvjafypycldz.supabase.co';
 var PROT=/^\/(painel-vendedor|painel-vendedor-v2|fornecedor-v3|fornecedor-novo|fornecedor|registar-produto|detalhes-fornecedor|loja-criar|loja-editar|fornecedor-envios|fornecedor-saldo|conta-bancaria|fornecedor-disputas|painel-admin|admin-bbabilonia|admin-lojas|admin-disputas|admin-fotos|gerar-formas|admin-agentes|admin-pins|admin-pedidos|confirmar-produto|atd-verificacoes|atendimento|agentes|respostas|conversas)\.html$/;
 var AGENTE=/^\/(atendimento|agentes|respostas|conversas)\.html$/;
 /* 13/11/2026 — nos domínios da equipa (agentes, fornecedores e dono) TODAS as páginas pedem a impressão digital e o PIN; só o cliente (bbabilonia.com) entra sem 2FA */
 var EQUIPA=/^(service|atendimento|suppliers|supplies|fornecedor|admin|administrator)\./i.test(location.hostname);
 var NOATD=/^(service|atendimento)\./i.test(location.hostname);
-var LIVRE=/^\/(portao-2fa|ir-lado|gongyingshang|fabrica)\.html$/;
+var LIVRE=/^\/(portao-2fa|ir-lado|gongyingshang|fabrica|recuperar|nova-palavra-passe)\.html$/;
 function protegido(p){return EQUIPA?!LIVRE.test(p):PROT.test(p)}
 var RAIZ={'fornecedor.bbabilonia.com':'/painel-vendedor-v2.html','suppliers.bbabilonia.com':'/painel-vendedor-v2.html','supplies.bbabilonia.com':'/painel-vendedor-v2.html',
  'admin.bbabilonia.com':'/painel-admin.html','administrator.bbabilonia.com':'/painel-admin.html','atendimento.bbabilonia.com':'/atendimento.html','service.bbabilonia.com':'/atendimento.html'};
