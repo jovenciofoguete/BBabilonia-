@@ -79,8 +79,11 @@
     c.innerHTML = '<p style="font-size:13px;margin-top:8px">A carregar…</p>';
     var r = await sb.rpc("dono_servicos_taxas");
     if (r.error) { c.innerHTML = '<p class="msg">' + esc(erroSql(r.error)) + "</p>"; return; }
-    var d = r.data || {}, linha = function (rot, attr, v) {
-      return '<div style="display:flex;gap:6px;align-items:center;border-top:1px solid #eee;padding:6px 0"><span style="flex:1;font-size:13.5px">' + rot + '</span><input type="number" min="0" value="' + esc(v) + '" style="width:90px;margin:0" ' + attr + '><span style="font-size:12px">MTS</span><button class="bt" type="button" data-tx-ok style="width:auto;margin:0;padding:8px 10px">Gravar</button></div>';
+    /* (06/12/2026) cada serviço com o seu botão Ativo: ligado cobra a taxa; desligado fica grátis (a taxa fica guardada) */
+    var d = r.data || {}, linha = function (rot, attr, v, ativo) {
+      var tg = ativo === undefined ? "" : '<label title="Ativo" style="flex:none;position:relative;width:46px;height:26px;margin:0;cursor:pointer"><input type="checkbox" data-tx-at ' + attr + (ativo ? " checked" : "") + ' style="opacity:0;width:0;height:0;position:absolute">' +
+        '<i style="position:absolute;inset:0;border-radius:26px;background:' + (ativo ? "#16a34a" : "#cbd5e1") + '"></i><i style="position:absolute;width:20px;height:20px;top:3px;left:' + (ativo ? "23px" : "3px") + ';border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003"></i></label>';
+      return '<div data-tx-ln style="display:flex;gap:6px;align-items:center;border-top:1px solid #eee;padding:6px 0' + (ativo === false ? ";opacity:.55" : "") + '"><span style="flex:1;font-size:13.5px">' + rot + (ativo === false ? ' <small style="color:#64748b">(grátis)</small>' : "") + '</span><input type="number" min="0" value="' + esc(v) + '" style="width:90px;margin:0" ' + attr + '><span style="font-size:12px">MTS</span><button class="bt" type="button" data-tx-ok style="width:auto;margin:0;padding:8px 10px">Gravar</button>' + tg + '</div>';
     };
     var gs = {}, ord = [];
     (d.categorias || []).forEach(function (k) { if (!gs[k.grupo]) { gs[k.grupo] = []; ord.push(k.grupo); } gs[k.grupo].push(k); });
@@ -107,10 +110,19 @@
       '<div style="margin-top:14px"><b style="font-size:14px">💳 Pagamentos internacionais (todos os países)</b><p style="font-size:12.5px;color:#64748b;margin:4px 0 0">Aparecem para todos os países, ao lado dos meios do país. Sem carteira/conta escrita, não aparecem.</p>' + GL.map(formGlobal).join("") + "</div>" +
       '<div style="margin-top:14px"><b style="font-size:14px">Categorias novas (acrescentadas pelos clientes), por tipo</b>' +
       (d.tipos || []).map(function (t) { return linha(esc(t.nome), 'data-tipo="' + esc(t.tipo) + '"', t.taxa); }).join("") +
-      ord.map(function (g) { return '<b style="display:block;font-size:14px;margin-top:12px">' + esc(g) + "</b>" + gs[g].map(function (k) { return linha(esc(k.nome) + (k.nova ? ' <small style="color:#7c3aed">(nova)</small>' : ""), 'data-cat="' + k.id + '"', k.taxa); }).join(""); }).join("") +
+      ord.map(function (g) { return '<b style="display:block;font-size:14px;margin-top:12px">' + esc(g) + "</b>" + gs[g].map(function (k) { return linha(esc(k.nome) + (k.nova ? ' <small style="color:#7c3aed">(nova)</small>' : ""), 'data-cat="' + k.id + '"', k.taxa, k.ativo !== false); }).join(""); }).join("") +
       '<p class="msg" id="serv-tx-m"></p></div>';
   }
 
+  /* botão Ativo de cada serviço */
+  document.addEventListener("change", async function (e) {
+    var at = e.target && e.target.closest ? e.target.closest("#serv-taxas [data-tx-at]") : null; if (!at) return;
+    at.disabled = true;
+    var rr = await sb.rpc("dono_servicos_cobrar", { p_categoria: Number(at.getAttribute("data-cat")), p_ativo: at.checked });
+    at.disabled = false;
+    if (rr.error) { at.checked = !at.checked; alert(erroSql(rr.error)); return; }
+    var c2 = $("serv-taxas"); if (c2) { var y = window.scrollY; c2.innerHTML = ""; await taxas(); window.scrollTo(0, y); }
+  });
   document.addEventListener("click", async function (e) {
     var t = e.target && e.target.closest ? e.target : null; if (!t) return;
     var x = t.closest('[data-x="servicos"]');
@@ -141,7 +153,7 @@
     }
     var tx = t.closest("#serv-taxas [data-tx-ok]");
     if (tx) {
-      var inp = tx.parentNode.querySelector("input"), m = $("serv-tx-m");
+      var inp = tx.parentNode.querySelector('input[type="number"]'), m = $("serv-tx-m");
       tx.disabled = true;
       var rr = await sb.rpc("dono_servicos_taxa_mudar", { p_categoria: inp.getAttribute("data-cat") ? Number(inp.getAttribute("data-cat")) : null, p_tipo: inp.getAttribute("data-tipo") || null, p_taxa: Number(inp.value) });
       tx.disabled = false;
