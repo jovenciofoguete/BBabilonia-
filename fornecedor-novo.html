@@ -2,6 +2,9 @@
 <html lang="pt"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fornecedor • BBabilônia</title>
+<script>/* (06/12/2026) dentro do "Publicar produto": não mostra o formulário antigo enquanto o novo se arruma */
+(function(){try{if(window.parent!==window&&/registar-produto/.test(parent.location.pathname)){var h=document.documentElement;h.classList.add('bbr-esconde');setTimeout(function(){h.classList.add('bbr-pronto')},8000)}}catch(e){}})();</script>
+<style>html.bbr-esconde:not(.bbr-pronto) #form{visibility:hidden}html.bbr-esconde:not(.bbr-pronto) body::after{content:'A carregar…';position:fixed;top:40%;left:0;right:0;text-align:center;color:#9a9aa2;font:16px system-ui}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
 :root{--bg:#111;--card:#1c1c1f;--line:#2c2c30;--tx:#f3f3f3;--mut:#9a9aa2;--ac:#ff4d6a}

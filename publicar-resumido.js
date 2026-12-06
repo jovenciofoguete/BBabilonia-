@@ -450,6 +450,8 @@
   /* ---------- arrumar (os outros ficheiros acrescentam partes aos poucos) ---------- */
   function arrumar() {
     try { topo(); linha(); moedaCurta(); taxaNoSitio(); pq(); categoria(); midia(); notaCor(); stock(); verModo(); regEsconder(); escreverOutra(); } catch (e) {}
+    /* o formulário só aparece quando já está arrumado (sem piscar o modelo antigo) */
+    if ($("bbr-linha") && $("bbr-m3") && catBox) d.documentElement.classList.add("bbr-pronto");
   }
   arrumar();
   var n = 0, t = setInterval(function () { arrumar(); if (++n > 120) clearInterval(t); }, 250);
