@@ -1,7 +1,9 @@
 /* loja-extras.js — B-Babilônia: na página da loja (loja.html?f=...)
    ➕ Seguir a loja (com o número de seguidores) · 🚩 Denunciar a loja.
    Só na loja dos clientes (bbabilonia.com); nos painéis do vendedor/dono/atendimento não aparece.
-   Não altera loja.html: só acrescenta os botões por baixo do nome da loja. */
+   Não altera loja.html: só acrescenta os botões por baixo do nome da loja.
+   (06/12/2026) Um só botão Seguir: o do loja-perfil.js (#lp-sg) fica escondido; este grava nos dois lados
+   (lojas_seguidas → "Lojas que sigo" do cliente; loja_seguir → número de seguidores no painel do fornecedor). */
 (function () {
   if (window.__bbLojaExtras) return; window.__bbLojaExtras = 1;
   if ((location.pathname.split("/").pop() || "") !== "loja.html") return;
@@ -30,7 +32,7 @@
   var s0 = sessao(); if (s0 && s0.user && String(s0.user.id) === String(dono)) return; /* é a própria loja */
 
   var css = document.createElement("style");
-  css.textContent = "#bbl-bx{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}" +
+  css.textContent = "#lp-sg{display:none!important}#bbl-bx{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}" +
     "#bbl-seg{border:0;border-radius:999px;padding:8px 16px;font:inherit;font-size:14px;font-weight:800;color:#fff;background:linear-gradient(90deg,#10b981,#0ea5e9);cursor:pointer}" +
     "#bbl-seg.on{background:#e5e7eb;color:#374151}#bbl-n{font-size:13px;opacity:.85}" +
     "#bbl-den{border:0;background:transparent;font:inherit;font-size:13px;font-weight:700;color:#e11d48;cursor:pointer;padding:6px}" +
@@ -65,8 +67,8 @@
     if (!sessao()) { toast('Entre na sua conta para seguir lojas. <a href="conta.html">Entrar ›</a>'); return; }
     var b = document.getElementById("bbl-seg"); b.disabled = true;
     try {
-      if (seg) { await api("lojas_seguidas?dono_id=eq." + encodeURIComponent(dono), "DELETE"); seg = false; n = Math.max(0, n - 1); }
-      else { await api("lojas_seguidas", "POST", { dono_id: dono }); seg = true; n++; toast('Está a seguir esta loja. Veja em <a href="conta.html">Meu Babilônia</a>.'); }
+      if (seg) { await api("lojas_seguidas?dono_id=eq." + encodeURIComponent(dono), "DELETE"); seg = false; n = Math.max(0, n - 1); try { await api("rpc/loja_deixar_seguir", "POST", { p_dono: dono }); } catch (x) {} }
+      else { await api("lojas_seguidas", "POST", { dono_id: dono }); seg = true; n++; try { await api("rpc/loja_seguir", "POST", { p_dono: dono }); } catch (x) {} toast('Está a seguir esta loja. Veja em <a href="conta.html">Meu Babilônia</a>.'); }
     } catch (e) { if (e.code === "23505") seg = true; else toast(e.message === "sessao" ? "Entre primeiro na sua conta." : "Não foi possível: " + e.message); }
     b.disabled = false; pinta();
   }

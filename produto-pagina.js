@@ -1,7 +1,8 @@
 /* produto-pagina.js — BBabilônia (06/12/2026)
    Página do produto como nas grandes plataformas:
    - sem "Verificação BBabilônia" e sem "Detalhes do produto";
-   - descrição do produto e número de vendas deste produto por baixo do preço;
+   - descrição do produto (letra maior e carregada) e número de vendas deste produto por baixo do preço;
+   - sem a tabela "Quantidade / Preço por peça" (o preço por quantidade continua a contar no carrinho);
    - avaliações dos clientes (avaliacoes-produto.js, como antes);
    - cartão da loja: nome, bandeira e província, avaliação da loja e "Ver loja";
    - na barra de baixo o botão 🏪 Loja (todos os produtos da loja);
@@ -16,10 +17,10 @@
 
   var css = d.createElement("style");
   css.textContent =
-    "#detalhes,#bb-conf{display:none!important}" +
+    "#detalhes,#bb-conf,#bb-pqt{display:none!important}" +
     ".barra>div:first-child{display:none!important}" +
     "#pp-vend{margin-top:4px;color:var(--cinza);font-size:.9rem}" +
-    "#pp-desc{margin:10px 16px 0;font-size:.95rem;line-height:1.45;white-space:pre-line;color:var(--texto)}" +
+    "#pp-desc{margin:10px 16px 0;font-size:1.1rem;font-weight:700;line-height:1.45;white-space:pre-line;color:var(--texto)}" +
     "#pp-desc.fechada{max-height:4.4em;overflow:hidden}" +
     "#pp-mais{margin:4px 16px 0;border:0;background:none;color:var(--azul);font-weight:700;padding:4px 0;font-size:.9rem}" +
     "#pp-loja{display:flex;align-items:center;gap:12px}" +
