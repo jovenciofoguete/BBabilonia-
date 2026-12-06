@@ -6,16 +6,17 @@
    A base de dados (PARTE10.sql) também bloqueia, mesmo que alguém tente por fora.
    (23/11/2026) "Compartilhar endereço de entrega" fica escondido enquanto se confirma a regra
    (e se a confirmação falhar): só aparece depois de confirmado que NÃO é loja MZ + cliente MZ.
-   Não mexe em mais nada: texto, fotos, vídeos e cartões de produto continuam. */
+   Não mexe em mais nada: texto, fotos, vídeos e cartões de produto continuam.
+   (06/12/2026) O fornecedor de Moçambique já pode criar link de pagamento (recebe por M-Pesa ou banco). */
 (function(){
   var d=document;
   if(typeof api!=='function')return;
   var css=d.createElement('style');
   css.textContent=
-    'body.bb-mz #partilhar,body.bb-mz #bb-lp,body.bb-mz #bb-lpm{display:none!important}'+
+    'body.bb-mz #partilhar{display:none!important}'+
     'body.bb-mzver #partilhar{display:none!important}'+
     '#bb-mz-nota{display:none;font-size:12.5px;color:#0e7490;background:#ecfeff;border-radius:8px;padding:6px 10px;margin:0 0 6px}'+
-    'body.bb-mz #bb-mz-nota{display:block}';
+    'body.bb-mz #bb-mz-nota{display:block}#bb-mz-nota:empty{display:none!important}';
   d.head.appendChild(css);
   d.body.classList.add('bb-mzver');
   var nota=d.createElement('div');nota.id='bb-mz-nota';
@@ -27,7 +28,7 @@
     d.body.classList.toggle('bb-mz',!!mz);
     nota.textContent=mz?(souCliente
       ?'🇲🇿 Em Moçambique a BBabilônia trata da busca e da entrega: pague pelo carrinho, não partilhe o endereço com o fornecedor.'
-      :'🇲🇿 Em Moçambique, por enquanto, não se envia link de pagamento: o cliente paga pelo carrinho. Pode responder sobre stock e enviar fotos ou vídeos.'):'';
+      :''):'';
   }
   async function ver(){
     var c=(typeof conv!=='undefined')?conv:null;

@@ -4,7 +4,9 @@
    - O fornecedor, ao criar o link, escolhe as fotos: do chat (as que o cliente enviou),
      dos seus produtos publicados (com cor e tamanho) ou carregadas do aparelho.
    - O cartão do link no chat e a página de pagamento mostram essas fotos.
-   - É obrigatório pelo menos 1 foto: fica como prova do que foi combinado. */
+   - É obrigatório pelo menos 1 foto: fica como prova do que foi combinado.
+   (06/12/2026) O fornecedor escreve o SEU preço; a taxa da BBabilônia e os impostos ligados (IVA, IRPS…) entram sozinhos
+   (o servidor calcula: LINKS-IMPOSTOS.sql). Lojas de Moçambique escolhem receber por M-Pesa ou banco. */
 (function () {
   if (window.__bbLpFotos) return; window.__bbLpFotos = 1;
   var d = document;
@@ -158,6 +160,45 @@
   $('bb-lp').addEventListener('click', function () { fotos = []; produto = null; painel = ''; $('lpf-esc').innerHTML = ''; desenhar(); });
   desenhar();
 
+  /* ---------- taxa + impostos no preço e "receber por" (Moçambique) ---------- */
+  var TX = null, REC = '';
+  var cssT = d.createElement('style');
+  cssT.textContent = '#lp-tx{margin-top:8px;padding:8px 10px;border-radius:10px;background:#f0fdfa;color:#0f766e;font-size:13.5px;line-height:1.45}' +
+    '#lp-rp{display:none;margin-top:4px}#lp-rp.on{display:block}#lp-rp .o{display:flex;gap:8px}#lp-rp .o label{flex:1;margin:0;border:2px solid #e2e8f0;border-radius:12px;padding:11px 6px;text-align:center;font-size:14.5px;color:#0f172a}' +
+    '#lp-rp .o label.on{border-color:#10b981;background:#ecfdf5;color:#065f46}#lp-rp input{display:none}';
+  d.head.appendChild(cssT);
+  (function () {
+    var pp = $('lp-p'), g = pp && pp.closest('.g'); if (!g) return;
+    var lb = pp.previousElementSibling; if (lb && lb.tagName === 'LABEL') lb.textContent = 'O seu preço por unidade *';
+    /* (06/12/2026) sem o campo "Envio (opcional)" */
+    var ed = $('lp-e'); if (ed) { ed.value = '0'; if (ed.parentNode) ed.parentNode.style.display = 'none'; }
+    var tx = d.createElement('div'); tx.id = 'lp-tx'; g.insertAdjacentElement('afterend', tx);
+    var rp = d.createElement('div'); rp.id = 'lp-rp';
+    rp.innerHTML = '<label>Receber este pagamento por *</label><div class="o"><label data-r="mpesa"><input type="radio" name="lprp" value="mpesa">📱 M-Pesa</label><label data-r="banco"><input type="radio" name="lprp" value="banco">🏦 Banco</label></div>';
+    tx.insertAdjacentElement('afterend', rp);
+    rp.addEventListener('click', function (e) { var l = e.target.closest('label[data-r]'); if (!l) return; REC = l.getAttribute('data-r'); rp.querySelectorAll('label[data-r]').forEach(function (x) { x.classList.toggle('on', x === l); }); });
+  })();
+  function taxas() {
+    var t = TX ? Number(TX.taxa) || 0 : 0, e = TX ? Number(TX.total) || 0 : 0, l = TX && Array.isArray(TX.lista) ? TX.lista : [];
+    function nm(x) { return x.nome + ' ' + Number(x.pct).toLocaleString('pt-PT') + '%'; }
+    return { t: t, e: e, nomes: l.filter(function (x) { return x.de !== 'fornecedor'; }).map(nm), rec: l.filter(function (x) { return x.de === 'fornecedor'; }).map(nm) };
+  }
+  function recalcular() {
+    if (!$('lp-tx')) return;
+    var k = taxas(), q = Math.floor(num($('lp-q').value)), p = num($('lp-p').value), en = num($('lp-e').value), m = $('lp-m').value;
+    var uc = Math.round(p * (1 + (k.e + k.t) / 100) * 100) / 100, tot = Math.round((uc * Math.max(q, 0) + en) * 100) / 100;
+    var pre = '➕ Taxa BBabilônia ' + k.t.toLocaleString('pt-PT') + '%' + (k.nomes.length ? ' + ' + esc(k.nomes.join(' + ')) + ' somados sozinhos.' : ' somada sozinha.');
+    $('lp-tx').innerHTML = pre + (p > 0 ? ' O cliente paga <b>' + dinheiro(uc, m) + '</b> por unidade.' : '') +
+      (k.rec.length ? '<br><small>' + esc(k.rec.join(' + ')) + ' descontado(s) da sua receita (o cliente não paga).</small>' : '');
+    $('lp-t').textContent = 'Total que o cliente paga: ' + dinheiro(tot, m);
+  }
+  ['lp-q', 'lp-p', 'lp-e', 'lp-m'].forEach(function (i) { $(i).addEventListener('input', function () { setTimeout(recalcular, 0); }); $(i).addEventListener('change', function () { setTimeout(recalcular, 0); }); });
+  $('bb-lp').addEventListener('click', function () {
+    REC = ''; var rp = $('lp-rp'); if (rp) rp.querySelectorAll('label[data-r]').forEach(function (x) { x.classList.remove('on'); });
+    setTimeout(recalcular, 0);
+    api('rpc/bb_meus_impostos', 'POST', {}).then(function (j) { TX = j || null; if ($('lp-rp')) $('lp-rp').classList.toggle('on', !!(TX && TX.mz)); recalcular(); }).catch(function () {});
+  });
+
   /* ---------- enviar o link (substitui o botão do chat-pagamento.js, agora com fotos) ---------- */
   function num(v) { return Number(String(v || '').replace(',', '.')) || 0; }
   function dinheiro(v, m) { return Number(v || 0).toLocaleString('pt-PT', { maximumFractionDigits: 2 }) + ' ' + (m || ''); }
@@ -171,6 +212,7 @@
     if (p <= 0) return erro('Escreva o preço unitário.');
     if (e < 0) return erro('O envio não pode ser negativo.');
     if (!fotos.length) return erro('Junte pelo menos 1 foto do que o cliente vai pagar.');
+    if (TX && TX.mz && !REC) return erro('Escolha receber por M-Pesa ou por banco.');
     if (!semContacto(desc) || !semContacto(cor) || !semContacto(tam)) return erro('O texto tem contactos ou links. Não é permitido.');
     var t = Math.round((q * p + e) * 100) / 100;
     var opcoes = [cor && 'Cor: ' + cor, tam && 'Tamanho: ' + tam].filter(Boolean).join(' · ') || null;
@@ -178,13 +220,14 @@
     try {
       var r;
       try {
-        r = await api('links_pagamento', 'POST', { conversa_id: String(conv.id), vendedor_id: eu, cliente_id: conv.cliente_id, descricao: desc, quantidade: q, preco_unitario: p, envio: e, total: t, moeda: m, prazo_dias: z ? Number(z) : null, fotos: fotos, produto_id: produto ? produto.id : null, opcoes: opcoes });
+        r = await api('links_pagamento', 'POST', { conversa_id: String(conv.id), vendedor_id: eu, cliente_id: conv.cliente_id, descricao: desc, quantidade: q, preco_unitario: p, envio: e, total: t, moeda: m, prazo_dias: z ? Number(z) : null, fotos: fotos, produto_id: produto ? produto.id : null, opcoes: opcoes , receber_por: (TX && TX.mz) ? REC : null});
       } catch (er) {
+        if (/receber_por/i.test(er.message)) throw new Error('Falta correr o SQL dos links e impostos no Supabase.');
         if (/fotos|produto_id|opcoes|column|schema cache/i.test(er.message)) throw new Error('Falta correr o SQL das fotos do link no Supabase.');
         throw er;
       }
       var L = r && r[0]; if (!L) throw new Error('Não foi possível criar o link.');
-      await api('mensagens', 'POST', { conversa_id: conv.id, remetente_id: eu, tipo: 'texto', texto: '💳 Link de pagamento: ' + desc + ' — ' + dinheiro(t, m), dados: { pagamento: { id: L.id } } });
+      await api('mensagens', 'POST', { conversa_id: conv.id, remetente_id: eu, tipo: 'texto', texto: '💳 Link de pagamento: ' + desc + ' — ' + dinheiro(L.total != null ? L.total : t, L.moeda || m), dados: { pagamento: { id: L.id } } });
       $('bb-lpm').style.display = 'none'; $('lp-d').value = ''; $('lp-p').value = ''; $('lp-e').value = '0'; $('lp-q').value = '1';
       fotos = []; produto = null; desenhar();
       await window.carregar(true);

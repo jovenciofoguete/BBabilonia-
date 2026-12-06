@@ -3,13 +3,17 @@
    Também em cada faixa do preço por quantidade. O servidor soma a taxa sozinho ao publicar/guardar (TAXA.sql).
    1) Registar produto (registar-produto.html → fornecedor-novo.html)
    2) Painel do vendedor › Editar: o campo Preço mostra o preço do fornecedor (sem a taxa), com a mesma linha.
-   Não altera os outros ficheiros: só acrescenta. */
+   Não altera os outros ficheiros: só acrescenta.
+   (06/12/2026) Também os impostos (IVA, IRPS) que o dono ativou no painel dele: os que entram no preço são somados;
+   os que são sobre a receita aparecem como aviso. O fornecedor só vê, não mexe nas taxas. */
 (function () {
   if (window.__bbTaxaPreco) return; window.__bbTaxaPreco = 1;
   var d = document, U = "https://dsfoqoeawvjafypycldz.supabase.co", K = "sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0";
-  var SK = "sb-dsfoqoeawvjafypycldz-auth-token", TAXA = null;
+  var SK = "sb-dsfoqoeawvjafypycldz-auth-token", TAXA = null, IMP = 0, NOMES = "", REC = "";
   function num(v) { return Number(v || 0).toLocaleString("pt-PT", { maximumFractionDigits: 2 }); }
-  function vezes(v) { return Math.round(Number(v) * (1 + TAXA / 100) * 100) / 100; }
+  function vezes(v) { return Math.round(Number(v) * (1 + (TAXA + IMP) / 100) * 100) / 100; }
+  function rotulo() { return "➕ Taxa BBabilônia " + num(TAXA) + "%" + (NOMES ? " + " + NOMES : ""); }
+  function notaRec() { return REC ? "<br><small>" + REC + " descontado(s) da sua receita (o cliente não paga).</small>" : ""; }
   function token() {
     try { var s = JSON.parse(localStorage.getItem(SK) || "null"); if (s && s.currentSession) s = s.currentSession; return s && s.access_token; } catch (e) { return null; }
   }
@@ -20,6 +24,19 @@
 
   async function lerTaxa() {
     if (TAXA !== null) return TAXA;
+    try {
+      var t0 = token();
+      var r0 = await fetch(U + "/rest/v1/rpc/bb_meus_impostos", { method: "POST", headers: { apikey: K, Authorization: "Bearer " + (t0 || K), "Content-Type": "application/json" }, body: "{}" });
+      var j0 = r0.ok ? await r0.json() : null;
+      if (j0 && typeof j0 === "object") {
+        var l = Array.isArray(j0.lista) ? j0.lista : [];
+        function nm(x) { return x.nome + " " + num(x.pct) + "%"; }
+        TAXA = Number(j0.taxa) || 0; IMP = Number(j0.total) || 0;
+        NOMES = l.filter(function (x) { return x.de !== "fornecedor"; }).map(nm).join(" + ");
+        REC = l.filter(function (x) { return x.de === "fornecedor"; }).map(nm).join(" + ");
+        return TAXA;
+      }
+    } catch (e) {}
     try {
       var t = token();
       var r = await fetch(U + "/rest/v1/rpc/bb_minha_taxa", { method: "POST", headers: { apikey: K, Authorization: "Bearer " + (t || K), "Content-Type": "application/json" }, body: "{}" });
@@ -34,8 +51,8 @@
     (depois || inp).insertAdjacentElement("afterend", el);
     function ver() {
       var v = Number(String(inp.value).replace(",", "."));
-      el.innerHTML = v > 0 ? "➕ Taxa BBabilônia " + num(TAXA) + "% → o cliente vê: <b>" + num(vezes(v)) + (moeda ? moeda() : "") + "</b>"
-        : "➕ Taxa BBabilônia " + num(TAXA) + "% é somada sozinha ao seu preço.";
+      el.innerHTML = (v > 0 ? rotulo() + " → o cliente vê: <b>" + num(vezes(v)) + (moeda ? moeda() : "") + "</b>"
+        : rotulo() + (NOMES ? " são somados sozinhos ao seu preço." : " é somada sozinha ao seu preço.")) + notaRec();
     }
     inp.addEventListener("input", ver); d.addEventListener("change", ver); ver();
     return el;
@@ -51,7 +68,7 @@
       if (r.erro || !r.faixas.length || !(bp > 0)) { pv.innerHTML = ""; return; }
       var l = [{ de: 1, ate: r.faixas[0].min - 1, p: bp }];
       r.faixas.forEach(function (x, i) { l.push({ de: x.min, ate: r.faixas[i + 1] ? r.faixas[i + 1].min - 1 : null, p: x.preco }); });
-      pv.innerHTML = "O cliente vê (com a taxa de " + num(TAXA) + "%): " + l.map(function (x) {
+      pv.innerHTML = "O cliente vê (com a taxa de " + num(TAXA) + "%" + (NOMES ? " + " + NOMES : "") + "): " + l.map(function (x) {
         var t = x.ate == null ? x.de + "+ peças" : (x.de === x.ate ? x.de + (x.de === 1 ? " peça" : " peças") : x.de + "–" + x.ate + " peças");
         return "<b>" + t + "</b>: " + num(vezes(x.p));
       }).join(" · ");
@@ -73,11 +90,12 @@
       PVsec.editar = function (id) {
         var p = X && X.D ? X.D.prods.filter(function (q) { return String(q.id) === String(id); })[0] : null;
         var guardado = null;
-        if (p && p.preco_base != null) {
-          /* o Editar mostra o preço do fornecedor (sem a taxa) e as faixas sem a taxa */
+        if (p && (p.preco_sem_impostos != null || p.preco_base != null)) {
+          /* o Editar mostra o preço do fornecedor (sem a taxa nem os impostos) e as faixas sem a taxa */
           guardado = { price: p.price, precos_qtd: p.precos_qtd };
-          p.price = p.preco_base;
-          if (p.precos_qtd_base !== undefined) p.precos_qtd = p.precos_qtd_base;
+          p.price = p.preco_sem_impostos != null ? p.preco_sem_impostos : p.preco_base;
+          if (p.precos_qtd_sem_impostos != null) p.precos_qtd = p.precos_qtd_sem_impostos;
+          else if (p.precos_qtd_base !== undefined) p.precos_qtd = p.precos_qtd_base;
         }
         var r;
         try { r = editar0.apply(this, arguments); }

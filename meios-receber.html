@@ -61,7 +61,7 @@ input,select{width:100%;border:1.5px solid #ddd;border-radius:10px;padding:11px;
    <div id="fBanco" class="hide">
     <label>Nome do banco</label><input id="banco" maxlength="60" placeholder="Ex.: BCI, Millennium bim, Standard Bank">
     <div id="cConta" class="hide"><label id="lConta">Número de conta</label><input id="conta" inputmode="numeric" maxlength="24"></div>
-    <div id="cCod"><label id="lCod">NIB</label><input id="cod" inputmode="numeric" maxlength="25"><div class="dica" id="dCod"></div></div>
+    <div id="cCod"><label id="lCod">NIB</label><input id="cod" inputmode="numeric" maxlength="30"><div class="dica" id="dCod"></div></div>
    </div>
    <div id="fInt" class="hide">
     <label>País do banco</label><select id="paisI"></select>
@@ -94,8 +94,9 @@ var CODES="AF AL DZ AD AO AG AR AM AW AU AT AZ BS BH BD BB BY BE BZ BJ BM BT BO 
 var DN=null;try{DN=new Intl.DisplayNames(['pt'],{type:'region'})}catch(e){}
 function nomeP(c){try{return(DN&&DN.of(c))||c}catch(e){return c}}
 /* (19/11/2026) Moçambique: M-Pesa (clientes de Moçambique) + banco SWIFT e cripto (clientes de fora). e-Mola indisponível de momento; mKesh deixou de existir */
-var TIPOS_MZ=[['mpesa','📱 M-Pesa','Clientes de Moçambique · 84 ou 85 + 7 algarismos',false],['banco','🏦 Banco (SWIFT)','Clientes de fora de Moçambique',false],['cripto','🪙 Cripto (USDT)','Clientes de fora de Moçambique',false],['emola','📱 e-Mola','Indisponível de momento',true]];
-var NOME_TIPO={mpesa:'M-Pesa',emola:'e-Mola',mkesh:'mKesh',mixx:'Mixx by Yas',airtel:'Airtel Money',halopesa:'HaloPesa',payshap:'PayShap',banco:'Conta bancária (SWIFT)',cripto:'Cripto (USDT)'};
+/* (06/12/2026) banco em Moçambique (NIB) também para clientes de Moçambique e links de pagamento "receber por banco" */
+var TIPOS_MZ=[['mpesa','📱 M-Pesa','Clientes de Moçambique · 84 ou 85 + 7 algarismos',false],['bancomz','🏦 Banco em Moçambique','NIB · clientes de Moçambique e links por banco',false],['banco','🏦 Banco (SWIFT)','Clientes de fora de Moçambique',false],['cripto','🪙 Cripto (USDT)','Clientes de fora de Moçambique',false],['emola','📱 e-Mola','Indisponível de momento',true]];
+var NOME_TIPO={mpesa:'M-Pesa',emola:'e-Mola',mkesh:'mKesh',mixx:'Mixx by Yas',airtel:'Airtel Money',halopesa:'HaloPesa',payshap:'PayShap',banco:'Conta bancária (SWIFT)',bancomz:'Banco em Moçambique',cripto:'Cripto (USDT)'};
 var U=null,PAIS='MZ',MZ=true,TIPO='mpesa',L=[];
 function limpa(v){return String(v||'').replace(/\s+/g,'').toUpperCase()}
 async function iniciar(){
@@ -116,11 +117,11 @@ function montarPaises(){
 }
 function desenharTipos(){
  if(MZ){
-  $('paisTxt').textContent='Moçambique 🇲🇿: clientes de Moçambique pagam-lhe por M-Pesa (entra sozinho no seu número). Clientes de fora de Moçambique pagam-lhe por conta bancária (SWIFT) ou por cripto (USDT). O e-Mola está indisponível de momento.';
+  $('paisTxt').textContent='Moçambique 🇲🇿: clientes de Moçambique pagam-lhe por M-Pesa (entra sozinho no seu número) ou pelo seu banco em Moçambique (NIB). Clientes de fora de Moçambique pagam-lhe por conta bancária (SWIFT) ou por cripto (USDT). O e-Mola está indisponível de momento.';
   if(!TIPOS_MZ.some(function(x){return x[0]===TIPO}))TIPO='mpesa';
   $('tipos').innerHTML=TIPOS_MZ.map(function(x){return'<label class="'+(x[0]===TIPO?'on':'')+'"'+(x[3]?' style="opacity:.5"':'')+'><input type="radio" name="tp" value="'+x[0]+'"'+(x[0]===TIPO?' checked':'')+(x[3]?' disabled':'')+'>'+x[1]+(x[2]?'<br><small style="font-weight:400;color:#6b7280">'+x[2]+'</small>':'')+'</label>'}).join('');
   document.querySelectorAll('input[name=tp]').forEach(function(r){r.onchange=function(){TIPO=r.value;desenharTipos()}});
-  $('fMovel').classList.toggle('hide',TIPO!=='mpesa');$('fBanco').classList.add('hide');$('fInt').classList.toggle('hide',TIPO!=='banco');$('fCri').classList.toggle('hide',TIPO!=='cripto');
+  $('fMovel').classList.toggle('hide',TIPO!=='mpesa');$('fBanco').classList.toggle('hide',TIPO!=='bancomz');$('cConta').classList.remove('hide');$('lCod').textContent='NIB (21 algarismos)';$('dCod').textContent='O NIB está no extrato ou na app do seu banco.';$('fInt').classList.toggle('hide',TIPO!=='banco');$('fCri').classList.toggle('hide',TIPO!=='cripto');
   $('lNum').textContent='Número '+NOME_TIPO[TIPO]+' (+258)';
   $('num').placeholder='84 123 4567';
   $('dNum').textContent='Escreva o número sem o indicativo +258.';
@@ -144,9 +145,9 @@ async function carregar(){
  if(r.error){$('lista').innerHTML='<p class="msg">'+esc(/relation|exist/i.test(r.error.message)?'Falta correr o SQL novo no Supabase.':r.error.message)+'</p>';return}
  L=r.data||[];
  /* Moçambique: só conta o M-Pesa (e-Mola indisponível; conta bancária e mKesh deixaram de existir) */
- if(MZ)L=L.filter(function(m){return m.tipo==='mpesa'||m.tipo==='cripto'||(m.tipo==='banco'&&m.swift)});
- $('estado').innerHTML=L.length?'<b>✅ Pronto para receber.</b> Já pode criar links de pagamento no chat.'+(MZ?' Clientes de Moçambique: entra sozinho no M-Pesa. Clientes de fora: a BBabilônia envia para o seu banco (SWIFT) ou cripto.':''):'<div class="aviso">⚠️ Ainda não registou nenhum meio para receber. <b>Sem isto não pode criar links de pagamento</b> no chat.</div>';
- $('lista').innerHTML=L.length?L.map(function(m){return'<div class="mr"><div class="t"><b>'+esc(NOME_TIPO[m.tipo]||m.tipo)+(m.principal?'<span class="bdg">Principal</span>':'')+'</b><small>'+descr(m)+' · '+esc(m.titular)+'</small></div>'+
+ if(MZ)L=L.filter(function(m){return m.tipo==='mpesa'||m.tipo==='cripto'||m.tipo==='banco'});
+ $('estado').innerHTML=L.length?'<b>✅ Pronto para receber.</b> Já pode criar links de pagamento no chat.'+(MZ?' Clientes de Moçambique: M-Pesa ou o seu banco em Moçambique (no link de pagamento escolhe qual). Clientes de fora: a BBabilônia envia para o seu banco (SWIFT) ou cripto.':''):'<div class="aviso">⚠️ Ainda não registou nenhum meio para receber. <b>Sem isto não pode criar links de pagamento</b> no chat.</div>';
+ $('lista').innerHTML=L.length?L.map(function(m){return'<div class="mr"><div class="t"><b>'+esc(m.tipo==='banco'&&!m.swift?'Banco em Moçambique':(NOME_TIPO[m.tipo]||m.tipo))+(m.principal?'<span class="bdg">Principal</span>':'')+'</b><small>'+descr(m)+' · '+esc(m.titular)+'</small></div>'+
   (m.principal?'':'<button class="p" data-p="'+esc(m.id)+'">Principal</button>')+'<button data-x="'+esc(m.id)+'">Apagar</button></div>'}).join(''):'<p style="color:#6b7280">Nenhum ainda.</p>';
 }
 $('lista').addEventListener('click',async function(e){
@@ -160,7 +161,11 @@ $('guardar').onclick=async function(){
  var m=$('fMsg');m.className='msg';m.textContent='';
  var reg={dono_id:U.id,pais:PAIS,tipo:TIPO,titular:$('tit').value.trim(),principal:!L.length};
  if(reg.titular.length<3)return m.textContent='Escreva o nome do titular.';
- if(!MZ||TIPO==='banco'){
+ if(MZ&&TIPO==='bancomz'){
+  reg.tipo='banco';reg.banco=$('banco').value.trim();reg.conta=$('conta').value.trim()||null;reg.codigo=$('cod').value.replace(/\D/g,'');reg.pais_banco='MZ';reg.moeda='MZN';reg.swift=null;
+  if(reg.banco.length<2)return m.textContent='Escreva o nome do banco.';
+  if(reg.codigo.length!==21)return m.textContent='O NIB tem 21 algarismos. Confira no extrato do banco.';
+ }else if(!MZ||TIPO==='banco'){
   reg.tipo='banco';reg.banco=$('bancoI').value.trim();reg.pais_banco=$('paisI').value;
   reg.swift=limpa($('swiftI').value);reg.iban=limpa($('ibanI').value)||null;reg.conta=$('contaI').value.trim()||null;reg.moeda=$('moedaI').value;
   if(reg.banco.length<2)return m.textContent='Escreva o nome do banco.';
