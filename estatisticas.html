@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light">
+<title>Estatísticas · BBabilônia</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>if(!/^(admin|administrator)\./i.test(location.hostname))document.write('<script src="atd-sessao.js?v=1"><\/script>');</script>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#0f172a;line-height:1.4}
+.bar{position:sticky;top:0;z-index:5;background:#fff;display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:2px solid #f97316}
+.bk{width:38px;height:38px;flex:none;border-radius:50%;border:2px solid #f97316;background:#fff;color:#f97316;font:900 20px/34px system-ui;text-align:center;cursor:pointer;padding:0}
+.bar h1{font-size:17px;flex:1}
+main{max-width:640px;margin:0 auto;padding:12px 12px 60px}
+.tab{display:flex;gap:6px;margin:4px 0 10px}.tab button{flex:1;border:1.5px solid #e2e8f0;background:#fff;border-radius:20px;padding:8px 4px;font:inherit;font-size:13px;font-weight:700;color:#334155;cursor:pointer}
+.tab button.on{background:#f97316;border-color:#f97316;color:#fff}
+.vt{display:flex;gap:6px;margin-bottom:6px}.vt button{flex:1;border:2px solid #f97316;background:#fff;color:#c2410c;border-radius:12px;padding:10px 4px;font:inherit;font-weight:800;font-size:14px;cursor:pointer}.vt button.on{background:#fff7ed}
+.cx{border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin-bottom:12px}
+.cx h3{font-size:15px;margin-bottom:8px}
+.k{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kp{background:#fff7ed;border-radius:12px;padding:10px}.kp small{display:block;font-size:12px;color:#9a3412}.kp b{font-size:16.5px;display:block}
+.row{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;padding:7px 0;border-bottom:1px solid #f1f5f9}.row span:last-child{font-weight:700;text-align:right;white-space:nowrap}
+.bars{display:flex;align-items:flex-end;gap:5px;height:80px;margin-top:10px}.bars div{flex:1;background:#fdba74;border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.bl{display:flex;gap:5px;font-size:10.5px;color:#64748b;margin-top:3px}.bl span{flex:1;text-align:center;overflow:hidden;white-space:nowrap}
+.vz{text-align:center;color:#64748b;padding:30px 10px}.er{color:#b91c1c;font-weight:700;padding:14px 4px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="bar"><button class="bk" id="volta" type="button" aria-label="Voltar">←</button><h1 id="tit">📈 Estatísticas</h1></div>
+<main>
+ <div class="vt hide" id="vistas"><button type="button" data-v="plat" class="on">📈 Plataforma</button><button type="button" data-v="transp">🚚 Transporte</button></div>
+ <div class="tab" id="per"><button type="button" data-p="hoje">Hoje</button><button type="button" data-p="semana">Semana</button><button type="button" data-p="mes" class="on">Mês</button><button type="button" data-p="tudo">Tudo</button></div>
+ <div id="out"><div class="vz">A carregar…</div></div>
+</main>
+<script>
+/* estatisticas.html — BBabilônia (07/12/2026)
+   administrator.bbabilonia.com: o dono vê 📈 Plataforma (comissões, anuidade e mensalidade, anúncio e destaque, transporte e taxas) e 🚚 Transporte.
+   service.bbabilonia.com: os agentes veem 🚚 Pagamentos de transporte (todos os pagamentos de transporte das encomendas). */
+var ADM=/^(admin|administrator)\./i.test(location.hostname);
+var sb=supabase.createClient('https://dsfoqoeawvjafypycldz.supabase.co','sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0',ADM?{}:(window.ATD_AUTH||{}));
+var V=ADM?'plat':'transp',P='mes';
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function din(v,m){return Number(v||0).toLocaleString('pt-PT',{maximumFractionDigits:2})+' '+(m||'')}
+function dh(t){try{return new Date(t).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return''}}
+function desde(){var d=new Date();if(P==='hoje'){d.setHours(0,0,0,0);return d.toISOString()}if(P==='semana'){d.setDate(d.getDate()-7);return d.toISOString()}if(P==='mes'){d.setDate(d.getDate()-30);return d.toISOString()}return null}
+function moedas(o,campo){var k=Object.keys(o||{});if(!k.length)return din(0,'MZN');return k.map(function(m){return din(o[m][campo],m)}).join('<br>')}
+function soma(o,campo){var t=0;Object.keys(o||{}).forEach(function(m){if(m==='MZN')t+=Number(o[m][campo]||0)});return t}
+function barras(vals,rot){var mx=Math.max.apply(null,vals.concat([1]));return'<div class="bars">'+vals.map(function(v){return'<div style="height:'+Math.max(2,Math.round(v/mx*100))+'%" title="'+esc(v)+'"></div>'}).join('')+'</div><div class="bl">'+rot.map(function(r){return'<span>'+esc(r)+'</span>'}).join('')+'</div>'}
+function erroTxt(e){var t=String((e&&e.message)||e||'');if(/bb_estat|function|find/i.test(t)&&/bb_estat/.test(t))return'Falta correr o SQL novo no Supabase (estatísticas).';return t}
+async function plat(){
+ var r=await sb.rpc('bb_estat_dono',{p_desde:desde()});if(r.error)throw r.error;var d=r.data||{};
+ var c=d.comissoes,pl=d.planos,de=d.destaques,tr=d.transporte;
+ return'<div class="cx"><div class="k">'+
+  '<div class="kp"><small>🏦 Comissões</small><b>'+moedas(c,'total')+'</b></div>'+
+  '<div class="kp"><small>📅 Anuidade e mensalidade</small><b>'+moedas(pl,'total')+'</b></div>'+
+  '<div class="kp"><small>⭐ Anúncio e destaque</small><b>'+moedas(de,'total')+'</b></div>'+
+  '<div class="kp"><small>🚚 Transporte e taxas</small><b>'+moedas(tr,'total')+'</b></div></div>'+
+  barras([soma(c,'total'),soma(pl,'total'),soma(de,'total'),soma(tr,'total')],['Comissões','Planos','Destaques','Transporte'])+
+  '<div style="font-size:11.5px;color:#64748b;margin-top:4px">Barras em MZN.</div></div>'+
+  '<div class="cx"><h3>Quantos pagamentos</h3>'+
+  [['🏦 Comissões (vendas pagas)',c],['📅 Anuidade e mensalidade',pl],['⭐ Anúncio e destaque',de],['🚚 Transporte pago',tr]].map(function(x){var n=0;Object.keys(x[1]||{}).forEach(function(m){n+=Number(x[1][m].n||0)});return'<div class="row"><span>'+x[0]+'</span><span>'+n+'</span></div>'}).join('')+
+  (Object.keys(tr||{}).length?Object.keys(tr).map(function(m){return'<div class="row"><span>🚚 Só transporte ('+m+')</span><span>'+din(tr[m].transporte,m)+'</span></div><div class="row"><span>🧾 Só taxas de serviço ('+m+')</span><span>'+din(tr[m].taxas,m)+'</span></div>'}).join(''):'')+'</div>';
+}
+async function transp(){
+ var r=await sb.rpc('bb_estat_transporte',{p_desde:desde()});if(r.error)throw r.error;var d=r.data||{},t=d.totais||{},l=d.lista||[];
+ var pg=0,es=0;Object.keys(t).forEach(function(m){pg+=Number(t[m].pagos||0);es+=Number(t[m].espera||0)});
+ var dias={},ord=[];l.forEach(function(x){if(x.estado!=='pago_confirmado'&&x.estado!=='enviado')return;var k=String(x.em||'').slice(5,10);if(!(k in dias)){dias[k]=0;ord.push(k)}if(x.moeda==='MZN'||!x.moeda)dias[k]+=Number(x.total||0)});
+ ord=ord.reverse().slice(-12);
+ var EST={aguarda_pagamento:'⏳ à espera',pago_cliente:'⏳ a confirmar',pago_confirmado:'✅ pago',enviado:'✅ enviado'};
+ return'<div class="cx"><div class="k">'+
+  '<div class="kp"><small>Transporte cobrado</small><b>'+moedas(t,'transporte')+'</b></div>'+
+  '<div class="kp"><small>Taxas de serviço</small><b>'+moedas(t,'taxas')+'</b></div>'+
+  '<div class="kp"><small>Links pagos</small><b>'+pg+'</b></div>'+
+  '<div class="kp"><small>À espera de pagamento</small><b>'+es+'</b></div></div>'+
+  (ord.length?barras(ord.map(function(k){return dias[k]}),ord)+'<div style="font-size:11.5px;color:#64748b;margin-top:4px">Pagos por dia (MZN).</div>':'')+'</div>'+
+  '<div class="cx"><h3>Cada pagamento</h3>'+(l.length?l.map(function(x){return'<div class="row"><span>#'+esc(x.pedido)+' · '+esc(x.transportadora||'')+'<br><small style="color:#64748b">'+esc(dh(x.em))+' · transporte '+din(x.transporte,x.moeda)+' + taxa '+din(x.taxa,x.moeda)+'</small></span><span>'+din(x.total,x.moeda)+'<br><small>'+(EST[x.estado]||esc(x.estado))+'</small></span></div>'}).join(''):'<div class="vz">Ainda não há pagamentos de transporte neste período.</div>')+'</div>';
+}
+async function desenhar(){
+ var o=$('out');o.innerHTML='<div class="vz">A carregar…</div>';
+ try{var s=(await sb.auth.getSession()).data.session;if(!s){o.innerHTML='<div class="er">Entre primeiro na sua conta.</div>';return}
+  o.innerHTML=V==='plat'?await plat():await transp()}
+ catch(e){o.innerHTML='<div class="er">'+esc(erroTxt(e))+'</div>'}
+}
+if(ADM)$('vistas').classList.remove('hide');else $('tit').textContent='🚚 Pagamentos de transporte';
+document.querySelectorAll('[data-v]').forEach(function(b){b.onclick=function(){V=b.getAttribute('data-v');document.querySelectorAll('[data-v]').forEach(function(x){x.classList.toggle('on',x===b)});desenhar()}});
+document.querySelectorAll('[data-p]').forEach(function(b){b.onclick=function(){P=b.getAttribute('data-p');document.querySelectorAll('[data-p]').forEach(function(x){x.classList.toggle('on',x===b)});desenhar()}});
+$('volta').onclick=function(){try{var r=document.referrer?new URL(document.referrer):null;if(r&&r.host===location.host&&history.length>1){history.back();return}}catch(e){}location.href=ADM?'painel-admin.html':'atendimento.html'};
+desenhar();
+</script>
+</body>
+</html>
