@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar · BBabilônia</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#fff;color:#111;color-scheme:light}
+.in{max-width:440px;margin:0 auto;padding:40px 22px 30px}
+.m{font-size:13px;letter-spacing:3px;font-weight:800;color:#f97316}
+h1{font-size:25px;margin:10px 0 6px}p.s{color:#666;font-size:14.5px;margin:0 0 22px;line-height:1.4}
+.tb{display:flex;border-bottom:2px solid #eee;margin-bottom:16px}
+.tb button{flex:1;border:0;background:none;padding:11px;font:inherit;font-weight:700;color:#888;font-size:16px;cursor:pointer}
+.tb button.on{color:#111;border-bottom:3px solid #111;margin-bottom:-2px}
+label{display:block;font-size:13.5px;font-weight:600;margin:14px 0 6px}
+input{width:100%;border:1.5px solid #ddd;border-radius:10px;padding:13px;font:inherit;font-size:16px;color:#111;background:#fff}
+input:focus{outline:none;border-color:#111}
+.esq{display:block;text-align:right;font-size:13.5px;margin-top:9px;color:#111;font-weight:600;text-decoration:none}
+.bt{display:block;width:100%;border:0;background:#111;color:#fff;border-radius:12px;padding:15px;font:inherit;font-weight:800;font-size:16px;margin-top:22px;cursor:pointer}
+.bt:disabled{opacity:.5}
+.msg{min-height:20px;margin-top:12px;font-size:14px;color:#b91c1c}.msg.ok{color:#047857}
+.nt{font-size:12.5px;color:#888;text-align:center;margin-top:20px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="in">
+ <div class="m">BBABILÔNIA</div>
+ <h1>Entre na sua conta</h1>
+ <p class="s">Para ver as lojas e os produtos precisa de uma conta.</p>
+ <div class="tb"><button type="button" id="tEnt" class="on">Entrar</button><button type="button" id="tCri">Criar conta</button></div>
+ <form id="f" autocomplete="on">
+  <label for="em">Email</label><input id="em" type="email" autocomplete="username" inputmode="email" placeholder="o.seu@email.com" required>
+  <label for="pw">Palavra-passe</label><input id="pw" type="password" autocomplete="current-password" placeholder="mínimo 6" required>
+  <div id="cfB" class="hide"><label for="pw2">Repetir a palavra-passe</label><input id="pw2" type="password" autocomplete="new-password"></div>
+  <a class="esq" id="esq" href="recuperar.html">Esqueci a palavra-passe</a>
+  <button class="bt" id="ok" type="submit">Entrar</button>
+  <div class="msg" id="msg"></div>
+ </form>
+</div>
+<script>
+var sb=supabase.createClient('https://dsfoqoeawvjafypycldz.supabase.co','sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0');
+function $(i){return document.getElementById(i)}
+var MODO='ent',DONO='jovenciofoguete1904@gmail.com';
+function voltar(){var v=new URLSearchParams(location.search).get('voltar')||'';return /^\/(?!\/)/.test(v)&&!/^\/entrar\.html/.test(v)?v:'/index.html'}
+function modo(m){MODO=m;$('tEnt').classList.toggle('on',m==='ent');$('tCri').classList.toggle('on',m==='cri');
+ $('cfB').classList.toggle('hide',m!=='cri');$('esq').classList.toggle('hide',m==='cri');$('ok').textContent=m==='cri'?'Criar conta':'Entrar';
+ $('pw').setAttribute('autocomplete',m==='cri'?'new-password':'current-password');$('msg').textContent='';$('msg').className='msg'}
+$('tEnt').onclick=function(){modo('ent')};$('tCri').onclick=function(){modo('cri')};
+$('esq').onclick=function(e){e.preventDefault();var em=$('em').value.trim();location.href='recuperar.html'+(em?'?email='+encodeURIComponent(em):'')};
+/* depois de entrar: o dono e os agentes vão para as suas áreas; os clientes voltam à página onde estavam */
+async function seguir(s){
+ var em=String(s.user.email||'').toLowerCase();
+ if(em===DONO){location.replace('https://administrator.bbabilonia.com/');return}
+ var a=null;try{var r=await sb.rpc('bb_minha_area');if(!r.error)a=r.data}catch(e){}
+ try{if(a)sessionStorage.setItem('bb-area:'+s.user.id,a)}catch(e){}
+ if(a==='dono'){location.replace('https://administrator.bbabilonia.com/');return}
+ if(a==='agente'){location.replace('https://service.bbabilonia.com/');return}
+ location.replace(voltar());
+}
+function erro(t){$('msg').className='msg';$('msg').textContent=t}
+$('f').onsubmit=async function(e){
+ e.preventDefault();
+ var em=$('em').value.trim(),pw=$('pw').value,b=$('ok');
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return erro('Escreva um email válido.');
+ if(pw.length<6)return erro('A palavra-passe tem de ter pelo menos 6 letras ou números.');
+ if(MODO==='cri'&&pw!==$('pw2').value)return erro('As duas palavras-passe não são iguais.');
+ b.disabled=true;erro('');
+ try{
+  if(MODO==='cri'){
+   var c=await sb.auth.signUp({email:em,password:pw});
+   if(c.error)throw new Error(/registered|already/i.test(c.error.message)?'Este email já tem conta. Toque em "Entrar".':c.error.message);
+   if(c.data&&c.data.session){await seguir(c.data.session);return}
+  }
+  var r=await sb.auth.signInWithPassword({email:em,password:pw});
+  if(r.error){
+   if(MODO==='cri'){$('msg').className='msg ok';$('msg').textContent='Conta criada. Se pedir confirmação, abra o email e depois toque em "Entrar".';modo('ent');$('em').value=em;b.disabled=false;return}
+   throw new Error(/confirm/i.test(r.error.message)?'Confirme primeiro o email (veja a sua caixa de correio).':'Email ou palavra-passe errados.');
+  }
+  await seguir(r.data.session);
+ }catch(x){erro(x.message||String(x));b.disabled=false}
+};
+(async function(){var s=(await sb.auth.getSession()).data.session;if(s)seguir(s)})();
+</script>
+<script src="/ver-senha.js?v=1"></script>
+<script src="/abrir-chrome.js?v=1" defer></script>
+</body>
+</html>
