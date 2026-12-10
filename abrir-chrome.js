@@ -1,0 +1,22 @@
+/* abrir-chrome.js — BBabilônia (10/12/2026) · todos os lados (cliente, fornecedor, dono, agentes)
+   Quando o link abre dentro de outra aplicação (WhatsApp, Facebook, Instagram, Telegram…) num telemóvel Android,
+   pede logo ao Android para abrir a mesma página no navegador principal do telemóvel (Chrome ou outro; telemóveis da China sem Chrome).
+   Se o telemóvel não tiver navegador principal escolhido, o Android mostra a lista "Abrir com".
+   Sem aviso nem botão no ecrã. Tenta uma vez por visita. */
+(function () {
+  if (window.__bbChrome) return; window.__bbChrome = 1;
+  try { if (window.top !== window) return; } catch (e) { return; }
+  var ua = navigator.userAgent || "";
+  if (!/Android/i.test(ua)) return;
+  var app = /WhatsApp/i.test(ua) ? "WhatsApp" : /FBAN|FBAV|FB_IAB|FBIOS/i.test(ua) ? "Facebook" : /Instagram/i.test(ua) ? "Instagram" :
+    /Telegram/i.test(ua) ? "Telegram" : /Line\//i.test(ua) ? "LINE" : /; wv\)/i.test(ua) ? "outra aplicação" :
+    /* navegador escondido dentro de aplicação (sem nome no navegador): não tem avisos nem chave de acesso como um navegador normal */
+    (!("Notification" in window) || !window.PublicKeyCredential) ? "outra aplicação" : "";
+  if (!app) return;
+  var k = "bb-nav-" + location.host + location.pathname + location.search;
+  try { if (sessionStorage.getItem(k) === "1") return; sessionStorage.setItem(k, "1"); } catch (e) {}
+  var l = location;
+  var alvo = "intent://" + l.host + l.pathname + l.search + "#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=" +
+    encodeURIComponent(l.href) + ";end";
+  try { location.replace(alvo); } catch (e) {}
+})();
