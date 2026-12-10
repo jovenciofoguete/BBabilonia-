@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Turnos dos agentes · BBabilônia</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="paises-tz.js?v=1"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f2f3f5;color:#111}
+.top{position:sticky;top:0;z-index:5;background:#111;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px}
+.top button{width:38px;height:38px;border-radius:50%;border:0;background:#2a2a2a;color:#fff;font-size:20px}.top b{font-size:17px}.top small{display:block;color:#bbb;font-size:12px;font-weight:400}
+main{max-width:640px;margin:0 auto;padding:12px 12px 80px}
+.tn{background:#fff;border:1.5px solid #d4d4d8;border-radius:14px;padding:12px;margin-bottom:12px}
+.tn .h1{display:flex;justify-content:space-between;align-items:center;gap:8px}.tn .h1 b{font-size:15.5px}
+.tn .hr{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}.tn .hr span{font-size:24px;font-weight:900}
+.tn small{display:block;color:#6b7280;font-size:12px}
+.sw{position:relative;width:46px;height:26px;border-radius:13px;background:#d4d4d8;border:0;flex:none}.sw:after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on{background:#111}.sw.on:after{left:23px}
+.ag{display:inline-flex;align-items:center;gap:4px;background:#f3f4f6;border-radius:14px;padding:5px 6px 5px 10px;font-size:12.5px;margin:6px 6px 0 0}
+.ag button{border:0;background:none;color:#dc2626;font-size:14px;padding:0 4px}
+.ag.add{background:#111;color:#fff;border:0;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:800}
+.bt{display:inline-block;border:0;border-radius:12px;padding:9px 12px;font:inherit;font-size:13px;font-weight:800;background:#e5e7eb;color:#111}
+.bt.n{background:#111;color:#fff}.bt.r{background:#fee2e2;color:#991b1b}.bt.w{display:block;width:100%;padding:13px;font-size:15px;margin-top:8px}
+.ed{display:flex;gap:8px;align-items:flex-end;margin:8px 0}.ed div{flex:1}.ed label{font-size:11.5px;color:#6b7280}
+input,select{width:100%;padding:11px;border:1.5px solid #111;border-radius:10px;font:inherit;font-size:17px;font-weight:800;background:#fff;color:#111}
+input.nm{font-size:15px;font-weight:700;border-color:#d4d4d8}
+.novo{display:block;width:100%;text-align:center;border:1.5px dashed #9ca3af;border-radius:12px;padding:12px;font:inherit;font-weight:800;background:transparent;color:#111}
+.nota{font-size:12.5px;color:#6b7280;line-height:1.45;margin:10px 2px}
+.er{color:#dc2626;font-size:14px;margin-top:6px}.vz{text-align:center;color:#6b7280;padding:24px}
+.fu{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sh{background:#fff;width:100%;max-width:640px;max-height:90vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))}
+.sh h3{margin:2px 0 8px;font-size:16px}.sh .lb{font-size:12.5px;color:#6b7280;margin:8px 0 4px}
+.sh select{font-size:15px;font-weight:600;border-color:#d4d4d8}.sh input.q{font-size:15px;font-weight:500;border-color:#d4d4d8}
+.pl{overflow-y:auto;flex:1;margin-top:6px;min-height:120px}
+.op{display:flex;justify-content:space-between;align-items:center;width:100%;border:1.5px solid #e5e7eb;border-radius:10px;padding:10px;font:inherit;font-size:14px;margin-top:6px;background:#fff;color:#111;text-align:left}
+.op.on{border-color:#111;font-weight:800}.op span{color:#6b7280;font-size:13px}.op.on span{color:#111}
+.sep{font-size:11.5px;color:#6b7280;font-weight:800;margin:10px 2px 0}
+.sh .bts{display:flex;gap:8px;margin-top:10px}.sh .bts button{flex:1;padding:12px}
+</style>
+</head>
+<body>
+<div class="top"><button id="volta" aria-label="Voltar">&#8592;</button><div><b>⏰ Turnos dos agentes</b><small>Painel do dono</small></div></div>
+<main id="app"><div class="vz">A carregar…</div></main>
+<script>
+var sb=supabase.createClient('https://dsfoqoeawvjafypycldz.supabase.co','sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0');
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function erro(e){return String((e&&e.message)||e||'').replace(/^.*?exception:\s*/i,'')||'Algo falhou. Tente outra vez.'}
+var D={turnos:[],agentes:[]},ED=null;
+$('volta').onclick=function(){if(history.length>1)history.back();else location.href='painel-admin.html'};
+function eqNome(e){return e==='verificacao'?'busca':'atendimento'}
+function noite(t){return t.inicio>t.fim}
+async function carregar(){
+ var r=await sb.rpc('bb_turnos_admin');
+ if(r.error){$('app').innerHTML='<div class="tn er">'+esc(/function|exist/i.test(r.error.message)?'Falta correr o SQL da parte 3 no Supabase.':erro(r.error))+'</div>';return}
+ D=r.data||{turnos:[],agentes:[]};desenhar()}
+function desenhar(){
+ var h=D.turnos.map(function(t){var ed=ED===t.id;
+  return'<div class="tn"><div class="h1"><b>'+(noite(t)?'🌙 ':'☀️ ')+esc(t.nome)+'</b><button type="button" class="sw'+(t.ativo?' on':'')+'" data-at="'+t.id+'" aria-label="Ligar ou desligar"></button></div>'+
+   (ed?'<input class="nm" id="en" maxlength="40" value="'+esc(t.nome)+'"><div class="ed"><div><label>Começa</label><input type="time" id="ei" value="'+esc(t.inicio)+'"></div><b style="padding-bottom:12px">→</b><div><label>Termina</label><input type="time" id="ef" value="'+esc(t.fim)+'"></div></div>'+
+     '<div class="er" id="em"></div><div style="display:flex;gap:8px"><button type="button" class="bt" data-cancela="1" style="flex:1">Cancelar</button><button type="button" class="bt n" data-guarda="'+t.id+'" style="flex:1">💾 Guardar</button></div>'+
+     '<button type="button" class="bt r w" data-apaga="'+t.id+'">🗑️ Apagar este turno</button>'
+   :'<div class="hr"><span>'+esc(t.inicio)+' → '+esc(t.fim)+'</span><button type="button" class="bt" data-edita="'+t.id+'">✏️ Editar</button></div>')+
+   '<small>'+(noite(t)?'Passa a meia-noite · ':'')+'Hora do país de cada agente'+(t.ativo?'':' · <b style="color:#dc2626">desligado</b>')+'</small><div>'+
+   (t.agentes||[]).map(function(a){return'<span class="ag">'+(window.BBPaises?BBPaises.bandeira(a.pais):'')+' '+esc(a.nome)+' · '+eqNome(a.equipa)+'<button type="button" data-tira="'+esc(a.email)+'" aria-label="Tirar do turno">✕</button></span>'}).join('')+
+   '<button type="button" class="ag add" data-addag="'+t.id+'">➕ Agente</button></div></div>'}).join('');
+ if(ED==='novo')h+='<div class="tn"><b>➕ Novo turno</b><input class="nm" id="en" maxlength="40" placeholder="Nome (ex.: Turno da manhã)" style="margin-top:8px"><div class="ed"><div><label>Começa</label><input type="time" id="ei" value="08:30"></div><b style="padding-bottom:12px">→</b><div><label>Termina</label><input type="time" id="ef" value="16:30"></div></div>'+
+  '<div class="er" id="em"></div><div style="display:flex;gap:8px"><button type="button" class="bt" data-cancela="1" style="flex:1">Cancelar</button><button type="button" class="bt n" data-guarda="" style="flex:1">💾 Guardar</button></div></div>';
+ else h+='<button type="button" class="novo" id="bnovo">➕ Novo turno</button>';
+ h+='<div class="nota">• No fim do turno aparece a contagem de 10 até 0 e o agente sai sozinho para a página inicial.<br>• Fora do turno não consegue entrar: aparece "Entre na hora do seu turno".<br>• Agente sem turno marcado (ou com o turno desligado) entra a qualquer hora.</div>';
+ if(!D.turnos.length&&ED!=='novo')h='<div class="vz">Ainda não há turnos.</div>'+h;
+ $('app').innerHTML=h;
+}
+document.addEventListener('click',async function(e){var b=e.target.closest('button');if(!b||!$('app').contains(b))return;
+ if(b.id==='bnovo'){ED='novo';desenhar();return}
+ if(b.dataset.edita){ED=b.dataset.edita;desenhar();return}
+ if(b.dataset.cancela){ED=null;desenhar();return}
+ if(b.dataset.guarda!==undefined){var m=$('em');m.textContent='';b.disabled=true;
+  var r=await sb.rpc('bb_turno_guardar',{p_id:b.dataset.guarda||null,p_nome:$('en').value,p_inicio:$('ei').value,p_fim:$('ef').value,
+   p_ativo:b.dataset.guarda?D.turnos.filter(function(t){return t.id===b.dataset.guarda})[0].ativo:true});
+  b.disabled=false;if(r.error){m.textContent=erro(r.error);return}ED=null;carregar();return}
+ if(b.dataset.apaga){if(!confirm('Apagar este turno? Os agentes dele passam a entrar a qualquer hora.'))return;var r2=await sb.rpc('bb_turno_apagar',{p_id:b.dataset.apaga});if(r2.error){alert(erro(r2.error));return}ED=null;carregar();return}
+ if(b.dataset.at){var t=D.turnos.filter(function(x){return x.id===b.dataset.at})[0];b.disabled=true;
+  var r3=await sb.rpc('bb_turno_guardar',{p_id:t.id,p_nome:t.nome,p_inicio:t.inicio,p_fim:t.fim,p_ativo:!t.ativo});b.disabled=false;if(r3.error){alert(erro(r3.error));return}carregar();return}
+ if(b.dataset.tira){if(!confirm('Tirar este agente do turno? Passa a entrar a qualquer hora.'))return;var r4=await sb.rpc('bb_turno_tirar',{p_email:b.dataset.tira});if(r4.error){alert(erro(r4.error));return}carregar();return}
+ if(b.dataset.addag){abrirAgente(b.dataset.addag);return}
+});
+function abrirAgente(tid){var t=D.turnos.filter(function(x){return x.id===tid})[0],pais='',q='';
+ var f=document.createElement('div');f.className='fu';
+ f.innerHTML='<div class="sh"><h3>➕ Agente no '+(noite(t)?'🌙 ':'☀️ ')+esc(t.nome)+'</h3><div class="lb">Agente</div><select id="sa"><option value="">Escolha o agente…</option>'+
+  D.agentes.map(function(a){return'<option value="'+esc(a.email)+'">'+esc(a.nome)+' · '+eqNome(a.equipa)+'</option>'}).join('')+'</select>'+
+  '<div class="lb">País do agente</div><input class="q" id="sq" type="search" placeholder="🔍 Procurar país…"><div class="pl" id="sl"></div>'+
+  '<div style="font-size:12.5px;margin-top:8px" id="si"></div><div class="er" id="se"></div><div class="bts"><button type="button" class="bt" id="sc">Cancelar</button><button type="button" class="bt n" id="sk">Adicionar</button></div></div>';
+ document.body.appendChild(f);document.body.style.overflow='hidden';
+ function fechar(){f.remove();document.body.style.overflow=''}
+ var L=window.BBPaises?BBPaises.lista():[];
+ function pintar(){var v=L.filter(function(p){return!q||p.nome.toLowerCase().indexOf(q)>-1||p.c.toLowerCase()===q}),h='',prin=false,out=false;
+  v.forEach(function(p){if(!q&&p.principal&&!prin){prin=true;h+='<div class="sep">PRINCIPAIS</div>'}if(!q&&!p.principal&&!out){out=true;h+='<div class="sep">TODOS OS PAÍSES</div>'}
+   h+='<button type="button" class="op'+(p.c===pais?' on':'')+'" data-p="'+p.c+'">'+p.band+' '+esc(p.nome)+'<span>'+(p.c===pais?'✓ ':'')+'agora '+BBPaises.hora(p.tz)+'</span></button>'});
+  f.querySelector('#sl').innerHTML=h||'<div class="vz">Nenhum país encontrado.</div>';
+  f.querySelector('#si').textContent=pais?'O turno '+t.inicio+' → '+t.fim+' conta pela hora local: '+BBPaises.bandeira(pais)+' '+BBPaises.nome(pais)+'.':''}
+ pintar();
+ f.querySelector('#sq').oninput=function(){q=this.value.trim().toLowerCase();pintar()};
+ f.querySelector('#sl').onclick=function(e){var b=e.target.closest('[data-p]');if(!b)return;pais=b.dataset.p;pintar()};
+ f.querySelector('#sc').onclick=fechar;f.onclick=function(e){if(e.target===f)fechar()};
+ f.querySelector('#sk').onclick=async function(){var em=f.querySelector('#sa').value,se=f.querySelector('#se');se.textContent='';
+  if(!em)return se.textContent='Escolha o agente.';if(!pais)return se.textContent='Escolha o país do agente.';
+  this.disabled=true;var r=await sb.rpc('bb_turno_agente',{p_turno:tid,p_email:em,p_pais:pais,p_tz:BBPaises.tz(pais)});this.disabled=false;
+  if(r.error){se.textContent=erro(r.error);return}fechar();carregar()};
+}
+carregar();
+</script>
+</body>
+</html>
