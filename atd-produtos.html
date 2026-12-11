@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light">
+<title>Moderar produtos · BBabilônia</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>if(!/^(admin|administrator)\./i.test(location.hostname))document.write('<script src="atd-sessao.js?v=1"><\/script>');</script>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#0f172a;line-height:1.4}
+.bar{position:sticky;top:0;z-index:5;background:#fff;display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:2px solid #f97316}
+.bk{width:38px;height:38px;flex:none;border-radius:50%;border:2px solid #f97316;background:#fff;color:#f97316;font:900 20px/34px system-ui;text-align:center;cursor:pointer;padding:0}
+.bar h1{font-size:17px;flex:1}
+main{max-width:760px;margin:0 auto;padding:14px 12px 60px}
+.abas{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;scrollbar-width:none}.abas::-webkit-scrollbar{display:none}
+.abas button{flex:none;border:2px solid #f97316;border-radius:20px;padding:8px 13px;font:inherit;font-size:13.5px;font-weight:800;background:#fff;color:#0f172a;cursor:pointer}
+.abas button.on{background:#fff7ed;color:#c2410c}
+.abas i{font-style:normal;background:#f1f5f9;color:#334155;border-radius:10px;padding:0 6px;font-size:11px;margin-left:5px}
+#q{width:100%;border:2px solid #f97316;border-radius:12px;padding:11px;font:inherit;font-size:15px;margin-bottom:12px}
+.cx{border:2.5px solid #f97316;border-radius:18px;padding:12px;margin-bottom:12px;background:#fff}
+.cab{display:flex;gap:12px;align-items:center}
+.cab img,.cab .sf{width:64px;height:64px;flex:none;border-radius:12px;object-fit:cover;background:#fff7ed;display:flex;align-items:center;justify-content:center;font-size:26px}
+.cab b{display:block;font-size:15.5px}
+.cab small{display:block;color:#475569;font-size:13px}
+.bd{display:inline-block;font-size:12px;font-weight:800;border-radius:20px;padding:2px 9px;margin-top:4px;background:#f1f5f9;color:#334155}
+.bd.am{background:#fef3c7;color:#92400e}.bd.vm{background:#fee2e2;color:#991b1b}
+.mt{font-size:13.5px;color:#991b1b;margin-top:8px;font-weight:700}
+.bs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.bs button,.bs a{flex:1 1 auto;border:2px solid #f97316;background:#fff;color:#c2410c;border-radius:10px;padding:8px 10px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;text-align:center;text-decoration:none}
+.bs .vm{border-color:#dc2626;color:#dc2626}.bs .vd{border-color:#16a34a;color:#16a34a}
+button:disabled{opacity:.55}
+textarea{width:100%;border:2px solid #f97316;border-radius:12px;padding:10px;font:inherit;font-size:15px;min-height:70px;margin-top:10px}
+.ok2{display:flex;gap:8px;margin-top:8px}.ok2 button{flex:1;border:0;border-radius:10px;padding:11px;font:inherit;font-size:14.5px;font-weight:800;cursor:pointer}
+.ok2 .s{background:#dc2626;color:#fff}.ok2 .c{background:#f1f5f9;color:#0f172a}
+.msg{font-size:14px;margin-top:8px;color:#dc2626;white-space:pre-line}.msg.ok{color:#047857}
+.vz{text-align:center;color:#64748b;padding:30px 10px}.hide{display:none!important}
+.lj{display:flex;gap:12px;align-items:center;border:2.5px solid #f97316;border-radius:18px;padding:12px;margin-bottom:10px;background:#fff;cursor:pointer;width:100%;text-align:left;font:inherit;color:inherit}
+.lj img,.lj .sf{width:52px;height:52px;flex:none;border-radius:50%;object-fit:cover;background:#fff7ed;display:flex;align-items:center;justify-content:center;font-size:24px;border:2px solid #fed7aa}
+.ljw{position:relative;margin-bottom:10px}.ljw .lj{margin-bottom:0;padding-right:112px}
+.ljel{position:absolute;right:42px;top:27px;border:1.5px solid #dc2626;background:#fff;color:#dc2626;border-radius:10px;padding:5px 8px;font:800 12px system-ui,sans-serif;cursor:pointer}
+.elbox{margin-top:6px;border:2px solid #dc2626;border-radius:14px;padding:10px;background:#fff}.elbox textarea{width:100%;border:2px solid #dc2626;border-radius:12px;padding:10px;font:inherit;font-size:15px;min-height:60px}
+.elbt{display:flex;gap:8px;margin-top:8px}.elbt button{flex:1;border:0;border-radius:10px;padding:11px;font:800 14px system-ui,sans-serif;cursor:pointer}.elbt .c{background:#f1f5f9;color:#334155}.elbt .s{background:#dc2626;color:#fff}
+.lj b{display:block;font-size:15.5px}.lj small{display:block;color:#475569;font-size:12.5px;margin-top:2px}.lj .seta{margin-left:auto;color:#f97316;font-size:22px;font-weight:900}
+#cabLoja{font-size:16px;font-weight:800;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+</style>
+</head>
+<body>
+<script>/* voltar do telemóvel: aberta sem página anterior, volta ao painel e nunca sai do site */
+(function(){var H=(/^(admin|administrator)\./i.test(location.hostname)?'/':'atendimento.html');try{var r=document.referrer?new URL(document.referrer):null;if(r&&r.host===location.host&&history.length>1)return}catch(e){}
+var u=location.href;try{history.replaceState({bbBase:1},'',H);history.pushState({bbPag:1},'',u)}catch(e){return}
+addEventListener('popstate',function(e){if(e.state&&e.state.bbBase)location.replace(H)});})();</script>
+<div class="bar"><button class="bk" id="volta" type="button" aria-label="Voltar">←</button><h1>🛡️ Moderar produtos</h1></div>
+<main>
+ <div id="cabLoja" class="hide"></div>
+ <div class="abas hide" id="tabs">
+  <button data-f="ativos" class="on">✅ Visíveis<i data-n="ativos"></i></button><button data-f="inativos">⏸️ Inativos<i data-n="inativos"></i></button><button data-f="bloqueados">🚫 Bloqueados<i data-n="bloqueados"></i></button><button data-f="removidos">🗑️ Removidos<i data-n="removidos"></i></button>
+ </div>
+ <input id="q" type="search" placeholder="🔍 Procurar loja pelo nome" autocomplete="off">
+ <div id="lista"><div class="vz">A carregar…</div></div>
+</main>
+<script>
+var ADM = /^(admin|administrator)\./i.test(location.hostname);
+var sb = supabase.createClient('https://dsfoqoeawvjafypycldz.supabase.co', 'sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0', ADM ? {} : (window.ATD_AUTH || {}));
+function $(i) { return document.getElementById(i); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function din(v, m) { var n = Number(v); return (isFinite(n) ? n.toLocaleString('pt-PT', { maximumFractionDigits: 2 }) : '—') + ' ' + esc(m || 'MZN'); }
+function dataPt(d) { try { return d ? new Date(d).toLocaleDateString('pt-PT') : ''; } catch (e) { return ''; } }
+function erroTxt(e) { var t = String(e && e.message || e || ''); return /does not exist|could not find the function/i.test(t) ? 'Falta correr o SQL novo no Supabase (moderar produtos).' : t; }
+var Q = new URLSearchParams(location.search), F = Q.get('f') || 'ativos', LOJA = Q.get('loja') || '', LOJANOME = '', L = [], tm = null;
+var EST = { inativo: ['am', '⏸️ Inativo'], bloqueado: ['vm', '🚫 Bloqueado'], removido: ['vm', '🗑️ Removido'] };
+var ACOES = { ativos: [['inativar', '⏸️ Inativar', ''], ['bloquear', '🚫 Bloquear', 'vm'], ['remover', '🗑️ Remover', 'vm']],
+  inativos: [['ativar', '✅ Ativar', 'vd'], ['bloquear', '🚫 Bloquear', 'vm'], ['remover', '🗑️ Remover', 'vm']],
+  bloqueados: [['ativar', '✅ Desbloquear', 'vd'], ['remover', '🗑️ Remover', 'vm']],
+  removidos: [['ativar', '↩️ Repor', 'vd']] };
+var PERG = { bloquear: 'Motivo do bloqueio (o fornecedor vê este texto)', remover: 'Motivo da remoção (o fornecedor vê este texto)' };
+
+/* (06/12/2026) primeiro as lojas em fila; tocar numa loja abre os produtos dessa loja */
+function vista() {
+  var emLoja = !!LOJA;
+  $('tabs').classList.toggle('hide', !emLoja); $('cabLoja').classList.toggle('hide', !emLoja);
+  $('q').placeholder = emLoja ? '🔍 Nome do produto ou código' : '🔍 Procurar loja pelo nome';
+  document.querySelector('.bar h1').textContent = emLoja ? '🛡️ Produtos da loja' : '🛡️ Moderar produtos';
+  if (emLoja) $('cabLoja').textContent = '🏪 ' + (LOJANOME || 'Loja');
+}
+function carregar() { vista(); return LOJA ? carregarProdutos() : carregarLojas(); }
+async function carregarLojas() {
+  $('lista').innerHTML = '<div class="vz">A carregar…</div>';
+  var r = await sb.rpc('produtos_moderar_lojas', { p_texto: $('q').value.trim() });
+  if (r.error) { $('lista').innerHTML = '<div class="vz">' + esc(erroTxt(r.error)) + '</div>'; return; }
+  var LJ = r.data || [];
+  if (!LJ.length) { $('lista').innerHTML = '<div class="vz">' + ($('q').value.trim() ? 'Nenhuma loja encontrada.' : 'Ainda não há produtos na plataforma.') + '</div>'; return; }
+  $('lista').innerHTML = LJ.map(function (l) {
+    var c = [l.visiveis + ' visíveis'];
+    if (+l.inativos) c.push(l.inativos + ' inativos'); if (+l.bloqueados) c.push(l.bloqueados + ' bloqueados'); if (+l.removidos) c.push(l.removidos + ' removidos');
+    return '<div class="ljw" data-lw="' + esc(l.loja) + '"><button type="button" class="lj" data-loja="' + esc(l.loja) + '" data-nome="' + esc(l.nome) + '">' + (l.foto ? '<img loading="lazy" alt="" src="' + esc(l.foto) + '">' : '<div class="sf">🏪</div>') +
+      '<div><b>' + esc(l.nome) + '</b><small>' + (l.pais ? esc(l.pais) + ' · ' : '') + c.join(' · ') + '</small>' +
+      (/suspen|rejeit/i.test(l.estado || '') ? '<small style="color:#991b1b;font-weight:800">Loja ' + esc(l.estado) + '</small>' : '') + '</div><span class="seta">›</span></button>' +
+      '<button type="button" class="ljel" data-el="' + esc(l.loja) + '">🗑️ Eliminar</button>' +
+      '<div class="elbox hide"><textarea class="elmot" maxlength="300" placeholder="Motivo para eliminar a loja"></textarea><div class="elbt"><button type="button" class="c" data-eln="1">Cancelar</button><button type="button" class="s" data-els="' + esc(l.loja) + '" data-nome="' + esc(l.nome) + '">🗑️ Eliminar de vez</button></div><div class="msg" data-em></div></div></div>';
+  }).join('');
+}
+function marcarAba() { document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-f') === F); }); }
+async function carregarProdutos() {
+  marcarAba();
+  $('lista').innerHTML = '<div class="vz">A carregar…</div>';
+  var r = await sb.rpc('produtos_moderar_lista', { p_filtro: F, p_texto: $('q').value.trim(), p_loja: LOJA });
+  if (r.error) { $('lista').innerHTML = '<div class="vz">' + esc(erroTxt(r.error)) + '</div>'; return; }
+  var c = r.data.contas || {};
+  document.querySelectorAll('#tabs i[data-n]').forEach(function (i) { var n = c[i.getAttribute('data-n')] || 0; i.textContent = n; });
+  L = r.data.lista || [];
+  if (!LOJANOME && L[0]) { LOJANOME = L[0].loja || (LOJA === 'sem' ? 'Produtos sem loja' : 'Loja'); vista(); }
+  if (!L.length) { $('lista').innerHTML = '<div class="vz">' + ($('q').value.trim() ? 'Nenhum produto encontrado.' : 'Não há produtos aqui.') + '</div>'; return; }
+  $('lista').innerHTML = L.map(function (p) {
+    var e = EST[p.moderacao];
+    return '<div class="cx" data-id="' + esc(p.id) + '"><div class="cab">' + (p.foto ? '<img loading="lazy" alt="" src="' + esc(p.foto) + '">' : '<div class="sf">📦</div>') +
+      '<div><b>' + esc(p.nome || 'Produto') + '</b><small>' + din(p.preco, p.moeda) + '</small><small>Código ' + esc(String(p.id).slice(0, 8).toUpperCase()) + '</small>' +
+      (e ? '<span class="bd ' + e[0] + '">' + e[1] + (p.por ? ' · ' + (p.por === 'dono' ? 'Fundador e CEO' : 'agente superior') : '') + (p.em ? ' · ' + dataPt(p.em) : '') + '</span>' : '') + '</div></div>' +
+      (p.motivo ? '<div class="mt">Motivo: ' + esc(p.motivo) + '</div>' : '') +
+      '<div class="bs">' + (ACOES[F] || []).map(function (a) { return '<button type="button" class="' + a[2] + '" data-a="' + a[0] + '">' + a[1] + '</button>'; }).join('') +
+      '<a href="produto-bbabilonia.html?id=' + encodeURIComponent(p.id) + '" target="_blank" rel="noopener">👁️ Ver</a></div>' +
+      '<div data-pg class="hide"><textarea data-mt maxlength="300"></textarea><div class="ok2"><button type="button" class="c" data-a="cancelar">Cancelar</button><button type="button" class="s" data-a="confirmar">Confirmar</button></div></div>' +
+      '<div class="msg" data-m></div></div>';
+  }).join('');
+}
+async function agir(cx, acao, motivo) {
+  var m = cx.querySelector('[data-m]'); m.className = 'msg'; m.textContent = 'A guardar…';
+  cx.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+  var r = await sb.rpc('produto_moderar', { p_id: cx.getAttribute('data-id'), p_acao: acao, p_motivo: motivo || null });
+  if (r.error) { cx.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); m.textContent = erroTxt(r.error); return; }
+  m.className = 'msg ok'; m.textContent = { ativar: '✅ Produto visível para os clientes.', inativar: '⏸️ Produto inativado.', bloquear: '🚫 Produto bloqueado. O fornecedor recebeu o motivo.', remover: '🗑️ Produto removido. O fornecedor recebeu o motivo.' }[acao];
+  setTimeout(carregarProdutos, 900);
+}
+function ir(loja, f, nome) {   /* cada mudança é um passo: o voltar do telemóvel volta ao anterior */
+  LOJA = loja || ''; F = f || 'ativos'; if (nome !== undefined) LOJANOME = nome; $('q').value = '';
+  try { history.pushState({ atdProd: 1, loja: LOJA, f: F, nome: LOJANOME }, '', location.pathname + (LOJA ? '?loja=' + encodeURIComponent(LOJA) + '&f=' + F : '')); } catch (e) {}
+  carregar();
+}
+/* (11/12/2026) Eliminar loja: apaga a loja e tudo o que é dela, como se nunca tivesse existido */
+async function eliminarLoja(w, b) {
+  var t = w.querySelector('.elmot'), m = w.querySelector('[data-em]'), mot = t.value.trim();
+  m.className = 'msg';
+  if (mot.length < 5) { m.textContent = 'Escreva o motivo (pelo menos 5 letras).'; t.focus(); return; }
+  b.disabled = true; m.textContent = 'A eliminar…';
+  var r = await sb.rpc('bb_loja_eliminar', { p_loja: b.getAttribute('data-els'), p_motivo: mot });
+  if (r.error) { b.disabled = false; m.textContent = erroTxt(r.error); return; }
+  w.innerHTML = '<p class="msg ok" style="margin:0 0 10px">🗑️ ' + esc(b.getAttribute('data-nome') || 'Loja') + ' eliminada.</p>';
+  setTimeout(carregarLojas, 1500);
+}
+$('lista').addEventListener('click', function (ev) {
+  var ew = ev.target.closest('.ljw');
+  if (ew && ev.target.closest('[data-el]')) { ew.querySelector('.elbox').classList.toggle('hide'); ew.querySelector('.elmot').focus(); return; }
+  if (ew && ev.target.closest('[data-eln]')) { ew.querySelector('.elbox').classList.add('hide'); return; }
+  if (ew && ev.target.closest('[data-els]')) { eliminarLoja(ew, ev.target.closest('[data-els]')); return; }
+  if (ew && ev.target.closest('.elbox')) return;
+  var lj = ev.target.closest('.lj[data-loja]');
+  if (lj) { ir(lj.getAttribute('data-loja'), 'ativos', lj.getAttribute('data-nome')); window.scrollTo(0, 0); return; }
+  var b = ev.target.closest('button[data-a]'); if (!b) return;
+  var cx = b.closest('.cx'), a = b.getAttribute('data-a'), pg = cx.querySelector('[data-pg]'), t = cx.querySelector('[data-mt]'), m = cx.querySelector('[data-m]');
+  if (a === 'cancelar') { pg.classList.add('hide'); pg.removeAttribute('data-acao'); m.textContent = ''; return; }
+  if (a === 'confirmar') {
+    var ac = pg.getAttribute('data-acao'), mot = t.value.trim();
+    if (PERG[ac] && mot.length < 3) { m.className = 'msg'; m.textContent = 'Escreva o motivo.'; t.focus(); return; }
+    agir(cx, ac, mot); return;
+  }
+  if (PERG[a]) { pg.classList.remove('hide'); pg.setAttribute('data-acao', a); t.placeholder = PERG[a]; t.value = ''; m.textContent = ''; t.focus(); return; }
+  agir(cx, a, null);
+});
+$('q').addEventListener('input', function () { clearTimeout(tm); tm = setTimeout(carregar, 400); });
+document.querySelectorAll('#tabs button').forEach(function (b) {
+  b.onclick = function () { var f = b.getAttribute('data-f'); if (f === F) return; ir(LOJA, f); };
+});
+window.addEventListener('popstate', function (e) {
+  if (e.state && e.state.atdProd) { LOJA = e.state.loja || ''; F = e.state.f || 'ativos'; LOJANOME = e.state.nome || ''; $('q').value = ''; carregar(); return; }
+  if (e.state && e.state.bbBase) return;
+  sair();
+});
+function sair() { location.href = ADM ? '/' : 'atendimento.html'; }
+$('volta').onclick = function () { if (history.state && history.state.atdProd && history.state.passo) { history.back(); return; } if (LOJA) { history.back(); return; } try { var r = document.referrer ? new URL(document.referrer) : null; if (r && r.host === location.host && history.length > 1) { history.back(); return; } } catch (e) {} sair(); };
+(async function () {
+  var s = (await sb.auth.getSession()).data.session;
+  if (!s) { $('lista').innerHTML = '<div class="vz">Entre primeiro ' + (ADM ? 'no painel do dono' : 'no atendimento') + '.<br><br><a href="' + (ADM ? '/' : 'atendimento.html') + '" style="color:#c2410c;font-weight:800">Entrar</a></div>'; return; }
+  try { history.replaceState({ atdProd: 1, loja: '', f: 'ativos', nome: '' }, '', location.pathname); } catch (e) {}
+  if (LOJA) { var l0 = LOJA, f0 = F; LOJA = ''; F = 'ativos'; ir(l0, f0); } else carregar();
+})();
+</script>
+</body>
+</html>
