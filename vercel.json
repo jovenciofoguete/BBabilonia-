@@ -14,11 +14,47 @@
     },
     {
       "src": "^/modelo-imagem/([A-Za-z0-9._-]+)$",
-      "dest": "/api/modelo?f=$1"
+      "dest": "/api/site?fn=p&modelo=$1"
+    },
+    {
+      "src": "^/api/p/?$",
+      "dest": "/api/site?fn=p"
+    },
+    {
+      "src": "^/api/sitemap/?$",
+      "dest": "/api/site?fn=sitemap"
+    },
+    {
+      "src": "^/api/traduzir/?$",
+      "dest": "/api/traducao?fn=traduzir"
+    },
+    {
+      "src": "^/api/traduzir\\-lote/?$",
+      "dest": "/api/traducao?fn=traduzir-lote"
+    },
+    {
+      "src": "^/api/passkey/?$",
+      "dest": "/api/seguranca?fn=passkey"
+    },
+    {
+      "src": "^/api/pin\\-2fa/?$",
+      "dest": "/api/seguranca?fn=pin-2fa"
+    },
+    {
+      "src": "^/api/chat\\-imagem/?$",
+      "dest": "/api/comunicacao?fn=chat-imagem"
+    },
+    {
+      "src": "^/api/enviar\\-push/?$",
+      "dest": "/api/comunicacao?fn=enviar-push"
+    },
+    {
+      "src": "^/api/livekit\\-token/?$",
+      "dest": "/api/comunicacao?fn=livekit-token"
     },
     {
       "src": "^/p/([0-9a-fA-F-]{36})/?$",
-      "dest": "/api/p?id=$1"
+      "dest": "/api/site?fn=p&id=$1"
     },
     {
       "src": "^/(painel\\-vendedor|painel\\-vendedor\\-v2|fornecedor|fornecedor\\-novo|fornecedor\\-v3|fornecedor\\-envios|fornecedor\\-saldo|fornecedor\\-disputas|fornecedor\\-pedidos\\-clientes|registar\\-produto|detalhes\\-fornecedor|loja\\-criar|loja\\-editar|conta\\-bancaria|avisos\\-vendedor|produto\\-vendedor|importar\\-loja\\-v7|gongyingshang|fabrica|painel\\-admin|admin\\-bbabilonia|admin\\-lojas|admin\\-disputas|admin\\-fotos|admin\\-pedidos|admin|gerar\\-formas|atendimento|agentes|respostas|conversas|admin\\-agentes|admin\\-pins|meus\\-dados|confirmar\\-produto|atd\\-verificacoes|atd\\-levantamento|atd\\-servicos|admin\\-saldos)\\.html$",
