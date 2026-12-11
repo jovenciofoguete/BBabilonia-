@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meu Babilônia</title>
+<script>window.__bbContaExtras=1;/* (10/12/2026) favoritos, histórico, lojas, perfil e definições já estão nesta página */</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+/* (10/12/2026) Meu Babilônia como no Alibaba: branco, cinzento e preto, sem cores fortes */
+*{box-sizing:border-box;margin:0}
+html{color-scheme:light}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f4f4f4;color:#111;line-height:1.35;padding-bottom:96px}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit}
+svg.i{width:26px;height:26px;fill:none;stroke:#222;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top{background:linear-gradient(#efeff1,#f4f4f4);padding:18px 14px 6px}
+.hd{display:flex;align-items:center;gap:12px}
+.av{width:58px;height:58px;border-radius:50%;background:#333;color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;flex:none}
+.hd .nm{flex:1;min-width:0}.hd b{display:block;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd .ondi{display:flex;align-items:center;gap:4px;margin-top:3px;color:#555;font-size:13.5px;border:0;background:none;padding:0;text-align:left}.hd .ondi svg{width:16px;height:16px}
+.hd .ic{display:flex;gap:14px}.hd .ic button{border:0;background:none;padding:4px}
+.cards{display:flex;gap:6px;margin:14px 0 4px}
+.cards a{flex:1;min-width:0;background:#fff;border-radius:12px;padding:9px 4px 8px;display:flex;flex-direction:column-reverse;justify-content:flex-end;align-items:center;gap:5px;font-weight:600;font-size:12px;text-align:center;line-height:1.15}
+.cards span{width:32px;height:32px;border-radius:8px;background:#f3f3f3;display:flex;align-items:center;justify-content:center;flex:none}.cards svg.i{width:19px;height:19px}.cards a.gos svg.i{fill:#dc2626;stroke:#dc2626}
+.sec{background:#fff;border-radius:16px 16px 0 0;margin-top:10px;padding:16px 12px}
+.sec h2{font-size:18px;margin:0 0 14px 2px}
+.ped{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 4px}
+.ped a{position:relative;text-align:center;font-size:12.5px;color:#444;line-height:1.25}.ped svg.i{display:block;margin:0 auto 6px}
+.ped i{position:absolute;top:-7px;left:calc(50% + 6px);min-width:19px;height:19px;border-radius:10px;background:#e1251b;color:#fff;font-size:11px;font-style:normal;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px;border:2px solid #fff}
+.lst{background:#fff;margin-top:8px}
+.lst a,.lst button{display:flex;align-items:center;gap:12px;width:100%;padding:15px 14px;border:0;border-bottom:1px solid #f0f0f0;background:#fff;font-size:15.5px;text-align:left}
+.lst span{flex:1;min-width:0}.lst em{font-style:normal;color:#777;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}.ch{color:#aaa;font-size:20px;flex:none}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e1251b;margin-left:6px;vertical-align:middle}
+/* páginas internas (definições, perfil, favoritos…) */
+.vw{position:fixed;inset:0;z-index:40;background:#f4f4f4;overflow-y:auto;display:none;padding-bottom:120px}.vw.on{display:block}
+.bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:14px;background:#fff;border-bottom:1px solid #eee;font-size:19px;font-weight:600}
+.bar button{border:0;background:none;padding:2px 6px 2px 0;display:flex}.bar b{flex:1}
+.gp{background:#fff;margin-top:10px}
+.cx{background:#fff;margin-top:10px;padding:16px 14px}
+.cx label{display:block;font-size:13.5px;font-weight:600;margin:10px 0 6px}
+.cx input{width:100%;border:1.5px solid #ddd;border-radius:10px;padding:13px;font:inherit;font-size:16px;background:#fff;color:#111}
+.cx input:focus{outline:none;border-color:#111}
+.bt{display:block;width:100%;border:0;background:#111;color:#fff;border-radius:12px;padding:14px;font-weight:800;font-size:16px;margin-top:16px}
+.bt.v{background:#b91c1c}.bt:disabled{opacity:.5}
+.ms{min-height:20px;margin-top:10px;font-size:14px;color:#b91c1c}.ms.ok{color:#047857}
+.nt{font-size:13.5px;color:#666;line-height:1.45}
+.pf{background:#fff;padding:18px 14px;display:flex;align-items:center;gap:14px}.pf .av{width:76px;height:76px;font-size:30px}.pf b{font-size:20px;display:block}.pf small{color:#555;font-size:14.5px}
+.grd{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px}
+.grd a{display:block;background:#fff;border-radius:10px;overflow:hidden;font-size:12px;position:relative}
+.grd img,.grd .sf{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#eee}
+.grd span{display:block;padding:5px 6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.grd b{display:block;padding:0 6px 6px;font-size:12.5px}
+.grd button{position:absolute;top:4px;right:4px;border:0;background:#fff;border-radius:50%;width:26px;height:26px;font-size:13px;line-height:26px;padding:0;box-shadow:0 2px 6px #0003}
+.vz{text-align:center;color:#777;padding:30px 16px;font-size:14.5px}
+.lj{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#fff;border-bottom:1px solid #f0f0f0}
+.lj .a{width:40px;height:40px;border-radius:50%;background:#333;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.lj a{flex:1;font-weight:600}.lj button{border:1px solid #ddd;background:#fff;border-radius:18px;padding:7px 12px;font-size:13px}
+</style>
+<script src="/abrir-chrome.js?v=1" defer></script>
+</head>
+<body>
+<div class="top">
+ <div class="hd">
+  <div class="av" id="av">B</div>
+  <div class="nm"><b id="nome">Meu Babilônia</b><button class="ondi" id="pref" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="ondeEstou">Estou em: —</span></button></div>
+  <div class="ic">
+   <button type="button" id="apoio" aria-label="Atendimento ao cliente"><svg class="i" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg></button>
+   <a href="#def" aria-label="Definições"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
+  </div>
+ </div>
+ <div class="cards">
+  <a href="#favoritos">Favoritos<span><svg class="i" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg></span></a>
+  <a href="#gostei" class="gos">Gostei<span><svg class="i" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg></span></a>
+  <a href="#historico">Histórico<span><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span></a>
+  <a href="#lojas">Lojas que sigo<span><svg class="i" viewBox="0 0 24 24"><path d="M3 9l2-5h14l2 5M4 9v11h16V9M9 20v-6h6v6"/></svg></span></a>
+ </div>
+</div>
+<div class="sec"><h2>Os meus pedidos</h2>
+ <div class="ped" id="ped">
+  <a href="pedidos.html?f=naopago" data-f="naopago"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M15 15h3"/></svg>Pagamento<br>pendente</a>
+  <a href="pedidos.html?f=pendente" data-f="pendente"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>Pagos ·<br>envio pendente</a>
+  <a href="pedidos.html?f=enviado" data-f="enviado"><svg class="i" viewBox="0 0 24 24"><rect x="1" y="6" width="14" height="10" rx="1"/><path d="M15 9h4l3 3v4h-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>Enviados ·<br>recebimento pendente</a>
+  <a href="pedidos.html?f=recebido" data-f="recebido"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>Recebidos</a>
+  <a href="pedidos.html?f=disputa" data-f="disputa"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 12h8M12 8v8"/></svg>Disputa e<br>reembolso</a>
+  <a href="pedidos.html?f=avaliar" data-f="avaliar"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg>Avaliação</a>
+ </div>
+</div>
+<div class="lst">
+ <a href="moradas-v3.html"><svg class="i" viewBox="0 0 24 24"><path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Endereço de envio</span><b class="ch">›</b></a>
+ <a href="pedidos-publicos.html"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l18-7v16L3 13z"/><path d="M7 13v5"/></svg><span>Publicar o que procuro</span><b class="ch">›</b></a>
+ <a href="https://suppliers.bbabilonia.com/painel-vendedor-v2.html"><svg class="i" viewBox="0 0 24 24"><path d="M3 9l2-5h14l2 5M4 9v11h16V9M9 20v-6h6v6"/></svg><span>Minha loja</span><b class="ch">›</b></a>
+</div>
+
+<!-- páginas internas -->
+<div class="vw" id="v-def"><div class="bar"><button type="button" data-volta aria-label="Voltar"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><b>Definições</b></div>
+ <div class="gp lst" style="margin-top:10px"><a href="#perfil"><span>O meu perfil</span><b class="ch">›</b></a></div>
+ <div class="gp lst">
+  <button type="button" data-prefs><span>Estou em (país)</span><em id="dPais">—</em><b class="ch">›</b></button>
+  <button type="button" data-prefs><span>Moeda</span><em id="dMoeda">—</em><b class="ch">›</b></button>
+  <button type="button" data-prefs><span>Idioma</span><em id="dIdioma">—</em><b class="ch">›</b></button>
+  <a href="avisos.html"><span>Notificações</span><b class="ch">›</b></a>
+  <a href="#senha"><span>Alterar a palavra-passe</span><b class="ch">›</b></a>
+  <a href="#email"><span>Atualizar endereço de e-mail</span><b class="ch">›</b></a>
+  <a href="#apagar"><span>Apagar a conta</span><b class="ch">›</b></a>
+ </div>
+ <div class="gp lst"><a href="#legal"><span>Políticas legais</span><b class="ch">›</b></a><button type="button" id="cache"><span>Apagar o cache</span><b class="ch">›</b></button></div>
+ <div class="gp lst"><button type="button" id="outra"><span>Entrar com outra conta</span><b class="ch">›</b></button><button type="button" id="sair"><span>Terminar sessão</span></button></div>
+</div>
+<div class="vw" id="v-perfil"><div class="bar"><button type="button" data-volta aria-label="Voltar"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><b style="text-align:center;margin-right:38px">Perfil</b></div>
+ <div class="pf"><div class="av" id="pAv">B</div><div><b id="pNome">—</b><small id="pPais">—</small></div></div>
+ <div class="gp lst">
+  <a href="#nome"><span>Nome completo</span><em id="pNomeC">—</em><b class="ch">›</b></a>
+  <a href="#email"><span>E-mail</span><em id="pEmail">—</em><b class="ch">›</b></a>
+  <a href="#tel"><span>Número de telefone</span><em id="pTel">—</em><b class="ch">›</b></a>
+  <a href="#senha"><span>Alterar a palavra-passe</span><b class="ch">›</b></a>
+ </div>
+</div>
+<div class="vw" id="v-nome"><div class="bar"><button type="button" data-volta aria-label="Voltar"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><b>Nome completo</b></div>
+ <div class="cx"><label for="iNome">Nome completo</label><input id="iNome" autocomplete="name"><button class="bt" id="gNome" type="button">Guardar</button><div class="ms" id="mNome"></div></div></div>
+<div class="vw" id="v-tel"><div class="bar"><button type="button" data-volta aria-label="Voltar"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><b>Número de telefone</b></div>
+ <div class="cx"><label for="iTel">Número de telefone</label><input id="iTel" type="tel" autocomplete="tel" inputmode="tel"><div class="nt" style="margin-top:8px">Só a BBabilônia vê o seu número.</div><button class="bt" id="gTel" type="button">Guardar</button><div class="ms" id="mTel"></div></div></div>
+<div class="vw" id="v-senha"><div class="bar"><button type="button" data-volta aria-label="Voltar"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><b>Alterar a palavra-passe</b></div>
+ <div class="cx"><label for="iPw">Palavra-passe nova (mínimo 6)</label><input id="iPw" type="password" autocomplete="new-password"><label for="iPw2">Repetir a palavra-passe nova</label><input id="iPw2" type="password" autocomplete="new-password"><button class="bt" id="gPw" type="button">Alterar</button><div class="ms" id="mPw"></div></div></div>
+<div class="vw" id="v-email"><div class="bar"><button type="button" data-volta aria-label="Voltar"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><b>Atualizar e-mail</b></div>
+ <div class="cx"><div class="nt">E-mail atual: <b id="eAtual">—</b></div><label for="iEm">E-mail novo</label><input id="iEm" type="email" inputmode="email" autocomplete="email"><button class="bt" id="gEm" type="button">Atualizar</button><div class="ms" id="mEm"></div></div></div>
+<div class="vw" id="v-apagar"><div class="bar"><button type="button" data-volta aria-label="Voltar"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><b>Apagar a conta</b></div>
+ <div class="cx"><div class="nt">É para sempre: deixa de poder entrar e os favoritos e endereços são apagados. Os pedidos antigos ficam guardados para a garantia e as disputas.</div><label for="iAp">Para confirmar, escreva APAGAR</label><input id="iAp" autocomplete="off"><button class="bt v" id="gAp" type="button">Apagar a minha conta</button><div class="ms" id="mAp"></div></div></div>
+<div class="vw" id="v-legal"><div class="bar"><button type="button" data-volta aria-label="Voltar"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><b>Políticas legais</b></div>
+ <div class="gp lst"><a href="termos.html"><span>Termos e condições</span><b class="ch">›</b></a><a href="privacidade.html"><span>Política de privacidade</span><b class="ch">›</b></a></div></div>
+<div class="vw" id="v-favoritos"><div class="bar"><button type="button" data-volta aria-label="Voltar"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><b>Favoritos</b></div><div id="cFav"><div class="vz">A carregar…</div></div></div>
+<div class="vw" id="v-gostei"><div class="bar"><button type="button" data-volta aria-label="Voltar"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><b>Gostei</b></div><div id="cGos"><div class="vz">A carregar…</div></div></div>
+<div class="vw" id="v-historico"><div class="bar"><button type="button" data-volta aria-label="Voltar"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><b>Histórico</b></div><div id="cHis"><div class="vz">A carregar…</div></div></div>
+<div class="vw" id="v-lojas"><div class="bar"><button type="button" data-volta aria-label="Voltar"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><b>Lojas que sigo</b></div><div id="cLoj"><div class="vz">A carregar…</div></div></div>
+
+<script src="menu-babilonia.js"></script>
+<script>
+var sb=supabase.createClient('https://dsfoqoeawvjafypycldz.supabase.co','sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0');
+window.sb=sb;
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function arr(x){if(typeof x==='string'){try{x=JSON.parse(x)}catch(e){x=[]}}return Array.isArray(x)?x:[]}
+function k(x){return String(x||'').toLowerCase()}
+var EU=null;
+/* ---- contas dos pedidos (mesmas regras de pedidos.html) ---- */
+function pago(p){return/pago|paid|succeeded|confirmado|retido|liberado/.test(k(p.payment_status))||/pago|paid/.test(k(p.status))}
+function cancelado(p){return/cancel/.test(k(p.status))}
+function enviado(p){return/enviad|shipped|transito/.test(k(p.status))}
+function recebido(p){return/entregue|recebid|delivered|conclu/.test(k(p.status))||/entregue|liberado/.test(k(p.escrow_status))}
+var CONTA={naopago:function(p){return!pago(p)&&!cancelado(p)},pendente:function(p){return pago(p)&&!enviado(p)&&!recebido(p)&&!cancelado(p)},
+ enviado:function(p){return enviado(p)&&!recebido(p)},disputa:function(p){return!!p.disputa_estado&&!/fechad|ganha|dividida|aceitou/.test(k(p.disputa_estado))},avaliar:function(p){return recebido(p)&&!cancelado(p)&&!p.avaliado}};
+async function pedidos(){
+ var r=await sb.from('orders').select('*').order('created_at',{ascending:false}).limit(200);
+ var em=k(EU.email),l=(r.data||[]).filter(function(p){return String(p.customer_id||'')===EU.id||k(p.customer_email)===em});
+ document.querySelectorAll('#ped a[data-f]').forEach(function(a){var f=a.getAttribute('data-f'),n=CONTA[f]?l.filter(CONTA[f]).length:0;var i=a.querySelector('i');if(i)i.remove();if(n)a.insertAdjacentHTML('beforeend','<i>'+(n>99?'99+':n)+'</i>')});
+}
+/* ---- cabeçalho e perfil ---- */
+function oculta(em){em=String(em||'');var p=em.split('@');if(p.length<2)return em;return p[0].slice(0,3)+'****'+p[0].slice(-1)+'@'+p[1]}
+function ocultaTel(t){t=String(t||'').replace(/\s/g,'');return t.length>5?t.slice(0,3)+'-****'+t.slice(-5):t}
+function nomeDe(){var m=EU.user_metadata||{};return m.nome||m.full_name||''}
+function prefs(){var p=window.BBPrefs?BBPrefs.ler():{},n=p.pais||'';try{n=new Intl.DisplayNames(['pt'],{type:'region'}).of(p.pais)}catch(e){}
+ var ln=p.idioma||'';try{ln=new Intl.DisplayNames(['pt'],{type:'language'}).of(p.idioma)}catch(e){}
+ return{pais:n||'—',moeda:p.moeda||'—',idioma:ln?ln.charAt(0).toUpperCase()+ln.slice(1):'—'}}
+function pinta(){
+ var nm=nomeDe(),em=EU.email||'',ini=(nm||em||'B').charAt(0).toUpperCase(),pr=prefs(),m=EU.user_metadata||{};
+ $('nome').textContent=nm||em;$('av').textContent=ini;$('pAv').textContent=ini;
+ $('ondeEstou').textContent='Estou em: '+pr.pais+' · '+pr.moeda;
+ $('dPais').textContent=pr.pais;$('dMoeda').textContent=pr.moeda;$('dIdioma').textContent=pr.idioma;
+ $('pNome').textContent=(nm||em).split(' ')[0];$('pPais').textContent=pr.pais;
+ $('pNomeC').textContent=nm||'Acrescentar';$('pEmail').textContent=oculta(em);$('pTel').textContent=m.telefone?ocultaTel(m.telefone):'Acrescentar';
+ $('eAtual').textContent=em;$('iNome').value=nm;$('iTel').value=m.telefone||'';
+}
+window.addEventListener('bb-prefs',function(){if(EU)pinta()});
+document.querySelectorAll('[data-prefs]').forEach(function(b){b.onclick=function(){if(window.BBPrefs)BBPrefs.abrir()}});
+$('pref').onclick=function(){if(window.BBPrefs)BBPrefs.abrir()};
+$('apoio').onclick=function(){location.href='ajuda.html'};
+function msg(id,t,ok){var m=$(id);m.className='ms'+(ok?' ok':'');m.textContent=t||''}
+async function guardarMeta(dados,id,b){b.disabled=true;var r=await sb.auth.updateUser({data:dados});b.disabled=false;if(r.error)return msg(id,r.error.message);EU=r.data.user||EU;pinta();msg(id,'✓ Guardado.',true)}
+$('gNome').onclick=function(){var v=$('iNome').value.trim();if(v.length<2)return msg('mNome','Escreva o seu nome.');guardarMeta({nome:v},'mNome',this)};
+$('gTel').onclick=function(){var v=$('iTel').value.trim();if(v.replace(/\D/g,'').length<7)return msg('mTel','Escreva o número completo.');guardarMeta({telefone:v},'mTel',this)};
+$('gPw').onclick=async function(){var a=$('iPw').value,b2=$('iPw2').value,b=this;
+ if(a.length<6)return msg('mPw','Escreva pelo menos 6 letras ou números.');if(a!==b2)return msg('mPw','As duas palavras-passe não são iguais.');
+ b.disabled=true;var r=await sb.auth.updateUser({password:a});b.disabled=false;
+ if(r.error)return msg('mPw',/different|same/i.test(r.error.message)?'A palavra-passe nova tem de ser diferente da antiga.':r.error.message);
+ $('iPw').value='';$('iPw2').value='';msg('mPw','✓ Palavra-passe alterada.',true)};
+$('gEm').onclick=async function(){var v=$('iEm').value.trim(),b=this;
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))return msg('mEm','Escreva um email válido.');
+ b.disabled=true;var r=await sb.auth.updateUser({email:v});b.disabled=false;
+ if(r.error)return msg('mEm',/registered|already/i.test(r.error.message)?'Este email já tem conta.':r.error.message);
+ msg('mEm','✓ Pedido feito. Abra o email que recebeu para confirmar o endereço novo.',true)};
+$('gAp').onclick=async function(){var b=this;if($('iAp').value.trim().toUpperCase()!=='APAGAR')return msg('mAp','Escreva APAGAR para confirmar.');
+ b.disabled=true;var r=await sb.rpc('apagar_minha_conta');if(r.error){b.disabled=false;return msg('mAp',r.error.message)}
+ try{await sb.auth.signOut({scope:'local'})}catch(e){}alert('A sua conta foi apagada.');location.replace('entrar.html')};
+$('cache').onclick=async function(){
+ if(!confirm('Apagar o cache deste aparelho? A sessão e as suas escolhas de país, idioma e moeda ficam.'))return;
+ var fica=['sb-dsfoqoeawvjafypycldz-auth-token','bb_prefs','carrinho'];
+ try{Object.keys(localStorage).forEach(function(x){if(fica.indexOf(x)<0)localStorage.removeItem(x)})}catch(e){}
+ try{sessionStorage.clear()}catch(e){}
+ try{if(window.caches){var ks=await caches.keys();await Promise.all(ks.map(function(x){return caches.delete(x)}))}}catch(e){}
+ alert('Cache apagado.');location.reload()};
+async function sair(){try{await sb.auth.signOut()}catch(e){}try{Object.keys(sessionStorage).forEach(function(x){if(/^bb-area:/.test(x))sessionStorage.removeItem(x)})}catch(e){}location.replace('entrar.html')}
+$('sair').onclick=sair;$('outra').onclick=sair;
+/* ---- favoritos, histórico, lojas ---- */
+function foto(p){if(p.image_url)return p.image_url;var a=arr(p.images)[0];return typeof a==='string'?a:(a&&(a.url||a.foto||a.src))||''}
+function din(v,m){return Number(v||0).toLocaleString('pt-PT',{maximumFractionDigits:2})+' '+(m||'MZN')}
+async function produtos(ids){if(!ids.length)return[];var r=await sb.from('products').select('*').in('id',ids.slice(0,60));var por={};(r.data||[]).forEach(function(p){por[String(p.id)]=p});return ids.map(function(i){return por[String(i)]}).filter(Boolean)}
+function grade(l,tirar){return'<div class="grd">'+l.map(function(p){var f=foto(p);return'<a href="produto-bbabilonia.html?id='+encodeURIComponent(p.id)+'">'+(f?'<img loading="lazy" alt="" src="'+esc(f)+'">':'<div class="sf"></div>')+'<span>'+esc(p.name||'Produto')+'</span><b>'+din(p.price,p.currency)+'</b>'+(tirar?'<button type="button" data-'+(tirar==='gos'?'tgos':'tfav')+'="'+esc(p.id)+'" aria-label="Apagar">🗑️</button>':'')+'</a>'}).join('')+'</div>'}
+async function favoritos(){var r=await sb.from('favoritos').select('produto_id,created_at').order('created_at',{ascending:false}).limit(60);
+ var l=await produtos((r.data||[]).map(function(x){return x.produto_id}));
+ $('cFav').innerHTML=l.length?grade(l,true):'<div class="vz">Ainda não tem favoritos. Toque no ❤️ na página de um produto para o guardar aqui.</div>'}
+async function gostei(){var r=await sb.rpc('bb_meus_gostos');if(r.error)throw r.error;
+ var l=await produtos((r.data||[]).map(String));
+ $('cGos').innerHTML=l.length?grade(l,'gos'):'<div class="vz">Ainda não gostou de nenhum produto. Toque no 🤍 por baixo de um produto na página inicial.</div>'}
+async function historico(){var ids=[];try{ids=JSON.parse(localStorage.getItem('bb_vistos')||'[]')}catch(e){}var l=await produtos(ids.slice(0,30));
+ $('cHis').innerHTML=l.length?grade(l,false)+'<div style="text-align:center;margin:6px 0 16px"><button type="button" id="limpaH" style="border:1px solid #ddd;background:#fff;border-radius:18px;padding:8px 16px">Limpar o histórico</button></div>':'<div class="vz">Os produtos que abrir aparecem aqui.</div>';
+ var b=$('limpaH');if(b)b.onclick=function(){localStorage.removeItem('bb_vistos');historico()}}
+async function lojas(){var r=await sb.from('lojas_seguidas').select('dono_id,created_at').order('created_at',{ascending:false}).limit(100);
+ var ids=(r.data||[]).map(function(x){return x.dono_id}),nomes={};
+ if(ids.length){var l=await sb.from('lojas').select('dono_id,nome').in('dono_id',ids);(l.data||[]).forEach(function(x){nomes[String(x.dono_id)]=x.nome})}
+ $('cLoj').innerHTML=ids.length?ids.map(function(i){var n=nomes[String(i)]||'Loja';return'<div class="lj"><span class="a">'+esc(n.charAt(0).toUpperCase())+'</span><a href="loja.html?f='+encodeURIComponent(i)+'">'+esc(n)+'</a><button type="button" data-tseg="'+esc(i)+'">Deixar de seguir</button></div>'}).join(''):'<div class="vz">Ainda não segue nenhuma loja. Toque em "Seguir" na página de uma loja.</div>'}
+document.addEventListener('click',async function(e){var t=e.target.closest&&e.target.closest('[data-tfav],[data-tseg],[data-tgos]');if(!t)return;e.preventDefault();e.stopPropagation();t.disabled=true;
+ if(t.hasAttribute('data-tgos')){await sb.rpc('bb_gosto',{p_produto:t.getAttribute('data-tgos')});try{Object.keys(sessionStorage).forEach(function(x){if(/^bbx-cartoes/.test(x))sessionStorage.removeItem(x)})}catch(er){}gostei()}else if(t.hasAttribute('data-tfav')){await sb.from('favoritos').delete().eq('produto_id',t.getAttribute('data-tfav'));favoritos()}else{await sb.from('lojas_seguidas').delete().eq('dono_id',t.getAttribute('data-tseg'));lojas()}},true);
+/* ---- páginas internas pelo #: o voltar do telemóvel fecha cada uma ---- */
+var VISTAS=['def','perfil','nome','tel','senha','email','apagar','legal','favoritos','gostei','historico','lojas'],CARREGA={favoritos:favoritos,gostei:gostei,historico:historico,lojas:lojas};
+function mostrar(){var h=location.hash.slice(1);VISTAS.forEach(function(v){$('v-'+v).classList.toggle('on',v===h)});
+ document.body.style.overflow=VISTAS.indexOf(h)>-1?'hidden':'';if(CARREGA[h]&&EU)CARREGA[h]().catch(function(){});
+ document.querySelectorAll('.ms').forEach(function(m){m.textContent=''})}
+window.addEventListener('hashchange',mostrar);
+document.querySelectorAll('[data-volta]').forEach(function(b){b.onclick=function(){if(history.length>1)history.back();else location.hash=''}});
+(async function(){
+ var s=(await sb.auth.getSession()).data.session;
+ if(!s){location.replace('entrar.html?voltar='+encodeURIComponent('/conta.html'));return}
+ EU=s.user;pinta();mostrar();pedidos().catch(function(){});
+ setTimeout(pinta,600);
+})();
+</script>
+</body>
+</html>
