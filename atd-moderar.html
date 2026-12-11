@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Atendimento · BBabilônia</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>if(!/^(admin|administrator)\./i.test(location.hostname))document.write('<script src="atd-sessao.js?v=1"><\/script>');</script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f2f3f5;color:#111}
+.top{position:sticky;top:0;z-index:5;background:#111;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px}
+.top button{width:38px;height:38px;border-radius:50%;border:0;background:#2a2a2a;color:#fff;font-size:20px;flex:none}.top b{font-size:17px}
+main{max-width:680px;margin:0 auto;padding:12px 12px 80px}
+.cx{background:#fff;border:1.5px solid #d4d4d8;border-radius:14px;padding:12px;margin-bottom:10px}
+.cx b{font-size:14.5px}.cx small{display:block;color:#6b7280;font-size:12px;margin-top:2px}.cx p{margin:6px 0 0;font-size:14px;white-space:pre-line;word-break:break-word}
+.tg{display:inline-block;font-size:11.5px;font-weight:800;border-radius:10px;padding:2px 8px;margin:6px 6px 0 0;background:#f3f4f6;color:#374151}
+.tg.r{background:#fee2e2;color:#991b1b}.tg.v{background:#d1fae5;color:#065f46}.tg.a{background:#fef3c7;color:#92400e}
+input,textarea,select{width:100%;padding:11px;border:1.5px solid #d4d4d8;border-radius:12px;font:inherit;font-size:16px;margin-top:6px;background:#fff;color:#111}
+textarea{min-height:70px}
+.bt{display:inline-block;border:0;border-radius:12px;padding:10px 14px;font:inherit;font-size:14px;font-weight:800;background:#111;color:#fff;margin-top:8px}
+.bt.l{background:#e5e7eb;color:#111}.bt.r{background:#dc2626;color:#fff}.bt.w{display:block;width:100%}.bt:disabled{opacity:.5}
+.er{color:#dc2626;font-size:14px;margin-top:6px}.ok{color:#059669;font-size:14px;margin-top:6px}.vz{text-align:center;color:#6b7280;padding:20px 6px;font-size:14px}
+.kp{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kp div{background:#fff;border:1.5px solid #d4d4d8;border-radius:14px;padding:12px;text-align:center}
+.kp b{display:block;font-size:26px}.kp span{font-size:12.5px;color:#6b7280}
+.im{width:56px;height:56px;border-radius:8px;object-fit:cover;background:#e5e7eb;flex:none}
+.ln{display:flex;gap:10px;align-items:flex-start}.ln>div{min-width:0;flex:1}
+.pts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.pts button{border:1.5px solid #d4d4d8;background:#fff;border-radius:10px;padding:8px 12px;font:inherit;font-weight:800}.pts button.on{background:#111;color:#fff;border-color:#111}
+</style>
+</head>
+<body>
+<div class="top"><button id="volta" aria-label="Voltar">&#8592;</button><b id="tit">Atendimento</b></div>
+<main id="app"><div class="vz">A carregar…</div></main>
+<script>
+var ADM=/^(admin|administrator)\./i.test(location.hostname);
+var sb=supabase.createClient('https://dsfoqoeawvjafypycldz.supabase.co','sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0',ADM?{}:(window.ATD_AUTH||{}));
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function erro(e){var m=String((e&&e.message)||e||'').replace(/^.*?exception:\s*/i,'');return /function|does not exist|PGRST202|42883/i.test(m)?'Falta correr o SQL da parte 4 no Supabase.':(m||'Algo falhou. Tente outra vez.')}
+function quando(d){if(!d)return'';var t=new Date(d);return t.toLocaleDateString('pt-PT',{day:'2-digit',month:'short'})+' '+t.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})}
+function cod(id){return String(id||'').replace(/-/g,'').slice(0,8).toUpperCase()}
+function din(v,m){return(Number(v)||0).toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+esc(m||'')}
+async function rpc(n,a){var r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data}
+var VISTAS={desempenho:'📈 O meu desempenho',infracoes:'🚩 Infrações dos fornecedores',fraude:'⚠️ Suspeita de fraude',links:'🔗 Links de pagamento',
+ bloqueadas:'🚫 Mensagens bloqueadas',avaliacoes:'⭐ Avaliações',pedidos:'📢 Pedidos dos clientes',eliminar:'🗑️ Eliminar loja'};
+var V=(location.hash||'').slice(1);if(!VISTAS[V])V='desempenho';
+$('tit').textContent=VISTAS[V];document.title=VISTAS[V].replace(/^\S+\s/,'')+' · BBabilônia';
+$('volta').onclick=function(){if(history.length>1)history.back();else location.href=ADM?'painel-admin.html':'atendimento.html'};
+function caixa(h){$('app').innerHTML=h}
+function falha(e){caixa('<div class="cx er">'+esc(erro(e))+'</div>')}
+
+/* 📈 O meu desempenho */
+async function desempenho(){var d;try{d=await rpc('bb_meu_desempenho')}catch(e){return falha(e)}
+ var tot=(d.bons||0)+(d.maus||0),nota=tot?Math.round(d.bons*100/tot):null;
+ caixa('<div class="kp"><div><b>'+(d.resolvidas_7||0)+'</b><span>resolvidas em 7 dias</span></div><div><b>'+(d.resolvidas_30||0)+'</b><span>resolvidas em 30 dias</span></div>'+
+  '<div><b>'+(d.abertas||0)+'</b><span>conversas abertas agora</span></div><div><b>'+(d.resposta_min==null?'—':d.resposta_min+' min')+'</b><span>tempo médio da 1.ª resposta</span></div></div>'+
+  '<div class="cx" style="margin-top:10px;text-align:center"><b style="font-size:16px">🏅 A minha nota</b><div style="font-size:34px;font-weight:900;margin:6px 0">'+(nota==null?'—':nota+'%')+'</div>'+
+  '<small>👍 '+(d.bons||0)+' · 👎 '+(d.maus||0)+' (avaliações dos clientes no fim das conversas)</small></div>')}
+
+/* 🚩 Infrações */
+var LOJA=null,PTS=0;
+async function infracoes(){
+ caixa('<div class="cx"><b>Procurar a loja</b><input id="q" placeholder="Nome da loja ou email do fornecedor"><div id="res"></div></div><div id="det"></div><h3 style="font-size:15px;margin:14px 2px 8px">Últimas infrações</h3><div id="ult"><div class="vz">A carregar…</div></div>');
+ var t=null;$('q').oninput=function(){clearTimeout(t);var v=this.value.trim();t=setTimeout(function(){procurarLoja(v,'res',escolherLoja)},350)};
+ try{ultimas(await rpc('bb_infracoes',{p_loja:null}))}catch(e){$('ult').innerHTML='<div class="cx er">'+esc(erro(e))+'</div>'}}
+function ultimas(l){$('ult').innerHTML=l.length?l.map(function(i){return'<div class="cx"><b>'+esc(i.loja||'Loja')+'</b> <span class="tg r">'+i.pontos+' ponto(s)</span><p>'+esc(i.motivo)+'</p><small>'+quando(i.em)+' · por '+esc(i.por)+(i.order_id?' · pedido #'+esc(cod(i.order_id)):'')+'</small></div>'}).join(''):'<div class="vz">Ainda não há infrações.</div>'}
+async function procurarLoja(v,onde,ao){var el=$(onde);if(v.length<2){el.innerHTML='';return}
+ try{var l=await rpc('bb_lojas_procurar',{p_q:v})}catch(e){el.innerHTML='<div class="er">'+esc(erro(e))+'</div>';return}
+ el.innerHTML=l.length?l.map(function(x){return'<button type="button" class="cx" style="display:block;width:100%;text-align:left;margin:8px 0 0;font:inherit" data-lj="'+esc(x.id)+'"><b>'+esc(x.nome)+'</b><small>'+esc(x.email||'')+(x.local?' · '+esc(x.local):'')+' · '+esc(x.estado||'')+'</small>'+(x.pontos?'<span class="tg r">'+x.pontos+' pontos em 90 dias</span>':'')+'</button>'}).join(''):'<div class="vz">Nenhuma loja encontrada.</div>';
+ el.querySelectorAll('[data-lj]').forEach(function(b){b.onclick=function(){ao(l.filter(function(x){return x.id===b.dataset.lj})[0])}})}
+function escolherLoja(x){LOJA=x;PTS=0;$('res').innerHTML='';$('q').value='';
+ $('det').innerHTML='<div class="cx"><b>🚩 Infração para '+esc(x.nome)+'</b><small>Pontos nos últimos 90 dias: '+(x.pontos||0)+'. Com 12 pontos o dono é avisado para bloquear a loja.</small>'+
+  '<div class="pts">'+[1,2,3,5,8,12].map(function(n){return'<button type="button" data-pt="'+n+'">'+n+'</button>'}).join('')+'</div>'+
+  '<textarea id="mot" maxlength="300" placeholder="Motivo (ex.: enviou um produto diferente do anunciado)"></textarea><input id="ped" placeholder="Número do pedido (opcional)">'+
+  '<div class="er" id="m"></div><button class="bt r w" id="ok">🚩 Registar infração</button></div>';
+ $('det').querySelectorAll('[data-pt]').forEach(function(b){b.onclick=function(){PTS=+b.dataset.pt;$('det').querySelectorAll('[data-pt]').forEach(function(z){z.classList.toggle('on',z===b)})}});
+ $('ok').onclick=async function(){var m=$('m');m.className='er';m.textContent='';if(!PTS)return m.textContent='Escolha os pontos.';this.disabled=true;
+  try{var r=await rpc('bb_infracao_add',{p_loja:LOJA.id,p_motivo:$('mot').value,p_pontos:PTS,p_order:$('ped').value});m.className='ok';m.textContent='✅ Registada. A loja tem agora '+r.total+' pontos em 90 dias. O fornecedor foi avisado.';this.remove();ultimas(await rpc('bb_infracoes',{p_loja:null}))}
+  catch(e){this.disabled=false;m.textContent=erro(e)}}}
+
+/* ⚠️ Suspeita de fraude */
+async function fraude(){
+ caixa('<div class="cx"><b>Travar uma encomenda</b><small>Enquanto a suspeita estiver aberta, o dinheiro desta encomenda não é libertado ao fornecedor.</small><input id="ped" placeholder="Número do pedido (ex.: A1B2C3D4)"><textarea id="mot" maxlength="500" placeholder="Porque suspeita? (ex.: pagamento com dados de outra pessoa)"></textarea><div class="er" id="m"></div><button class="bt r w" id="ok">⚠️ Travar a encomenda</button></div><div id="lst"><div class="vz">A carregar…</div></div>');
+ $('ok').onclick=async function(){var m=$('m');m.className='er';m.textContent='';this.disabled=true;
+  try{await rpc('bb_suspeita_add',{p_order:$('ped').value,p_motivo:$('mot').value});m.className='ok';m.textContent='✅ Encomenda travada. O dono e os superiores foram avisados.';$('ped').value='';$('mot').value='';listaFraude()}catch(e){m.textContent=erro(e)}this.disabled=false};
+ listaFraude()}
+async function listaFraude(){var l;try{l=await rpc('bb_suspeitas')}catch(e){$('lst').innerHTML='<div class="cx er">'+esc(erro(e))+'</div>';return}
+ $('lst').innerHTML=l.length?l.map(function(s){return'<div class="cx"><b>Pedido #'+esc(cod(s.order_id))+'</b> '+(s.fechado_em?'<span class="tg v">✅ Resolvida</span>':'<span class="tg r">🔒 Travada</span>')+
+  '<small>'+(s.cliente?esc(s.cliente)+' · ':'')+(s.total!=null?din(s.total,s.moeda)+' · ':'')+quando(s.em)+' · por '+esc(s.por)+'</small><p>'+esc(s.motivo)+'</p>'+
+  (s.fechado_em?'<small>Decisão de '+esc(s.fechado_por)+': '+esc(s.decisao)+'</small>':'<textarea data-dc="'+esc(s.id)+'" placeholder="Decisão (ex.: verificado com o cliente, está tudo certo)"></textarea><button class="bt" data-fc="'+esc(s.id)+'">✅ Resolver e destravar</button>')+'</div>'}).join(''):'<div class="vz">Nenhuma suspeita. 👍</div>';
+ $('lst').querySelectorAll('[data-fc]').forEach(function(b){b.onclick=async function(){var t=$('lst').querySelector('[data-dc="'+b.dataset.fc+'"]').value;b.disabled=true;
+  try{await rpc('bb_suspeita_fechar',{p_id:b.dataset.fc,p_decisao:t});listaFraude()}catch(e){b.disabled=false;alert(erro(e))}}})}
+
+/* 🔗 Links de pagamento */
+async function links(){caixa('<div class="cx"><input id="q" placeholder="Procurar por produto, loja ou número do link"></div><div id="lst"><div class="vz">A carregar…</div></div>');
+ var t=null;$('q').oninput=function(){clearTimeout(t);var v=this.value.trim();t=setTimeout(function(){listaLinks(v)},350)};listaLinks('')}
+async function listaLinks(q){var l;try{l=await rpc('bb_links_atd',{p_q:q})}catch(e){$('lst').innerHTML='<div class="cx er">'+esc(erro(e))+'</div>';return}
+ var E={por_pagar:['a','⏳ Por pagar'],pago:['v','✅ Pago'],cancelado:['r','✖ Anulado']};
+ $('lst').innerHTML=l.length?l.map(function(k){var e=E[k.estado]||['',k.estado];return'<div class="cx"><div class="ln">'+(k.foto?'<img class="im" src="'+esc(k.foto)+'" alt="">':'')+'<div><b>'+esc(k.descricao)+'</b><small>'+esc(k.loja||'Loja')+' → '+esc(k.cliente||'cliente')+' · '+quando(k.criado)+' · #'+esc(cod(k.id))+'</small>'+
+  '<span class="tg '+e[0]+'">'+e[1]+'</span><span class="tg">'+din(k.total,k.moeda)+'</span>'+(k.tipo==='digital'?'<span class="tg">💾 digital</span>':'')+
+  (k.estado==='por_pagar'?'<button class="bt r" data-an="'+esc(k.id)+'">✖ Anular este link</button>':'')+'</div></div></div>'}).join(''):'<div class="vz">Nenhum link encontrado.</div>';
+ $('lst').querySelectorAll('[data-an]').forEach(function(b){b.onclick=async function(){var m=prompt('Porque anula este link? (o fornecedor e o cliente são avisados)');if(!m)return;b.disabled=true;
+  try{await rpc('bb_link_anular',{p_id:b.dataset.an,p_motivo:m});listaLinks($('q').value.trim())}catch(e){b.disabled=false;alert(erro(e))}}})}
+
+/* 🚫 Mensagens bloqueadas */
+async function bloqueadas(){var d;try{d=await rpc('bb_bloqueadas')}catch(e){return falha(e)}
+ caixa((d.quem.length?'<div class="cx"><b>Quem mais tenta passar contactos (30 dias)</b>'+d.quem.map(function(q){return'<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f3f4f6;font-size:14px"><span>'+esc(q.email)+'</span><b>'+q.n+'×</b></div>'}).join('')+'</div>':'')+
+  (d.lista.length?d.lista.map(function(m){return'<div class="cx"><b>'+esc(m.email||'—')+'</b><small>'+quando(m.em)+(m.pagina?' · '+esc(m.pagina):'')+'</small><p>'+esc(m.texto)+'</p>'+(m.motivo?'<span class="tg r">'+esc(m.motivo)+'</span>':'')+'</div>'}).join(''):'<div class="vz">Nenhuma mensagem bloqueada nos últimos 30 dias. 👍</div>'))}
+
+/* ⭐ Avaliações */
+async function avaliacoes(){caixa('<div class="cx"><input id="q" placeholder="Procurar no comentário, produto ou nome"></div><div id="lst"><div class="vz">A carregar…</div></div>');
+ var t=null;$('q').oninput=function(){clearTimeout(t);var v=this.value.trim();t=setTimeout(function(){listaAval(v)},350)};listaAval('')}
+async function listaAval(q){var l;try{l=await rpc('bb_avaliacoes_atd',{p_q:q})}catch(e){$('lst').innerHTML='<div class="cx er">'+esc(erro(e))+'</div>';return}
+ $('lst').innerHTML=l.length?l.map(function(a){var f=Array.isArray(a.fotos)?a.fotos:[];return'<div class="cx"><b>'+'★★★★★'.slice(0,a.estrelas||0)+'<span style="color:#d4d4d8">'+'★★★★★'.slice(a.estrelas||0)+'</span> '+esc(a.nome||'Cliente')+'</b><small>'+esc(a.item||'')+' · '+quando(a.em)+'</small>'+(a.comentario?'<p>'+esc(a.comentario)+'</p>':'')+
+  (f.length?'<div style="display:flex;gap:6px;margin-top:6px">'+f.slice(0,4).map(function(u){return'<img class="im" src="'+esc(typeof u==='string'?u:(u&&u.url)||'')+'" alt="">'}).join('')+'</div>':'')+
+  '<button class="bt r" data-ap="'+esc(a.id)+'">🗑️ Apagar avaliação</button></div>'}).join(''):'<div class="vz">Nenhuma avaliação encontrada.</div>';
+ $('lst').querySelectorAll('[data-ap]').forEach(function(b){b.onclick=async function(){var m=prompt('Porque apaga esta avaliação? (ex.: falsa, ofensiva)');if(!m)return;b.disabled=true;
+  try{await rpc('bb_avaliacao_apagar',{p_id:b.dataset.ap,p_motivo:m});listaAval($('q').value.trim())}catch(e){b.disabled=false;alert(erro(e))}}})}
+
+/* 📢 Pedidos dos clientes */
+async function pedidos(){var l;try{l=await rpc('bb_pedidos_publicos_atd')}catch(e){return falha(e)}
+ caixa(l.length?l.map(function(p){var f=Array.isArray(p.fotos)?p.fotos:[];return'<div class="cx"><div class="ln">'+(f[0]?'<img class="im" src="'+esc(typeof f[0]==='string'?f[0]:(f[0]&&f[0].url)||'')+'" alt="">':'')+'<div><b>'+esc(p.titulo)+'</b><small>'+esc(p.cliente||'cliente')+' · '+quando(p.em)+(p.pais?' · '+esc(p.pais):'')+' · '+(p.ofertas||0)+' oferta(s)</small>'+
+  (p.descricao?'<p>'+esc(p.descricao)+'</p>':'')+'<button class="bt r" data-rm="'+esc(p.id)+'">🗑️ Remover publicação</button></div></div></div>'}).join(''):'<div class="vz">Não há publicações abertas.</div>');
+ $('app').querySelectorAll('[data-rm]').forEach(function(b){b.onclick=async function(){var m=prompt('Porque remove esta publicação? (o cliente é avisado)');if(!m)return;b.disabled=true;
+  try{await rpc('bb_pedido_publico_remover',{p_id:b.dataset.rm,p_motivo:m});pedidos()}catch(e){b.disabled=false;alert(erro(e))}}})}
+
+/* 🗑️ Eliminar loja */
+async function eliminar(){caixa('<div class="cx"><b>Procurar a loja</b><small>A loja desaparece da plataforma como se nunca tivesse existido: produtos, conversas, links por pagar, seguidores e funcionários. As encomendas já pagas ficam guardadas.</small><input id="q" placeholder="Nome da loja ou email do fornecedor"><div id="res"></div></div><div id="det"></div>');
+ var t=null;$('q').oninput=function(){clearTimeout(t);var v=this.value.trim();t=setTimeout(function(){procurarLoja(v,'res',function(x){$('res').innerHTML='';$('q').value='';
+  $('det').innerHTML='<div class="cx" style="border-color:#dc2626"><b>🗑️ Eliminar '+esc(x.nome)+'</b><small>'+esc(x.email||'')+(x.local?' · '+esc(x.local):'')+'</small><textarea id="mot" maxlength="300" placeholder="Motivo (ex.: loja falsa, documentos falsificados)"></textarea>'+
+   '<input id="cf" placeholder="Escreva ELIMINAR para confirmar" autocapitalize="characters"><div class="er" id="m"></div><button class="bt r w" id="ok">🗑️ Eliminar para sempre</button></div>';
+  $('ok').onclick=async function(){var m=$('m');m.className='er';m.textContent='';if($('cf').value.trim().toUpperCase()!=='ELIMINAR')return m.textContent='Escreva ELIMINAR para confirmar.';this.disabled=true;
+   try{var r=await rpc('bb_loja_eliminar',{p_loja:x.id,p_motivo:$('mot').value});$('det').innerHTML='<div class="cx ok">✅ A loja «'+esc(r.loja)+'» foi eliminada da plataforma.'+(r.produtos!=null?'<br>Produtos: '+r.produtos+' · Conversas: '+(r.conversas||0)+' · Links: '+(r.links||0):'')+'</div>'}
+   catch(e){this.disabled=false;m.textContent=erro(e)}}})},350)}}
+
+({desempenho:desempenho,infracoes:infracoes,fraude:fraude,links:links,bloqueadas:bloqueadas,avaliacoes:avaliacoes,pedidos:pedidos,eliminar:eliminar})[V]();
+window.addEventListener('hashchange',function(){location.reload()});
+</script>
+</body>
+</html>
