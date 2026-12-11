@@ -33,7 +33,10 @@
   d.head.appendChild(css);
 
   function bandeira(c) { return /^[A-Z]{2}$/.test(c) ? String.fromCodePoint(127397 + c.charCodeAt(0), 127397 + c.charCodeAt(1)) : ""; }
-  function nomePais(c) { try { return (nomes && nomes.of(c)) || c; } catch (e) { return c; } }
+  /* (11/12/2026) telemóveis antigos não sabem os nomes dos países nem mostram o emoji 🤍: nomes aqui e coração desenhado */
+  var PAISES = {MZ:"Moçambique",TZ:"Tanzânia",ZA:"África do Sul",AO:"Angola",MW:"Malawi",ZM:"Zâmbia",ZW:"Zimbabué",SZ:"Essuatíni",LS:"Lesoto",BW:"Botsuana",NA:"Namíbia",MG:"Madagáscar",KE:"Quénia",UG:"Uganda",RW:"Ruanda",BI:"Burundi",CD:"Congo (RDC)",CG:"Congo",ET:"Etiópia",SO:"Somália",NG:"Nigéria",GH:"Gana",CI:"Costa do Marfim",SN:"Senegal",CM:"Camarões",EG:"Egito",MA:"Marrocos",DZ:"Argélia",TN:"Tunísia",CV:"Cabo Verde",GW:"Guiné-Bissau",ST:"São Tomé e Príncipe",MU:"Maurícia",SC:"Seicheles",KM:"Comores",CN:"China",HK:"Hong Kong",TW:"Taiwan",JP:"Japão",KR:"Coreia do Sul",IN:"Índia",PK:"Paquistão",BD:"Bangladesh",VN:"Vietname",TH:"Tailândia",ID:"Indonésia",MY:"Malásia",AE:"Emirados Árabes Unidos",SA:"Arábia Saudita",TR:"Turquia",PT:"Portugal",BR:"Brasil",US:"Estados Unidos",GB:"Reino Unido",FR:"França",DE:"Alemanha",IT:"Itália",ES:"Espanha",NL:"Países Baixos",BE:"Bélgica",CH:"Suíça",CA:"Canadá",AU:"Austrália",RU:"Rússia"};
+  function nomePais(c) { var n = ""; try { n = nomes ? nomes.of(c) : ""; } catch (e) {} return (n && n !== c) ? n : (PAISES[c] || c); }
+  function coracao(on) { return on ? '<svg viewBox="0 0 24 24" width="19" height="19" style="display:inline-block;vertical-align:-4px" aria-hidden="true"><path fill="#dc2626" d="M12 21s-7.5-4.6-10-9.3C.4 8.5 2.3 4.5 6.1 4.5c2.3 0 3.9 1.3 5.9 3.6 2-2.3 3.6-3.6 5.9-3.6 3.8 0 5.7 4 4.1 7.2C19.5 16.4 12 21 12 21z"/></svg>' : '<svg viewBox="0 0 24 24" width="19" height="19" style="display:inline-block;vertical-align:-4px" aria-hidden="true"><path fill="none" stroke="#374151" stroke-width="2" d="M12 20s-7-4.3-9.2-8.7C1.4 8.4 3.1 5.5 6.2 5.5c2.1 0 3.6 1.3 5.8 3.8 2.2-2.5 3.7-3.8 5.8-3.8 3.1 0 4.8 2.9 3.4 5.8C19 15.7 12 20 12 20z"/></svg>'; }
   function token() { try { var s = JSON.parse(localStorage.getItem(SK) || "null"); if (s && s.currentSession) s = s.currentSession; return s && s.access_token ? s.access_token : null; } catch (e) { return null; } }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function num(v) { return Number(v || 0).toLocaleString("pt-PT", { maximumFractionDigits: 2 }); }
@@ -86,7 +89,7 @@
       } else pr.classList.add("bbx-seta");
       var c = String(x.pais || "").toUpperCase(), w = d.createElement("div"); w.className = "bbx";
       w.innerHTML = (c ? '<span class="pf" title="Loja de ' + esc(nomePais(c)) + '">' + bandeira(c) + " " + esc(nomePais(c)) + "</span>" : "") + '<div class="bbx-moq">MOQ: <b>' + (Number(x.moq) > 1 ? Math.floor(Number(x.moq)) : 1) + "</b></div>" + estrelas(x);
-      var ac = d.createElement("div"); ac.className = "bbx-acc"; ac.innerHTML = '<button type="button" class="' + (x.eu ? "on" : "") + '" data-bbx-gosto="' + esc(id) + '">' + (x.eu ? "❤️" : "🤍") + " " + (Number(x.gostos) || 0) + '</button>' +
+      var ac = d.createElement("div"); ac.className = "bbx-acc"; ac.innerHTML = '<button type="button" class="' + (x.eu ? "on" : "") + '" data-bbx-gosto="' + esc(id) + '">' + coracao(x.eu) + " " + (Number(x.gostos) || 0) + '</button>' +
         '<button type="button" aria-label="Partilhar" title="Partilhar" data-bbx-part="' + esc(id) + '"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M14 4.5v4.1C7.6 9.3 4.2 13.2 3 19.5c2.4-3.4 5.8-5 11-5v4.2l7-7.1-7-7.1z"/></svg></button>';
       depois.insertAdjacentElement("afterend", w);
       pr.parentNode.appendChild(ac);
@@ -111,7 +114,7 @@
     try {
       var r = await fetch(SB + "/rest/v1/rpc/bb_gosto", { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ p_produto: id }) });
       var j = await r.json();
-      if (r.ok && j) { if (INFO[id]) { INFO[id].eu = j.gosto; INFO[id].gostos = j.total; guardar(); } b.classList.toggle("on", !!j.gosto); b.textContent = (j.gosto ? "❤️" : "🤍") + " " + (Number(j.total) || 0); }
+      if (r.ok && j) { if (INFO[id]) { INFO[id].eu = j.gosto; INFO[id].gostos = j.total; guardar(); } b.classList.toggle("on", !!j.gosto); b.innerHTML = coracao(j.gosto) + " " + (Number(j.total) || 0); }
       else toast("Não foi possível guardar o gosto.");
     } catch (x) { toast("Sem ligação. Tente outra vez."); }
     b.__ocupado = 0;

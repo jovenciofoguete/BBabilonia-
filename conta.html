@@ -208,7 +208,7 @@ async function favoritos(){var r=await sb.from('favoritos').select('produto_id,c
  $('cFav').innerHTML=l.length?grade(l,true):'<div class="vz">Ainda não tem favoritos. Toque no ❤️ na página de um produto para o guardar aqui.</div>'}
 async function gostei(){var r=await sb.rpc('bb_meus_gostos');if(r.error)throw r.error;
  var l=await produtos((r.data||[]).map(String));
- $('cGos').innerHTML=l.length?grade(l,'gos'):'<div class="vz">Ainda não gostou de nenhum produto. Toque no 🤍 por baixo de um produto na página inicial.</div>'}
+ $('cGos').innerHTML=l.length?grade(l,'gos'):'<div class="vz">Ainda não gostou de nenhum produto. Toque no coração por baixo de um produto na página inicial.</div>'}
 async function historico(){var ids=[];try{ids=JSON.parse(localStorage.getItem('bb_vistos')||'[]')}catch(e){}var l=await produtos(ids.slice(0,30));
  $('cHis').innerHTML=l.length?grade(l,false)+'<div style="text-align:center;margin:6px 0 16px"><button type="button" id="limpaH" style="border:1px solid #ddd;background:#fff;border-radius:18px;padding:8px 16px">Limpar o histórico</button></div>':'<div class="vz">Os produtos que abrir aparecem aqui.</div>';
  var b=$('limpaH');if(b)b.onclick=function(){localStorage.removeItem('bb_vistos');historico()}}

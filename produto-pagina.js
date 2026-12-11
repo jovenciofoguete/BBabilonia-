@@ -57,7 +57,8 @@
 
   /* (11/12/2026) preço: sem desconto numa seta amarela fina; com desconto o preço antigo riscado bem preto, o novo em vermelho
      e a barra vermelha do desconto. Por baixo: ❤️ Gosto e ↗ Partilhar (link com foto, nome e preço) */
-  function nomePais(c) { try { return new Intl.DisplayNames(["pt"], { type: "region" }).of(c) || c; } catch (e) { return c; } }
+  var PAISES = {MZ:"Moçambique",TZ:"Tanzânia",ZA:"África do Sul",AO:"Angola",MW:"Malawi",ZM:"Zâmbia",ZW:"Zimbabué",SZ:"Essuatíni",LS:"Lesoto",BW:"Botsuana",NA:"Namíbia",MG:"Madagáscar",KE:"Quénia",UG:"Uganda",RW:"Ruanda",BI:"Burundi",CD:"Congo (RDC)",CG:"Congo",ET:"Etiópia",SO:"Somália",NG:"Nigéria",GH:"Gana",CI:"Costa do Marfim",SN:"Senegal",CM:"Camarões",EG:"Egito",MA:"Marrocos",DZ:"Argélia",TN:"Tunísia",CV:"Cabo Verde",GW:"Guiné-Bissau",ST:"São Tomé e Príncipe",MU:"Maurícia",SC:"Seicheles",KM:"Comores",CN:"China",HK:"Hong Kong",TW:"Taiwan",JP:"Japão",KR:"Coreia do Sul",IN:"Índia",PK:"Paquistão",BD:"Bangladesh",VN:"Vietname",TH:"Tailândia",ID:"Indonésia",MY:"Malásia",AE:"Emirados Árabes Unidos",SA:"Arábia Saudita",TR:"Turquia",PT:"Portugal",BR:"Brasil",US:"Estados Unidos",GB:"Reino Unido",FR:"França",DE:"Alemanha",IT:"Itália",ES:"Espanha",NL:"Países Baixos",BE:"Bélgica",CH:"Suíça",CA:"Canadá",AU:"Austrália",RU:"Rússia"};
+  function nomePais(c) { var n = ""; try { n = new Intl.DisplayNames(["pt"], { type: "region" }).of(c); } catch (e) {} return (n && n !== c) ? n : (PAISES[c] || c); }
   function fotosTodas(p) {
     var l = [], im = p.images;
     if (p.image_url) l.push(p.image_url);

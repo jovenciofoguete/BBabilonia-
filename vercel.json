@@ -13,6 +13,10 @@
       }
     },
     {
+      "src": "^/modelo-imagem/([A-Za-z0-9._-]+)$",
+      "dest": "/api/modelo?f=$1"
+    },
+    {
       "src": "^/p/([0-9a-fA-F-]{36})/?$",
       "dest": "/api/p?id=$1"
     },

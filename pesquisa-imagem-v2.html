@@ -78,7 +78,7 @@ function fotosDe(p){
 function carregarModelo(){
   if(modelo) return Promise.resolve(modelo);
   estado("A preparar o reconhecimento de objetos (só a primeira vez)…");
-  return mobilenet.load({version: 2, alpha: 1.0}).then(function(m){ modelo = m; return m; });
+  return mobilenet.load({version: 2, alpha: 1.0, modelUrl: "/modelo-imagem/model.json", inputRange: [0, 1]}).catch(function(){ return mobilenet.load({version: 2, alpha: 1.0}); }).then(function(m){ modelo = m; return m; });
 }
 
 function carregarProdutos(){

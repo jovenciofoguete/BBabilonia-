@@ -44,14 +44,15 @@
   document.head.appendChild(css);
 
   var box = document.createElement("div"); box.className = "bbp-bts";
-  box.innerHTML = '<button id="bbp-fav" aria-label="Guardar nos favoritos" title="Favoritos">🤍</button><button id="bbp-den" aria-label="Denunciar este produto" title="Denunciar">🚩</button>';
+  box.innerHTML = '<button id="bbp-fav" aria-label="Guardar nos favoritos" title="Favoritos"></button><button id="bbp-den" aria-label="Denunciar este produto" title="Denunciar">🚩</button>';
   var toastEl = document.createElement("div"); toastEl.className = "bbp-toast";
   document.body.appendChild(box); document.body.appendChild(toastEl);
   function toast(h) { toastEl.innerHTML = h; toastEl.style.display = "block"; clearTimeout(toastEl._t); toastEl._t = setTimeout(function () { toastEl.style.display = "none"; }, 3500); }
   function precisaEntrar(o) { toast("Entre na sua conta para " + o + '. <a href="conta.html">Entrar ›</a>'); }
 
   var fav = false, bf = document.getElementById("bbp-fav");
-  function pinta() { bf.textContent = fav ? "❤️" : "🤍"; bf.setAttribute("aria-label", fav ? "Tirar dos favoritos" : "Guardar nos favoritos"); }
+  function pinta() { bf.innerHTML = fav ? '<svg viewBox="0 0 24 24" width="24" height="24" style="display:block;margin:auto" aria-hidden="true"><path fill="#dc2626" d="M12 21s-7.5-4.6-10-9.3C.4 8.5 2.3 4.5 6.1 4.5c2.3 0 3.9 1.3 5.9 3.6 2-2.3 3.6-3.6 5.9-3.6 3.8 0 5.7 4 4.1 7.2C19.5 16.4 12 21 12 21z"/></svg>' : '<svg viewBox="0 0 24 24" width="24" height="24" style="display:block;margin:auto" aria-hidden="true"><path fill="none" stroke="#374151" stroke-width="2" d="M12 20s-7-4.3-9.2-8.7C1.4 8.4 3.1 5.5 6.2 5.5c2.1 0 3.6 1.3 5.8 3.8 2.2-2.5 3.7-3.8 5.8-3.8 3.1 0 4.8 2.9 3.4 5.8C19 15.7 12 20 12 20z"/></svg>'; bf.setAttribute("aria-label", fav ? "Tirar dos favoritos" : "Guardar nos favoritos"); }
+  pinta();
   (async function () {
     if (!sessao()) return;
     try { var r = await api("favoritos?select=produto_id&produto_id=eq." + encodeURIComponent(id)); fav = !!(r && r.length); pinta(); } catch (e) {}

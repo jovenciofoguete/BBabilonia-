@@ -10,7 +10,7 @@
   function carregarModelo(){
     if(modelo) return Promise.resolve(modelo);
     if(!aCarregar){
-      aCarregar = mobilenet.load({version:2, alpha:1.0}).then(async m => {
+      aCarregar = mobilenet.load({version:2, alpha:1.0, modelUrl:"/modelo-imagem/model.json", inputRange:[0,1]}).catch(() => mobilenet.load({version:2, alpha:1.0})).then(async m => { /* (11/12/2026) modelo do próprio site; se falhar, o do Google */
         const z = tf.zeros([LADO,LADO,3]);
         const t = m.infer(z, true); await t.data(); t.dispose(); z.dispose(); // aquecer
         modelo = m;

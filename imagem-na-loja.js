@@ -100,6 +100,8 @@
         var m = null, daRede = false;
         try { m = await mobilenet.load({ version: 2, alpha: 1.0, modelUrl: MOD_IDB, inputRange: [0, 1] }); }
         catch (e) { m = null; }
+        /* (11/12/2026) modelo servido pelo próprio site (funciona em todos os telemóveis); se falhar, o do Google */
+        if (!m) { try { m = await mobilenet.load({ version: 2, alpha: 1.0, modelUrl: "/modelo-imagem/model.json", inputRange: [0, 1] }); daRede = true; } catch (e) { m = null; } }
         if (!m) { m = await mobilenet.load({ version: 2, alpha: 1.0 }); daRede = true; }
         await aquecer(m, 2);                       // o 1.º resultado usa 2 imagens (foto + espelho)
         modeloRapido = m;
