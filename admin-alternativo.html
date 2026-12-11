@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>BBabilônia</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f2f3f5;color:#111}
+.top{position:sticky;top:0;z-index:5;background:#111;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px}
+.top button{width:38px;height:38px;border-radius:50%;border:0;background:#2a2a2a;color:#fff;font-size:20px}.top b{font-size:17px}.top small{display:block;color:#bbb;font-size:12px;font-weight:400}
+main{max-width:640px;margin:0 auto;padding:12px 12px 80px}
+.cx{background:#fff;border:1.5px solid #d4d4d8;border-radius:14px;padding:14px;margin-bottom:12px}
+.lb{font-size:12.5px;color:#6b7280;font-weight:700;margin-bottom:6px}
+.fx{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;word-break:break-all}
+.fx span{flex:none;font-size:11.5px;font-weight:800;background:#f3f4f6;border-radius:12px;padding:3px 9px;color:#374151}
+input{width:100%;padding:13px;border:1.5px solid #111;border-radius:12px;font:inherit;font-size:16px;background:#fff;color:#111}
+input:disabled{border-color:#d4d4d8;color:#6b7280;background:#f9fafb}
+.bt{display:block;width:100%;border:0;border-radius:12px;padding:13px;font:inherit;font-size:15px;font-weight:800;background:#111;color:#fff;margin-top:10px}
+.bt.l{background:#fee2e2;color:#991b1b}.bt:disabled{opacity:.5}
+.nota{font-size:12.5px;color:#6b7280;line-height:1.45;margin:8px 2px 0}
+.m{font-size:14px;margin-top:8px;color:#dc2626}.m.ok{color:#047857}.m:empty{display:none}.vz{text-align:center;color:#6b7280;padding:24px}
+</style>
+</head>
+<body>
+<div class="top"><button id="volta" aria-label="Voltar">&#8592;</button></div>
+<main id="app"><div class="vz">A carregar…</div></main>
+<script>
+var sb=supabase.createClient('https://dsfoqoeawvjafypycldz.supabase.co','sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0');
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function erro(e){var t=String((e&&e.message)||e||'');return /function|exist/i.test(t)?'Falta correr o SQL no Supabase.':(t.replace(/^.*?exception:\s*/i,'')||'Algo falhou. Tente outra vez.')}
+$('volta').onclick=function(){if(history.length>1)history.back();else location.href='painel-admin.html'};
+var D=null;
+async function carregar(){
+ var r=await sb.rpc('bb_admin_alt_ver');
+ if(r.error){$('app').innerHTML='<div class="cx m">'+esc(erro(r.error))+'</div>';return}
+ D=r.data||{};desenhar();
+}
+function desenhar(){
+ var pode=!!D.posso_mudar;
+ $('app').innerHTML=
+  '<div class="cx">'+
+  '<input id="em" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" value="'+esc(D.alternativo||'')+'"'+(pode?'':' disabled')+'>'+
+  (pode?'<button class="bt" id="gd" type="button">💾 Guardar</button>'+(D.alternativo?'<button class="bt l" id="rm" type="button">🗑️ Tirar</button>':''):'')+
+  '<p class="m" id="ms"></p></div>';
+ if(!pode)return;
+ $('gd').onclick=function(){guardar($('em').value.trim())};
+ if($('rm'))$('rm').onclick=function(){if(confirm('Tirar?'))guardar('')};
+}
+async function guardar(v){
+ var m=$('ms');m.className='m';m.textContent='';
+ if(v&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){m.textContent='Inválido.';return}
+ if(v&&D.alternativo&&v.toLowerCase()!==String(D.alternativo).toLowerCase()&&!confirm('Trocar?'))return;
+ document.querySelectorAll('.bt').forEach(function(b){b.disabled=true});
+ var r=await sb.rpc('bb_admin_alt_mudar',{p_email:v});
+ if(r.error){document.querySelectorAll('.bt').forEach(function(b){b.disabled=false});m.textContent=erro(r.error);return}
+ await carregar();var n=$('ms');if(n){n.className='m ok';n.textContent='✅ Feito.'}
+}
+(async function(){var s=(await sb.auth.getSession()).data.session;if(!s){location.href='/';return}carregar()})();
+</script>
+</body>
+</html>
