@@ -44,6 +44,10 @@ svg.i{width:26px;height:26px;fill:none;stroke:#222;stroke-width:1.6;stroke-linec
 .bt.v{background:#b91c1c}.bt:disabled{opacity:.5}
 .ms{min-height:20px;margin-top:10px;font-size:14px;color:#b91c1c}.ms.ok{color:#047857}
 .nt{font-size:13.5px;color:#666;line-height:1.45}
+.av{overflow:hidden;position:relative}.av img{width:100%;height:100%;object-fit:cover;display:block}
+.pfa{position:relative;flex:none;cursor:pointer}.pfa .cam{position:absolute;right:-2px;bottom:-2px;width:28px;height:28px;border-radius:50%;background:#fff;border:2px solid #f4f4f4;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px #0003}.pfa .cam svg{width:16px;height:16px}
+.fsh{position:fixed;left:0;right:0;top:0;bottom:0;background:#0007;z-index:60;display:flex;align-items:flex-end;justify-content:center}.fsh>div{background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))}
+.fsh b{display:block;text-align:center;font-size:16px;margin:2px 0 10px}.fsh button{display:block;width:100%;border:0;border-radius:12px;background:#f3f4f6;padding:14px;font:inherit;font-size:15px;font-weight:700;text-align:left;margin-top:8px;color:#111}.fsh .r{color:#dc2626}.fsh .c{background:none;text-align:center;color:#666;font-weight:600}.fsh .ms{text-align:center;margin-top:8px}
 .pf{background:#fff;padding:18px 14px;display:flex;align-items:center;gap:14px}.pf .av{width:76px;height:76px;font-size:30px}.pf b{font-size:20px;display:block}.pf small{color:#555;font-size:14.5px}
 .grd{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px}
 .grd a{display:block;background:#fff;border-radius:10px;overflow:hidden;font-size:12px;position:relative}
@@ -106,8 +110,9 @@ svg.i{width:26px;height:26px;fill:none;stroke:#222;stroke-width:1.6;stroke-linec
  <div class="gp lst"><button type="button" id="outra"><span>Entrar com outra conta</span><b class="ch">›</b></button><button type="button" id="sair"><span>Terminar sessão</span></button></div>
 </div>
 <div class="vw" id="v-perfil"><div class="bar"><button type="button" data-volta aria-label="Voltar"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><b style="text-align:center;margin-right:38px">Perfil</b></div>
- <div class="pf"><div class="av" id="pAv">B</div><div><b id="pNome">—</b><small id="pPais">—</small></div></div>
+ <div class="pf"><div class="pfa" id="pFoto" role="button" aria-label="Mudar a foto de perfil"><div class="av" id="pAv">B</div><span class="cam"><svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span></div><div><b id="pNome">—</b><small id="pPais">—</small></div></div>
  <div class="gp lst">
+  <a href="#" id="pFotoL"><span>Foto de perfil</span><em>Mudar</em><b class="ch">›</b></a>
   <a href="#nome"><span>Nome completo</span><em id="pNomeC">—</em><b class="ch">›</b></a>
   <a href="#email"><span>E-mail</span><em id="pEmail">—</em><b class="ch">›</b></a>
   <a href="#tel"><span>Número de telefone</span><em id="pTel">—</em><b class="ch">›</b></a>
@@ -161,13 +166,38 @@ function prefs(){var p=window.BBPrefs?BBPrefs.ler():{},n=p.pais||'';try{n=new In
  return{pais:n||'—',moeda:p.moeda||'—',idioma:ln?ln.charAt(0).toUpperCase()+ln.slice(1):'—'}}
 function pinta(){
  var nm=nomeDe(),em=EU.email||'',ini=(nm||em||'B').charAt(0).toUpperCase(),pr=prefs(),m=EU.user_metadata||{};
- $('nome').textContent=nm||em;$('av').textContent=ini;$('pAv').textContent=ini;
+ $('nome').textContent=nm||em;avatar($('av'),m.avatar_url,ini);avatar($('pAv'),m.avatar_url,ini);
  $('ondeEstou').textContent='Estou em: '+pr.pais+' · '+pr.moeda;
  $('dPais').textContent=pr.pais;$('dMoeda').textContent=pr.moeda;$('dIdioma').textContent=pr.idioma;
  $('pNome').textContent=(nm||em).split(' ')[0];$('pPais').textContent=pr.pais;
  $('pNomeC').textContent=nm||'Acrescentar';$('pEmail').textContent=oculta(em);$('pTel').textContent=m.telefone?ocultaTel(m.telefone):'Acrescentar';
  $('eAtual').textContent=em;$('iNome').value=nm;$('iTel').value=m.telefone||'';
 }
+/* (11/12/2026) foto de perfil do cliente: tirar foto ou escolher da galeria; fica comprimida no Storage (pasta do próprio cliente) */
+function avatar(el,url,ini){el.innerHTML='';if(url){var i=document.createElement('img');i.alt='';i.src=url;i.onerror=function(){el.textContent=ini};el.appendChild(i)}else el.textContent=ini}
+function reduzir(f){return new Promise(function(ok,no){var u=URL.createObjectURL(f),im=new Image();im.onload=function(){var L=512,w=im.width,h=im.height,lado=Math.min(w,h),c=document.createElement('canvas');c.width=c.height=Math.min(L,lado);
+ c.getContext('2d').drawImage(im,(w-lado)/2,(h-lado)/2,lado,lado,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){b?ok(b):no(new Error('Não foi possível ler a foto.'))},'image/jpeg',.82)};
+ im.onerror=function(){URL.revokeObjectURL(u);no(new Error('Não foi possível ler a foto.'))};im.src=u})}
+function fotoMenu(){var m=EU&&EU.user_metadata||{},f=document.createElement('div');f.className='fsh';
+ f.innerHTML='<div><b>Foto de perfil</b><button type="button" data-f="cam">📷 Tirar foto</button><button type="button" data-f="gal">🖼️ Escolher da galeria</button>'+(m.avatar_url?'<button type="button" class="r" data-f="tirar">🗑️ Tirar a foto</button>':'')+
+  '<button type="button" class="c" data-f="x">Cancelar</button><div class="ms" id="mFoto"></div><input type="file" id="fCam" accept="image/*" capture="user" hidden><input type="file" id="fGal" accept="image/*" hidden></div>';
+ document.body.appendChild(f);
+ function fecha(){if(f.parentNode)f.parentNode.removeChild(f)}
+ f.onclick=function(e){if(e.target===f)return fecha();var b=e.target.closest&&e.target.closest('[data-f]');if(!b)return;var k=b.getAttribute('data-f');
+  if(k==='x')return fecha();if(k==='cam')return $('fCam').click();if(k==='gal')return $('fGal').click();if(k==='tirar')guardarFoto(null,f,fecha)};
+ $('fCam').onchange=$('fGal').onchange=function(){var x=this.files&&this.files[0];this.value='';if(x)guardarFoto(x,f,fecha)};
+}
+async function guardarFoto(ficheiro,f,fecha){var m=f.querySelector('#mFoto');m.className='ms';m.textContent='A guardar…';f.querySelectorAll('button').forEach(function(b){b.disabled=true});
+ try{var url=null;
+  if(ficheiro){if(!/^image\//.test(ficheiro.type||'image/'))throw new Error('Escolha uma imagem.');
+   var bl=await reduzir(ficheiro),cam=EU.id+'/foto-'+Date.now()+'.jpg';
+   var up=await sb.storage.from('perfis').upload(cam,bl,{contentType:'image/jpeg',upsert:true,cacheControl:'31536000'});
+   if(up.error)throw up.error;url=sb.storage.from('perfis').getPublicUrl(cam).data.publicUrl}
+  var r=await sb.auth.updateUser({data:{avatar_url:url}});if(r.error)throw r.error;
+  if(r.data&&r.data.user)EU=r.data.user;else{EU.user_metadata=EU.user_metadata||{};EU.user_metadata.avatar_url=url}
+  pinta();fecha();
+ }catch(e){m.textContent=/bucket|not found|perfis/i.test(String(e&&e.message))?'Falta correr o SQL das fotos de perfil.':((e&&e.message)||'Não foi possível guardar. Tente outra vez.');f.querySelectorAll('button').forEach(function(b){b.disabled=false})}}
+$('pFoto').onclick=function(){if(EU)fotoMenu()};$('pFotoL').onclick=function(e){e.preventDefault();if(EU)fotoMenu()};
 window.addEventListener('bb-prefs',function(){if(EU)pinta()});
 document.querySelectorAll('[data-prefs]').forEach(function(b){b.onclick=function(){if(window.BBPrefs)BBPrefs.abrir()}});
 $('pref').onclick=function(){if(window.BBPrefs)BBPrefs.abrir()};
