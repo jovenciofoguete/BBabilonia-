@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Turnos dos agentes · BBabilônia</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/sb-compat.js?v=1"></script>
 <script src="paises-tz.js?v=1"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f2f3f5;color:#111}
@@ -29,7 +29,7 @@ input.nm{font-size:15px;font-weight:700;border-color:#d4d4d8}
 .novo{display:block;width:100%;text-align:center;border:1.5px dashed #9ca3af;border-radius:12px;padding:12px;font:inherit;font-weight:800;background:transparent;color:#111}
 .nota{font-size:12.5px;color:#6b7280;line-height:1.45;margin:10px 2px}
 .er{color:#dc2626;font-size:14px;margin-top:6px}.vz{text-align:center;color:#6b7280;padding:24px}
-.fu{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.fu{position:fixed;top:0;right:0;bottom:0;left:0;background:#0007;z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sh{background:#fff;width:100%;max-width:640px;max-height:90vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))}
 .sh h3{margin:2px 0 8px;font-size:16px}.sh .lb{font-size:12.5px;color:#6b7280;margin:8px 0 4px}
 .sh select{font-size:15px;font-weight:600;border-color:#d4d4d8}.sh input.q{font-size:15px;font-weight:500;border-color:#d4d4d8}

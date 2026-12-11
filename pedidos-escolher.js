@@ -21,7 +21,7 @@
    (l.length>1?'+ '+(l.length-1)+' produto(s) · ':'')+'× '+esc(i.qtd||1)+'</small><div>'+etiqueta(p)+'</div></div></div>'+
    (botao?'<button type="button" class="pe-b" data-pe="'+esc(p.id)+'">'+(sel?'✔ Escolhido':esc(botao))+'</button>':'')+'</div>'}
  var css=document.createElement('style');
- css.textContent='.pe-f{position:fixed;inset:0;background:#0008;z-index:50;display:flex;align-items:flex-end;justify-content:center}'+
+ css.textContent='.pe-f{position:fixed;top:0;right:0;bottom:0;left:0;background:#0008;z-index:50;display:flex;align-items:flex-end;justify-content:center}'+
   '.pe-p{background:var(--fundo,#f3f0fb);color:var(--texto,#1b1740);width:100%;max-width:640px;max-height:88vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column}'+
   '.pe-h{display:flex;align-items:center;gap:8px;padding:14px 14px 8px}.pe-h b{flex:1;font-size:16px}.pe-h button{border:0;background:var(--papel,#fff);color:inherit;width:36px;height:36px;border-radius:50%;font-size:18px}'+
   '.pe-q{margin:0 14px 8px;width:calc(100% - 28px)!important}.pe-a{display:flex;gap:6px;overflow-x:auto;padding:0 14px 8px;flex:none}'+

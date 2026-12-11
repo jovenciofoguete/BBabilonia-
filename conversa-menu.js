@@ -6,7 +6,7 @@
   var d = document;
   var css = d.createElement('style');
   css.textContent =
-    '#bb-cm{position:fixed;inset:0;z-index:99999;background:#0008;display:flex;align-items:center;justify-content:center;padding:24px;font-family:Arial,sans-serif}' +
+    '#bb-cm{position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;background:#0008;display:flex;align-items:center;justify-content:center;padding:24px;font-family:Arial,sans-serif}' +
     '#bb-cm .cx{background:#fff;width:100%;max-width:420px;border-radius:4px;padding:18px 0 14px;box-shadow:0 8px 30px #0004}' +
     '#bb-cm .tt{padding:4px 28px 14px;font-size:16px;color:#777;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '#bb-cm button{display:flex;align-items:center;gap:22px;width:100%;border:0;background:#fff;padding:16px 28px;font-size:19px;color:#111;text-align:left}' +

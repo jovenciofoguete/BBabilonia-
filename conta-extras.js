@@ -28,7 +28,7 @@
       ".bbx-l a{flex:1;font-weight:700;color:inherit;text-decoration:none}.bbx-l button{border:0;border-radius:20px;padding:7px 12px;font:inherit;font-size:13px;font-weight:700;background:var(--fundo);color:var(--suave)}" +
       ".bbx-ok{color:#047857;font-size:14px;margin-top:8px}.bbx-er{color:#e11d48;font-size:14px;margin-top:8px}" +
       ".bbx-perigo{border:2px solid #fecdd3}.bbx-perigo .btn{background:#ffe4e6;color:#be123c;box-shadow:none}" +
-      "#bbx-def{position:fixed;inset:0;z-index:50;background:var(--fundo);overflow-y:auto;-webkit-overflow-scrolling:touch;display:none}#bbx-def.on{display:block}" +
+      "#bbx-def{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;background:var(--fundo);overflow-y:auto;-webkit-overflow-scrolling:touch;display:none}#bbx-def.on{display:block}" +
       "#bbx-def .bbx-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:14px 16px;background:linear-gradient(135deg,#10b981 0%,#0ea5e9 55%,#2563eb 100%);color:#fff}" +
       "#bbx-def .bbx-top button{border:0;background:none;color:#fff;font-size:26px;line-height:1;padding:0 6px 0 0}#bbx-def .bbx-top b{font-size:18px}" +
       "#bbx-def .bbx-in{max-width:640px;margin:0 auto;padding:14px 14px 110px}" +

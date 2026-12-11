@@ -17,7 +17,7 @@
   function token() { try { var s = JSON.parse(localStorage.getItem(SK) || "null"); if (s && s.currentSession) s = s.currentSession; return s && s.access_token; } catch (e) { return null; } }
 
   var css = document.createElement("style");
-  css.textContent = "#bb-pin{position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.65);display:flex;align-items:center;justify-content:center;padding:18px;font-family:system-ui,Arial,sans-serif}" +
+  css.textContent = "#bb-pin{position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;background:rgba(15,23,42,.65);display:flex;align-items:center;justify-content:center;padding:18px;font-family:system-ui,Arial,sans-serif}" +
     "#bb-pin .cx{background:#fff;color:#0f172a;border-radius:16px;padding:18px;width:100%;max-width:360px;box-shadow:0 10px 40px #0006}" +
     "#bb-pin h3{margin:0 0 6px;font-size:18px}#bb-pin p{margin:0 0 12px;font-size:13.5px;color:#475569;line-height:1.45}" +
     "#bb-pin input{width:100%;box-sizing:border-box;font-size:26px;letter-spacing:10px;text-align:center;padding:12px;border:2px solid #cbd5e1;border-radius:12px}" +

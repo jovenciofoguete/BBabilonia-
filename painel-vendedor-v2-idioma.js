@@ -27,7 +27,7 @@
     "#bb-lgm .cx h2{margin-bottom:8px}#bb-lgm .lst{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:60vh;overflow:auto}" +
     "#bb-lgm .lst button{border:1.5px solid #ece9f7;background:#fff;border-radius:12px;padding:11px 8px;font-size:15px;text-align:left}" +
     "#bb-lgm .lst button.on{border-color:#7c3aed;background:#f3f0ff;font-weight:800}" +
-    "#bb-lgm{position:fixed;inset:0;background:#0007;z-index:70;display:flex;align-items:flex-end;justify-content:center}#bb-lgm .cx{width:100%;max-width:520px;border-radius:18px 18px 0 0;margin:0}";
+    "#bb-lgm{position:fixed;top:0;right:0;bottom:0;left:0;background:#0007;z-index:70;display:flex;align-items:flex-end;justify-content:center}#bb-lgm .cx{width:100%;max-width:520px;border-radius:18px 18px 0 0;margin:0}";
   document.head.appendChild(css);
 
   /* ---------- botão e janela de idioma ---------- */

@@ -39,7 +39,7 @@
   css.textContent = "#bb-val{position:sticky;top:0;z-index:9997;display:flex;gap:10px;align-items:center;padding:11px 14px;font:700 14px/1.35 system-ui,sans-serif}" +
     "#bb-val span{flex:1}#bb-val button{border:0;border-radius:999px;padding:7px 12px;font:800 13px system-ui,sans-serif;background:#fff;color:#0f172a}" +
     "#bb-val.am{background:#f59e0b;color:#111}#bb-val.vm{background:#dc2626;color:#fff}" +
-    "#bb-vm{position:fixed;inset:0;z-index:9999;background:#0f172acc;display:flex;align-items:flex-end;justify-content:center;font-family:system-ui,sans-serif}" +
+    "#bb-vm{position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;background:#0f172acc;display:flex;align-items:flex-end;justify-content:center;font-family:system-ui,sans-serif}" +
     "#bb-vm .cx{background:#fff;color:#0f172a;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px}" +
     "#bb-vm h2{font-size:17px;margin:0 0 4px}#bb-vm p{font-size:13px;color:#64748b;margin:0 0 6px}" +
     "#bb-vm label{display:block;font-size:13px;font-weight:700;color:#475569;margin-top:10px}" +

@@ -15,7 +15,7 @@
   function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
   var css = document.createElement("style");
-  css.textContent = "#bb-lp{position:fixed;inset:0;z-index:10000;background:#0f172af2;display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif}" +
+  css.textContent = "#bb-lp{position:fixed;top:0;right:0;bottom:0;left:0;z-index:10000;background:#0f172af2;display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif}" +
     "#bb-lp .cx{background:#fff;color:#0f172a;width:100%;max-width:440px;max-height:94vh;overflow:auto;border-radius:18px;padding:18px}" +
     "#bb-lp h2{font-size:18px;margin:0 0 4px}#bb-lp p{font-size:13.5px;color:#64748b;margin:0 0 8px}" +
     "#bb-lp label{display:block;font-size:13px;font-weight:700;color:#475569;margin-top:12px}" +

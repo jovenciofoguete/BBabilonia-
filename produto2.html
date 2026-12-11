@@ -76,7 +76,7 @@ async function load(){
   P=d[0];
   let vs=P.variants;if(typeof vs==='string'){try{vs=JSON.parse(vs)}catch(e){vs=[]}}
   V=(vs||[]).map(v=>{
-    const s=v.stock??v.quantity??v.qty??v.quantidade;
+    const s=[v.stock,v.quantity,v.qty,v.quantidade].filter(function(z){return z!=null})[0];
     return{cor:(v.cor||v.color||'Único').trim(),tam:norm(v.tamanho||v.size||'Único'),stock:(s===undefined||s===null||s==='')?999:+s,foto:v.foto||v.image||v.image_url||''}
   });
   let im=P.images;if(typeof im==='string'){try{im=JSON.parse(im)}catch(e){im=[]}}
@@ -91,7 +91,7 @@ const stockCor=c=>V.filter(v=>v.cor===c).reduce((a,v)=>a+v.stock,0);
 const tamsCor=c=>V.filter(v=>v.cor===c&&v.stock>0).sort((a,b)=>{const i=ORDEM.indexOf(a.tam),j=ORDEM.indexOf(b.tam);if(i>=0&&j>=0)return i-j;if(i>=0)return -1;if(j>=0)return 1;return parseFloat(a.tam)-parseFloat(b.tam)||a.tam.localeCompare(b.tam)});
 
 function render(){
-  const nome=P.name||P.nome||'Produto',preco=P.price??P.preco,moeda=P.currency||'MZN';
+  const nome=P.name||P.nome||'Produto',preco=(P.price!=null?P.price:P.preco),moeda=P.currency||'MZN';
   const todasEsg=V.length&&V.every(v=>v.stock<=0);
   const capa=(cor&&fotoCor(cor))||(IMG[0]&&IMG[0].url)||'';
   let h=`<img id="main-img" src="${capa}" alt="">`;
@@ -129,7 +129,7 @@ function qt(k,d,max){const q=Math.max(0,Math.min(max,(sel[k]||0)+d));if(q)sel[k]
 function togPers(on){pers.on=on;$('#pf').style.display=on?'block':'none';totais()}
 function persOk(){return pers.on&&Object.keys(pers.med).some(k=>k!=='Notas'&&pers.med[k])}
 function totais(){
-  const moeda=P.currency||'MZN',preco=+(P.price??P.preco)||0;
+  const moeda=P.currency||'MZN',preco=+(P.price!=null?P.price:P.preco)||0;
   const ks=Object.keys(sel);
   const r=$('#resumo');
   let h=ks.map(k=>{const[c,t]=k.split('|');return`<div><span>${c} · ${t} × ${sel[k]}</span><span>${fmt(preco*sel[k],moeda)}</span></div>`}).join('');
@@ -153,7 +153,7 @@ async function envia(files){
 function listaRefs(){const e=$('#refs');if(e)e.innerHTML=pers.refs.map((u,i)=>`<div>✓ Referência ${i+1} <a href="#" onclick="pers.refs.splice(${i},1);listaRefs();return false">remover</a></div>`).join('')}
 $('#add').onclick=()=>{
   let c=[];try{c=JSON.parse(localStorage.getItem('carrinho')||'[]')}catch(e){}
-  const nome=P.name||P.nome||'Produto',preco=+(P.price??P.preco)||0,moeda=P.currency||'MZN';
+  const nome=P.name||P.nome||'Produto',preco=+(P.price!=null?P.price:P.preco)||0,moeda=P.currency||'MZN';
   const push=(it)=>{const x=!it.medidas&&c.find(i=>!i.medidas&&i.id===it.id&&i.cor===it.cor&&i.tamanho===it.tamanho);if(x)x.qtd+=it.qtd;else c.push(it)};
   Object.keys(sel).forEach(k=>{const[cc,t]=k.split('|');push({id:P.id,nome,cor:cc,tamanho:t,qtd:sel[k],preco,moeda,foto:fotoCor(cc)||(IMG[0]&&IMG[0].url)||P.image_url||''})});
   if(persOk())push({id:P.id,nome,cor:cor||'',tamanho:'Personalizado',qtd:1,preco,moeda,foto:(IMG[0]&&IMG[0].url)||P.image_url||'',medidas:pers.med,referencias:pers.refs});

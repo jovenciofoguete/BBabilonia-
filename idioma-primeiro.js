@@ -36,7 +36,7 @@
 
   var css = document.createElement('style');
   css.textContent =
-    '#bb-ip{position:fixed;inset:0;z-index:2147483600;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}' +
+    '#bb-ip{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483600;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}' +
     '#bb-ip .cx{background:#fff;color:#1b2430;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px 16px;max-height:92vh;display:flex;flex-direction:column}' +
     '#bb-ip h2{margin:0;font-size:20px;line-height:1.3}#bb-ip .en{color:#5f6b7a;font-size:14px;margin:2px 0 12px}' +
     '#bb-ip .tel{display:block;width:100%;text-align:left;border:2px solid #1565c0;background:#e8f1fd;color:#1b2430;border-radius:12px;padding:14px;font-size:17px;font-weight:700;margin-bottom:10px}' +

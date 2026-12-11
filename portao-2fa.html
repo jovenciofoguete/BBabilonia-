@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BBabilônia</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/sb-compat.js?v=1"></script>
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#0f172a}
-#f{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
-#cx{position:fixed;inset:0;z-index:9;background:#fff;overflow:auto;padding:24px 16px 40px}
+#f{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;border:0;background:#fff}
+#cx{position:fixed;top:0;right:0;bottom:0;left:0;z-index:9;background:#fff;overflow:auto;padding:24px 16px 40px}
 .bx{max-width:420px;margin:0 auto;background:#fff;border-radius:18px;padding:22px;border:2.5px solid #f97316;text-align:center}
 .lg{font-size:12px;letter-spacing:2px;font-weight:800;color:#c2410c}
 .ic{font-size:64px;margin:10px 0 4px}
@@ -431,7 +431,7 @@ vigiar();
 if(FORN&&window.navigation&&history.replaceState){
  var RZ='/painel-vendedor-v2.html';
  var g=document.createElement('iframe');g.id='g';g.title='BBabilônia';
- g.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff;z-index:1;display:none';
+ g.style.cssText='position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;border:0;background:#fff;z-index:1;display:none';
  f.parentNode.insertBefore(g,f.nextSibling);
  var eRaiz=function(u){var x;try{x=new URL(u,location.href)}catch(e){return false}return x.pathname===RZ||x.pathname==='/'};
  var raizIni=function(u){var x;try{x=new URL(u,location.href)}catch(e){return false}return eRaiz(u)&&(!x.hash||x.hash==='#'||x.hash==='#inicio')};

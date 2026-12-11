@@ -26,7 +26,7 @@
   /* ---------- ecrã "A pesquisar…" (foto em ecrã inteiro escuro) ---------- */
   var css = document.createElement("style");
   css.textContent =
-    "#bbiLoad{position:fixed;inset:0;z-index:100002;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-family:inherit}" +
+    "#bbiLoad{position:fixed;top:0;right:0;bottom:0;left:0;z-index:100002;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-family:inherit}" +
     "#bbiLoad .ft{position:relative;width:100%;max-height:60vh;display:flex;justify-content:center;overflow:hidden}" +
     "#bbiLoad .ft img{max-width:100%;max-height:60vh;object-fit:contain;filter:brightness(.6)}" +
     "#bbiLoad .gi{width:40px;height:40px;border:3px solid #fff;border-right-color:transparent;border-radius:50%;margin:28px 0 16px;animation:bbiG .8s linear infinite}" +

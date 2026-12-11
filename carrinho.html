@@ -88,12 +88,12 @@ function stockDe(i){
   if(!Array.isArray(v)) return null;
   const cor = (i.cor||"").toLowerCase(), tam = String(i.tamanho||"").toLowerCase();
   const achado = v.find(x=>{
-    const c = String(x.cor ?? x.color ?? "").toLowerCase();
-    const t = String(x.tamanho ?? x.size ?? "").toLowerCase();
+    const c = String(x.cor != null ? x.cor : (x.color != null ? x.color : "")).toLowerCase();
+    const t = String(x.tamanho != null ? x.tamanho : (x.size != null ? x.size : "")).toLowerCase();
     return c===cor && t===tam;
   });
   if(!achado) return null;
-  const s = achado.stock ?? achado.quantity;
+  const s = (achado.stock != null ? achado.stock : achado.quantity);
   return (s===undefined||s===null)?null:Number(s);
 }
 

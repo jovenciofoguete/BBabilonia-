@@ -4,7 +4,7 @@
 (function(){
  if(window.__bbFotoAmpliar)return;window.__bbFotoAmpliar=1;
  var css=document.createElement('style');
- css.textContent='.fa-f{position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column}'+
+ css.textContent='.fa-f{position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;background:#000;display:flex;flex-direction:column}'+
   '.fa-t{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;color:#fff;font:600 15px system-ui,sans-serif}'+
   '.fa-t button{border:0;background:rgba(255,255,255,.15);color:#fff;height:38px;min-width:38px;border-radius:19px;font:600 14px system-ui,sans-serif;padding:0 12px;margin-left:8px}'+
   '.fa-s{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.fa-s::-webkit-scrollbar{display:none}'+

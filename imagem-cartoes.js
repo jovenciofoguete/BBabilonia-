@@ -5,7 +5,7 @@
 (function () {
   var css = document.createElement("style");
   css.textContent = [
-    "#bbiFolha{position:fixed;inset:0;z-index:100001;background:#000;display:none;font-family:inherit}",
+    "#bbiFolha{position:fixed;top:0;right:0;bottom:0;left:0;z-index:100001;background:#000;display:none;font-family:inherit}",
     "#bbiFolha .cx{position:absolute;left:0;right:0;bottom:0;top:8px;background:#fff;border-radius:16px 16px 0 0;display:flex;flex-direction:column;overflow:hidden;transform:translateY(100%);transition:transform .25s ease}",
     "#bbiFolha.on .cx{transform:none}",
     "#bbiFolha .px{width:44px;height:5px;border-radius:3px;background:#d9d9d9;margin:8px auto 6px;flex:none}",
@@ -32,7 +32,7 @@
     "#bbiChips{display:flex;gap:8px;overflow-x:auto;padding:2px 12px 12px;flex:none;scrollbar-width:none}",
     "#bbiChips .ch{flex:none;display:flex;align-items:center;gap:6px;border:1.5px solid #ddd;border-radius:999px;background:#fff;font:inherit;font-size:14.5px;color:#222;padding:8px 14px;cursor:pointer;white-space:nowrap;position:relative}",
     "#bbiChips .ch.on{border-color:#111;font-weight:700}",
-    "#bbiChips .ch select{position:absolute;inset:0;opacity:0;font-size:16px}",
+    "#bbiChips .ch select{position:absolute;top:0;right:0;bottom:0;left:0;opacity:0;font-size:16px}",
     "#bbiChips .vf{color:#1b5fd6;font-weight:800;font-style:italic}",
     "#bbiCorpo{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#fff}",
     "#bbiLista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 6px;padding:0 0 40px;align-content:start}",

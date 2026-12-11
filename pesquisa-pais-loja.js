@@ -34,7 +34,7 @@
     sel.addEventListener('change', atualizarBtn);
 
     var painel = document.createElement('div');
-    painel.style.cssText = 'display:none;position:fixed;inset:0;z-index:99999;background:#111;color:#f3f3f3;flex-direction:column;font-family:system-ui,sans-serif';
+    painel.style.cssText = 'display:none;position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;background:#111;color:#f3f3f3;flex-direction:column;font-family:system-ui,sans-serif';
     painel.innerHTML =
       '<div style="display:flex;gap:8px;padding:12px;border-bottom:1px solid #2c2c30">' +
       '<input id="pais-q" type="search" placeholder="🔍 Pesquisar o seu país…" autocomplete="off" style="flex:1;width:auto;padding:12px;border-radius:10px;border:1px solid #2c2c30;background:#1c1c1f;color:#f3f3f3;font-size:16px">' +

@@ -35,7 +35,7 @@
     ".bbp-bts button{width:42px;height:42px;border-radius:50%;border:0;background:#ffffffee;box-shadow:0 3px 10px #0003;font-size:19px;cursor:pointer;display:flex;align-items:center;justify-content:center}" +
     ".bbp-toast{position:fixed;left:12px;right:12px;bottom:90px;z-index:60;background:#0f172a;color:#fff;border-radius:12px;padding:12px 14px;font:14px system-ui,sans-serif;text-align:center;display:none}" +
     ".bbp-toast a{color:#7dd3fc;font-weight:800}" +
-    ".bbp-fundo{position:fixed;inset:0;z-index:70;background:#0008;display:flex;align-items:flex-end;justify-content:center;font-family:system-ui,sans-serif}" +
+    ".bbp-fundo{position:fixed;top:0;right:0;bottom:0;left:0;z-index:70;background:#0008;display:flex;align-items:flex-end;justify-content:center;font-family:system-ui,sans-serif}" +
     ".bbp-jan{background:#fff;color:#0f172a;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px;max-height:88vh;overflow:auto}" +
     ".bbp-jan h3{margin:0 0 10px;font-size:18px}.bbp-jan label{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid #eef2f7;font-size:15px}" +
     ".bbp-jan input[type=radio]{width:20px;height:20px}.bbp-jan textarea{width:100%;box-sizing:border-box;margin-top:10px;padding:11px;border:2px solid #e2e8f0;border-radius:12px;font:inherit;font-size:15px}" +

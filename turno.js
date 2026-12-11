@@ -13,7 +13,7 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   var css = d.createElement("style");
   css.textContent =
-    ".bbt-f{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}" +
+    ".bbt-f{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}" +
     ".bbt-f.esc{background:#111}.bbt-f.cl{background:#f2f3f5}" +
     ".bbt-c{background:#fff;border-radius:20px;padding:26px 18px;text-align:center;width:100%;max-width:380px;border:1.5px solid #e5e7eb;color:#111}" +
     ".bbt-c b{display:block;font-size:18px;font-weight:900;margin:6px 0}.bbt-c p{font-size:14px;color:#374151;margin:6px 0}.bbt-c small{display:block;font-size:13px;color:#6b7280;margin-top:8px}" +

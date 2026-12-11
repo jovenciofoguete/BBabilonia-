@@ -61,7 +61,7 @@ async function entrar(){
 async function guardar(h, id, formas){
   // 1) função segura (só o dono)
   let r = await fetch(F.SUPA_URL+"/rest/v1/rpc/guardar_forma",{
-    method:"POST", headers:{...h,"Content-Type":"application/json"},
+    method:"POST", headers:Object.assign({},h,{"Content-Type":"application/json"}),
     body:JSON.stringify({p_id:id, p_forma:formas})
   });
   let t = await r.text();
@@ -70,7 +70,7 @@ async function guardar(h, id, formas){
   // 2) alteração direta
   r = await fetch(F.SUPA_URL+"/rest/v1/products?id=eq."+encodeURIComponent(id),{
     method:"PATCH",
-    headers:{...h,"Content-Type":"application/json",Prefer:"return=representation"},
+    headers:Object.assign({},h,{"Content-Type":"application/json",Prefer:"return=representation"}),
     body:JSON.stringify({forma:formas})
   });
   t = await r.text();

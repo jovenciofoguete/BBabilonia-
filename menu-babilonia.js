@@ -53,7 +53,7 @@ css.textContent=
 ".bb-rc{font-size:10.5px;font-weight:600;color:inherit;line-height:1}"+
 ".bb-nav .n.bb-ponto{min-width:14px;width:14px;height:14px;padding:0}.bb-nav a.bb-live-on span.b{color:#ef4444}.bb-nav a.on.bb-live-on span.b{color:#fff}"+
 "body{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))!important}"+
-".bb-fundo{position:fixed;inset:0;z-index:9500;background:rgba(17,14,34,.6);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif}"+
+".bb-fundo{position:fixed;top:0;right:0;bottom:0;left:0;z-index:9500;background:rgba(17,14,34,.6);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif}"+
 ".bb-jan{background:#fff;color:#1b1740;border-radius:22px;width:100%;max-width:420px;position:relative;overflow:hidden;box-shadow:0 20px 50px #0006}"+
 ".bb-jan h3{margin:0;padding:20px 20px 18px;font-size:19px;color:#fff;background:linear-gradient(135deg,#10b981,#0ea5e9 55%,#2563eb)}"+
 ".bb-jan h3 small{display:block;font-size:13px;font-weight:400;opacity:.9;margin-top:4px}"+

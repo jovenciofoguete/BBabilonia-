@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Finalizar compra | B-Babilônia</title><style>*{box-sizing:border-box}body{margin:0;background:#0f1219;color:#e9ecf2;font-family:system-ui,sans-serif}header{background:#0f1a3d;padding:16px;font-weight:700;font-size:22px}header b{color:#d9a93f}main{max-width:520px;margin:auto;padding:16px}label{display:block;margin:12px 0 4px;font-size:14px;color:#aab}input,select,textarea{width:100%;padding:12px;border-radius:8px;border:1px solid #2b3350;background:#161b27;color:#fff;font-size:16px}button{width:100%;margin-top:18px;padding:14px;border:0;border-radius:8px;background:#d9a93f;color:#111;font-weight:700;font-size:17px}.box{background:#161b27;border-radius:10px;padding:14px;margin:12px 0}.ok{color:#2e9d62}.err{color:#ff7a7a}small{color:#99a}.op{display:flex;gap:8px}.op label{flex:1;margin:12px 0 0;padding:12px;border:1px solid #2b3350;border-radius:8px;color:#e9ecf2;text-align:center}.op input{display:none}.op label.on{border-color:#d9a93f;background:#1d2335}.aviso{background:#2a2110;border:1px solid #d9a93f;border-radius:8px;padding:12px;margin:12px 0}.aviso button{margin-top:10px}</style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script><script src="https://js.stripe.com/v3/"></script></head><body>
+<script src="/sb-compat.js?v=1"></script><script src="https://js.stripe.com/v3/"></script></head><body>
 <header><b style="color:#fff">B-</b><b>Babilônia</b></header>
 <main>
 <h2>Pagamento</h2>
@@ -33,7 +33,7 @@ const $=i=>document.getElementById(i);
 const SEM_DIVISAS=['moçambique','mocambique','angola','nigéria','nigeria','venezuela','zimbabwe','etiópia','etiopia'];
 const BLOQUEIO=['do_not_honor','generic_decline','card_declined','currency_not_supported','call_issuer','restricted_card','transaction_not_allowed','not_permitted','issuer_not_available','try_again_later','card_not_supported'];
 const itens=JSON.parse(localStorage.getItem('carrinho')||'[]');
-const moeda=itens[0]?.moeda||'MZN';
+const moeda=(itens[0]&&itens[0].moeda)||'MZN';
 const sub=itens.reduce((t,i)=>t+Number(i.preco)*Number(i.qtd||1),0);
 $('resumo').innerHTML=itens.length?itens.map(i=>`${i.nome} (${i.cor||''} ${i.tamanho||''}) × ${i.qtd||1}`).join('<br>')+`<hr><b>Produtos: ${sub} ${moeda}</b>`:'Carrinho vazio.';
 const metodo=()=>document.querySelector('input[name=m]:checked').value;

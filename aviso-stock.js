@@ -37,7 +37,7 @@
     ".bb-chat i{font-style:normal;font-size:16px;line-height:1.2}" +
     ".bb-loja{font:700 13.5px Arial,sans-serif;color:#64748b;margin:12px 2px 6px}" +
     ".bb-chat:disabled{opacity:.5}" +
-    "#bb-av{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:18px}" +
+    "#bb-av{position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:18px}" +
     "#bb-av .cx{width:100%;max-width:420px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 10px 40px #0007;border:3px solid #dc2626}" +
     "#bb-av .tp{background:#dc2626;color:#fff;padding:12px 16px;font:800 18px Arial,sans-serif;display:flex;align-items:center;gap:8px}" +
     "#bb-av .tx{padding:16px;color:#7f1d1d;font:600 15.5px/1.45 Arial,sans-serif;background:#fef2f2}" +

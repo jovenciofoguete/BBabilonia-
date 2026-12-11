@@ -21,7 +21,7 @@
   }
   function bbVoltar(fechar){var on=true;try{history.pushState(Object.assign({},history.state||{},{bbM:Date.now()}),"")}catch(e){}function pop(){if(!on)return;on=false;removeEventListener("popstate",pop);fechar()}addEventListener("popstate",pop);return function(){if(!on)return;on=false;removeEventListener("popstate",pop);try{if(history.state&&history.state.bbM)history.back()}catch(e){}}}
   var css = d.createElement("style");
-  css.textContent = "#bb-exige{position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif}" +
+  css.textContent = "#bb-exige{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483000;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif}" +
     "#bb-exige .cx{background:#fff;color:#0f172a;border-radius:16px;padding:18px;width:100%;max-width:380px;text-align:center}#bb-exige h3{margin:0 0 8px;font-size:18px}#bb-exige p{margin:0 0 14px;font-size:14.5px;color:#475569;line-height:1.45}" +
     "#bb-exige a,#bb-exige button{display:block;width:100%;box-sizing:border-box;border:0;border-radius:12px;padding:13px;font:inherit;font-weight:800;font-size:15px;text-decoration:none;cursor:pointer;margin-top:8px}" +
     "#bb-exige a{background:#f97316;color:#fff}#bb-exige button{background:#e2e8f0;color:#0f172a}";

@@ -6,7 +6,7 @@
   var VERM = "#ef4444";
   var css = document.createElement("style");
   css.textContent =
-    ".mf-f{position:fixed;inset:0;background:#000;z-index:80;display:flex;flex-direction:column}" +
+    ".mf-f{position:fixed;top:0;right:0;bottom:0;left:0;background:#000;z-index:80;display:flex;flex-direction:column}" +
     ".mf-t{display:flex;gap:6px;padding:10px;background:#111;flex:none;overflow-x:auto}" +
     ".mf-t button{flex:1;min-width:64px;border:0;border-radius:12px;padding:10px 6px;font:inherit;font-size:13px;font-weight:800;background:#2a2a2a;color:#fff}" +
     ".mf-t button.on{background:#fff;color:#111}" +
