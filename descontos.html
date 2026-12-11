@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Descontos e Black Friday · BBabilônia</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#fff;color:#0f172a;line-height:1.4}
+.bar{position:sticky;top:0;z-index:5;background:#fff;display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:2px solid #f97316}
+.bk{width:38px;height:38px;flex:none;border-radius:50%;border:2px solid #f97316;background:#fff;color:#f97316;font:900 20px/34px system-ui;text-align:center;padding:0}
+.bar h1{font-size:17px;flex:1}
+main{max-width:620px;margin:0 auto;padding:14px 14px 60px}
+.cx{border:2px solid #fed7aa;border-radius:16px;padding:14px;margin-bottom:12px}
+.cx h2{font-size:16px;margin-bottom:6px}
+.lb{font-size:12.5px;font-weight:700;color:#475569;margin:12px 0 5px}
+.in{width:100%;border:2px solid #e5e7eb;border-radius:12px;padding:12px;font:inherit;font-size:16px;background:#fff;color:#0f172a}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:2px solid #e5e7eb;border-radius:20px;padding:7px 12px;font:700 13px system-ui;background:#fff;color:#0f172a}.chip.on{background:#111;color:#fff;border-color:#111}
+.pct{display:flex;align-items:center;gap:8px}.pct .in{flex:1;font-size:24px;font-weight:900;text-align:center}.pct b{font-size:24px}
+.dt{display:flex;gap:8px}.dt>div{flex:1}.dt small{display:block;font-size:11.5px;color:#64748b;margin-bottom:3px}
+.sel{display:flex;gap:6px}.sel button{flex:1;border:2px solid #e5e7eb;border-radius:12px;padding:11px 4px;font:800 13.5px system-ui;background:#fff;color:#0f172a}.sel .on{border-color:#dc2626;background:#fef2f2;color:#b91c1c}
+.pr{display:flex;align-items:center;gap:10px;border-bottom:1px solid #f1f5f9;padding:9px 0;cursor:pointer}.pr img,.pr .ft{width:46px;height:46px;border-radius:10px;flex:none;object-fit:cover;background:#f1f5f9}
+.pr .t{flex:1;min-width:0;font-size:13.5px}.pr .t b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pr .t small{color:#64748b}
+.old{color:#111;font-weight:700;text-decoration:line-through;text-decoration-thickness:2px}.novo{color:#dc2626;font-weight:800}
+.ck{width:24px;height:24px;border-radius:6px;border:2px solid #cbd5e1;display:grid;place-items:center;font-size:14px;color:#fff;flex:none}.ck.on{background:#dc2626;border-color:#dc2626}
+.btn{display:block;width:100%;margin-top:14px;border:0;background:#dc2626;color:#fff;border-radius:14px;padding:14px;font:900 16px system-ui}.btn:disabled{opacity:.5}
+.prev{margin-top:12px;border:2px dashed #fca5a5;border-radius:14px;padding:10px;font-size:13px;color:#7f1d1d;background:#fff7f7}
+.tag{display:inline-block;background:#dc2626;color:#fff;border-radius:6px;padding:2px 7px;font-size:11px;font-weight:900}
+.ds{display:flex;gap:10px;align-items:center;border-top:1px solid #f1f5f9;padding:10px 0}.ds:first-of-type{border-top:0}.ds .t{flex:1;min-width:0}.ds small{display:block;color:#64748b;font-size:12.5px}
+.ds button{border:1.5px solid #dc2626;background:#fff;color:#dc2626;border-radius:10px;padding:6px 10px;font:800 12.5px system-ui}
+.es{display:inline-block;font-size:11px;font-weight:800;border-radius:10px;padding:1px 8px;margin-left:4px}.es.ativo{background:#dcfce7;color:#166534}.es.agendado{background:#fef3c7;color:#92400e}.es.terminado{background:#f1f5f9;color:#475569}
+.msg{font-size:14px;margin-top:10px;color:#dc2626;white-space:pre-line}.msg.ok{color:#047857}.msg:empty{display:none}
+.vz{text-align:center;color:#64748b;padding:18px}.hide{display:none!important}
+.q{margin:8px 0 2px}
+</style></head><body>
+<div class="bar"><button class="bk" id="volta" type="button" aria-label="Voltar">←</button><h1>🏷️ Descontos e Black Friday</h1></div>
+<main id="app"><div class="vz">A carregar…</div></main>
+<script>
+var sb=supabase.createClient('https://dsfoqoeawvjafypycldz.supabase.co','sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0');
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function num(v){return Number(v||0).toLocaleString('pt-PT',{maximumFractionDigits:2})}
+function dt(d){try{var p=String(d).split('-');return p[2]+'/'+p[1]+'/'+p[0]}catch(e){return d}}
+function hoje(){var d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
+function erro(e){var t=String((e&&e.message)||e||'');return /function|exist/i.test(t)?'Falta correr o SQL dos descontos no Supabase.':(t.replace(/^.*?exception:\s*/i,'')||'Algo falhou. Tente outra vez.')}
+function fotoDe(p){if(p.image_url)return p.image_url;var im=p.images;if(typeof im==='string'){try{im=JSON.parse(im)}catch(e){return im}}if(Array.isArray(im)&&im.length){var a=im[0];return typeof a==='string'?a:(a&&(a.url||a.foto||a.src))||''}return''}
+var NOMES=['BLACK FRIDAY','NATAL','FIM DE ANO'];
+var E={nome:'BLACK FRIDAY',outro:false,pct:'',ini:hoje(),fim:'',todos:true,sel:{},prods:[],lista:[],q:''};
+$('volta').onclick=function(){if(history.length>1)history.back();else location.href='painel-vendedor-v2.html'};
+async function iniciar(){
+ var s=(await sb.auth.getSession()).data.session;
+ if(!s){$('app').innerHTML='<div class="vz">Entre primeiro no painel do vendedor.</div>';return}
+ var r=await Promise.all([sb.rpc('bb_meus_descontos'),sb.from('products').select('id,name,price,currency,image_url,images,desc_preco_antes,desc_nome').eq('supplier_id',s.user.id).order('created_at',{ascending:false}).limit(1000)]);
+ if(r[0].error){$('app').innerHTML='<div class="cx msg">'+esc(erro(r[0].error))+'</div>';return}
+ E.lista=r[0].data||[];E.prods=r[1].data||[];desenhar();
+}
+function base(p){return Number(p.desc_preco_antes||p.price||0)}
+function desenhar(){
+ var pc=Number(E.pct)||0,k=1-pc/100;
+ var h='';
+ if(E.lista.length){h+='<div class="cx"><h2>Os meus descontos</h2>'+E.lista.map(function(d){return'<div class="ds"><div class="t"><b>'+esc(d.nome)+'</b> <span class="tag">−'+num(d.pct)+'%</span><span class="es '+d.estado+'">'+({ativo:'ativo',agendado:'agendado',terminado:'terminou'})[d.estado]+'</span><small>'+dt(d.inicio)+' a '+dt(d.fim)+' · '+(d.todos?'todos os produtos':d.n+(d.n==1?' produto':' produtos'))+'</small></div><button type="button" data-apaga="'+esc(d.id)+'">🗑️ Apagar</button></div>'}).join('')+'</div>'}
+ h+='<div class="cx"><h2>➕ Novo desconto</h2>'+
+  '<div class="lb">Nome do desconto (aparece no retângulo vermelho)</div><div class="chips">'+NOMES.map(function(n){return'<button type="button" class="chip'+(!E.outro&&E.nome===n?' on':'')+'" data-nome="'+n+'">'+n+'</button>'}).join('')+'<button type="button" class="chip'+(E.outro?' on':'')+'" data-outro="1">✏️ Outro</button></div>'+
+  (E.outro?'<input class="in" id="nomeO" maxlength="24" placeholder="Ex.: DIA DA MULHER" value="'+esc(E.outro===true?'':E.nome)+'" style="margin-top:8px;text-transform:uppercase">':'')+
+  '<div class="lb">Percentagem</div><div class="pct"><input class="in" id="pct" type="number" inputmode="numeric" min="1" max="90" placeholder="30" value="'+esc(E.pct)+'"><b>%</b></div>'+
+  '<div class="lb">Datas</div><div class="dt"><div><small>Começa</small><input class="in" id="ini" type="date" value="'+esc(E.ini)+'"></div><div><small>Termina</small><input class="in" id="fim" type="date" value="'+esc(E.fim)+'"></div></div>'+
+  '<div class="lb">Produtos</div><div class="sel"><button type="button" data-todos="1" class="'+(E.todos?'on':'')+'">✅ Todos os produtos</button><button type="button" data-todos="0" class="'+(E.todos?'':'on')+'">☑️ Escolher produtos</button></div>'+
+  (E.todos?'':'<input class="in q" id="q" placeholder="🔍 Procurar nos meus produtos" value="'+esc(E.q)+'">')+
+  '<div id="plist">'+linhas(k,pc)+'</div>'+
+  '<div class="prev" id="prev">'+previa(pc)+'</div>'+
+  '<button class="btn" id="ativar" type="button">🏷️ Ativar desconto</button><p class="msg" id="m"></p></div>';
+ $('app').innerHTML=h;ligar();
+}
+function linhas(k,pc){
+ if(!E.prods.length)return'<div class="vz">Ainda não tem produtos.</div>';
+ var q=E.q.toLowerCase(),L=E.prods.filter(function(p){return !q||String(p.name||'').toLowerCase().indexOf(q)>-1});
+ return L.slice(0,300).map(function(p){var f=fotoDe(p),on=E.todos||E.sel[p.id],b=base(p),m=esc(p.currency||'MZN');
+  return'<div class="pr" data-p="'+esc(p.id)+'">'+(f?'<img loading="lazy" alt="" src="'+esc(f)+'">':'<div class="ft"></div>')+'<div class="t"><b>'+esc(p.name||'Produto')+'</b><small>'+(pc&&on?'<span class="old">'+num(b)+' '+m+'</span> → <span class="novo">'+num(b*k)+' '+m+'</span>':num(b)+' '+m)+'</small></div>'+(E.todos?'':'<div class="ck'+(on?' on':'')+'">'+(on?'✓':'')+'</div>')+'</div>'}).join('');
+}
+function previa(pc){var n=E.todos?E.prods.length:Object.keys(E.sel).filter(function(i){return E.sel[i]}).length;
+ return'👀 Os clientes veem'+(E.ini&&E.fim?' de '+dt(E.ini)+' a '+dt(E.fim):'')+': preço antigo riscado, preço novo e o retângulo <b>'+esc(E.nome||'…')+(pc?' −'+num(pc)+'%':'')+'</b> em '+n+(n==1?' produto':' produtos')+'. Depois da data do fim volta sozinho ao preço normal.'}
+function atualizar(){var pc=Number(E.pct)||0;$('plist').innerHTML=linhas(1-pc/100,pc);$('prev').innerHTML=previa(pc)}
+function ligar(){
+ document.querySelectorAll('[data-nome]').forEach(function(b){b.onclick=function(){E.nome=b.getAttribute('data-nome');E.outro=false;desenhar()}});
+ var bo=document.querySelector('[data-outro]');if(bo)bo.onclick=function(){E.outro=true;E.nome='';desenhar();var i=$('nomeO');if(i)i.focus()};
+ if($('nomeO'))$('nomeO').oninput=function(){E.nome=this.value.toUpperCase();E.outro=E.nome||true;$('prev').innerHTML=previa(Number(E.pct)||0)};
+ $('pct').oninput=function(){E.pct=this.value;atualizar()};
+ $('ini').onchange=function(){E.ini=this.value;atualizar()};$('fim').onchange=function(){E.fim=this.value;atualizar()};
+ document.querySelectorAll('[data-todos]').forEach(function(b){b.onclick=function(){E.todos=b.getAttribute('data-todos')==='1';desenhar()}});
+ if($('q'))$('q').oninput=function(){E.q=this.value;atualizar()};
+ $('plist').onclick=function(e){if(E.todos)return;var r=e.target.closest('[data-p]');if(!r)return;var id=r.getAttribute('data-p');E.sel[id]=!E.sel[id];atualizar()};
+ document.querySelectorAll('[data-apaga]').forEach(function(b){b.onclick=async function(){
+  if(b.getAttribute('data-conf')!=='1'){b.setAttribute('data-conf','1');b.textContent='Tocar outra vez para apagar';return}
+  b.disabled=true;var r=await sb.rpc('bb_desconto_apagar',{p_id:b.getAttribute('data-apaga')});
+  if(r.error){b.disabled=false;b.textContent=erro(r.error);return}iniciar()}});
+ $('ativar').onclick=guardar;
+}
+async function guardar(){
+ var m=$('m');m.className='msg';m.textContent='';
+ var nome=String(E.nome||'').trim().toUpperCase(),pc=Number(E.pct);
+ if(!nome)return m.textContent='Escreva o nome do desconto.';
+ if(!(pc>=1&&pc<=90))return m.textContent='A percentagem tem de ser entre 1 e 90.';
+ if(!E.ini||!E.fim)return m.textContent='Escolha as datas.';
+ if(E.fim<E.ini)return m.textContent='A data do fim tem de ser depois do início.';
+ var ps=Object.keys(E.sel).filter(function(i){return E.sel[i]});
+ if(!E.todos&&!ps.length)return m.textContent='Escolha pelo menos um produto.';
+ $('ativar').disabled=true;m.textContent='A guardar…';
+ var r=await sb.rpc('bb_desconto_guardar',{p:{nome:nome,pct:pc,inicio:E.ini,fim:E.fim,todos:E.todos,produtos:E.todos?[]:ps}});
+ if(r.error){$('ativar').disabled=false;m.textContent=erro(r.error);return}
+ E={nome:'BLACK FRIDAY',outro:false,pct:'',ini:hoje(),fim:'',todos:true,sel:{},prods:[],lista:[],q:''};
+ await iniciar();var n=$('m');if(n){n.className='msg ok';n.textContent='✅ Desconto guardado.'}
+}
+iniciar();
+</script>
+</body></html>
