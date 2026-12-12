@@ -8,7 +8,9 @@
    (e se a confirmação falhar): só aparece depois de confirmado que NÃO é loja MZ + cliente MZ.
    Não mexe em mais nada: texto, fotos, vídeos e cartões de produto continuam.
    (06/12/2026) O fornecedor de Moçambique já pode criar link de pagamento (recebe por M-Pesa ou banco).
-   (10/12/2026) O carrinho já não paga: a nota manda pagar pelo link de pagamento da loja. */
+   (10/12/2026) O carrinho já não paga: a nota manda pagar pelo link de pagamento da loja.
+   (12/12/2026) Já não há nota fixa por cima da caixa: o aviso do transporte e da taxa de serviço aparece no chat do cliente,
+   logo por baixo de cada cartão de produto que ele envia (só ele vê; não é uma mensagem guardada). */
 (function(){
   var d=document;
   if(typeof api!=='function')return;
@@ -16,20 +18,32 @@
   css.textContent=
     'body.bb-mz #partilhar{display:none!important}'+
     'body.bb-mzver #partilhar{display:none!important}'+
-    '#bb-mz-nota{display:none;font-size:12.5px;color:#0e7490;background:#ecfeff;border-radius:8px;padding:6px 10px;margin:0 0 6px}'+
+    '#bb-mz-nota{display:none!important}'+
+    '.bb-mz-av{align-self:flex-end;margin:2px 0 8px auto;max-width:74%;font-size:10px;line-height:1.28;font-weight:600;color:#083344;background:#ecfeff;border-radius:6px;padding:3px 6px;clear:both}'+
     'body.bb-mz #bb-mz-nota{display:block}#bb-mz-nota:empty{display:none!important}';
   d.head.appendChild(css);
   d.body.classList.add('bb-mzver');
   var nota=d.createElement('div');nota.id='bb-mz-nota';
   var rod=d.getElementById('rodape');if(rod)rod.insertBefore(nota,rod.firstChild);
 
-  var cache={},atual=null,erroEm=0;
+  var cache={},atual=null,erroEm=0,avisoOn=false;
+  var AVISO='🇲🇿 O preço não inclui o transporte até à sua cidade. A BBabilônia cobra 100 a 200 MT de serviço para inspecionar o produto na loja (qualidade, defeito ou falsificação) antes da entrega. Na mesma província, paga só a inspeção. Levanta no escritório da BBabilônia na sua cidade ou paga a entrega ao domicílio.';
+  /* por baixo de cada cartão de produto enviado pelo cliente */
+  function avisos(){
+    var box=d.getElementById('msgs');if(!box)return;
+    if(!avisoOn){[].slice.call(box.querySelectorAll('.bb-mz-av')).forEach(function(a){a.parentNode.removeChild(a)});return;}
+    [].slice.call(box.querySelectorAll('.m.eu')).forEach(function(m){
+      if(!m.querySelector('.bb-pc'))return;
+      var n=m.nextElementSibling;if(n&&n.className==='bb-mz-av')return;
+      var a=d.createElement('div');a.className='bb-mz-av';a.textContent=AVISO;m.parentNode.insertBefore(a,m.nextSibling);
+    });
+  }
+  (function(){var box=d.getElementById('msgs');if(box&&window.MutationObserver)new MutationObserver(function(){if(avisoOn)avisos()}).observe(box,{childList:true});})();
   function aplicar(mz,souCliente){
     d.body.classList.remove('bb-mzver');
     d.body.classList.toggle('bb-mz',!!mz);
-    nota.textContent=mz?(souCliente
-      ?'🇲🇿 Em Moçambique a BBabilônia trata da busca e da entrega: pague pelo link de pagamento da loja, não partilhe o endereço com o fornecedor.'
-      :''):'';
+    nota.textContent='';
+    avisoOn=!!(mz&&souCliente);avisos();
   }
   async function ver(){
     var c=(typeof conv!=='undefined')?conv:null;
