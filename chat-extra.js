@@ -7,7 +7,11 @@
    Também mostra os cartões de produto já enviados como cartão (foto + nome + preço).
    (23/11/2026) Vindo do carrinho ("Chat — consultar stock", &auto=1): o cartão do produto
    (foto, preço e link) entra sozinho no início da conversa, uma só vez por produto.
-   (10/12/2026) O cartão enviado leva também a descrição do produto, como foi publicada. */
+   (10/12/2026) O cartão enviado leva também a descrição do produto, como foi publicada.
+   (12/12/2026) O cartão já não desaparece quando o cliente toca em "Escreva a mensagem": se o cliente escrever
+   e enviar a mensagem sem tocar em "Enviar" no cartão, o cartão vai primeiro, sozinho. Só o × tira o cartão.
+   A mensagem escrita aparece logo no chat de quem envia (⏳ a verificar…) e a caixa fica limpa; é verificada ali e só chega
+   à outra pessoa se passar. Se tiver contacto, fica no chat de quem enviou marcada "❌ Não enviada" (a outra pessoa não a recebe). */
 (function(){
   var d=document;
   var p=new URLSearchParams(location.search),prod=p.get('produto'),auto=p.get('auto')==='1';
@@ -61,17 +65,57 @@
     try{if(typeof conv!=='undefined'&&conv&&vista==='chat')window.carregar(true)}catch(e){}
   }
 
+  /* 3) (12/12/2026) mensagem escrita aparece logo (⏳) e a caixa fica limpa; se houver cartão do produto à espera, vai primeiro */
+  var pendente=null;
+  (function(){
+    if(typeof window.mandar==='function'&&!window.mandar.__bbCartao){
+      var orig=window.mandar;
+      var novo=async function(msg){
+        if(pendente&&msg&&msg.tipo==='texto'){var f=pendente;pendente=null;try{await f();}catch(e){}}
+        return orig.apply(this,arguments);
+      };
+      novo.__bbCartao=1;window.mandar=novo;
+    }
+    var env=$('enviar'),txt=$('texto');if(!env||!txt)return;
+    /* as mensagens ⏳ e ❌ só existem no telemóvel de quem enviou: voltam a aparecer depois de o chat se redesenhar */
+    var locais=[],caixa=$('msgs');
+    if(caixa&&window.MutationObserver)new MutationObserver(function(){
+      locais=locais.filter(function(b){return b.__viva;});
+      var falta=locais.filter(function(b){return b.parentNode!==caixa;});
+      if(falta.length){falta.forEach(function(b){caixa.appendChild(b);});caixa.scrollTop=caixa.scrollHeight;}
+    }).observe(caixa,{childList:true});
+    env.onclick=function(){
+      var t=txt.value.trim();
+      if(!t||typeof conv==='undefined'||!conv)return;
+      var box=$('msgs'),bolha=d.createElement('div');
+      bolha.className='m eu bb-pend';bolha.innerHTML=esc(t)+'<small>⏳ a verificar…</small>';bolha.__viva=1;locais.push(bolha);
+      function recusar(m){bolha.className='m eu bb-rec';bolha.innerHTML=esc(t)+'<small style="color:#8b1414;font-weight:700"><b>❌</b> Não enviada: '+esc(m||'tem contacto.')+'</small>';if(box)box.scrollTop=box.scrollHeight;}
+      if(box){box.appendChild(bolha);box.scrollTop=box.scrollHeight;}
+      txt.value='';txt.dispatchEvent(new Event('input'));
+      var v=window.FiltroContactos?window.FiltroContactos.verificar(t):{ok:true};
+      if(!v.ok){recusar(v.motivo);return;}
+      Promise.resolve().then(function(){return window.mandar({conversa_id:conv.id,remetente_id:eu,tipo:'texto',texto:t});}).then(function(){
+        bolha.__viva=0;if(bolha.parentNode)bolha.parentNode.removeChild(bolha);
+      },function(e){
+        /* a mensagem fica no chat de quem enviou, marcada como não enviada; a outra pessoa nunca a recebe */
+        if(!box||!bolha.parentNode){if(box)box.appendChild(bolha);}
+        recusar((e&&e.message)||'Não foi possível enviar.');
+        var a=$('aviso');if(a)setTimeout(function(){a.style.display='none'},4500);
+      });
+    };
+  })();
+
   /* 2) Cartão "Pergunte sobre este produto" em baixo, à espera de "Enviar" */
   if(!prod||!p.get('vendedor'))return;
-  var tent=0,feito=false;
+  /* (12/12/2026) continua a tentar até 2 minutos: se a rede falhar ao buscar o produto, volta a pedir (antes desistia e o cartão não aparecia) */
+  var tent=0,feito=false,aPedir=false;
   var t=setInterval(async function(){
-    if(++tent>60){clearInterval(t);return}
-    if(typeof conv==='undefined'||!conv||String(conv.vendedor_id)!==String(p.get('vendedor'))||typeof api!=='function')return;
-    clearInterval(t);
-    if(feito)return;feito=true;
+    if(feito||++tent>300){clearInterval(t);return}
+    if(aPedir||typeof conv==='undefined'||!conv||String(conv.vendedor_id)!==String(p.get('vendedor'))||typeof api!=='function'||!$('linha'))return;
+    aPedir=true;
     try{
       var r=await api('products?select=id,name,price,currency,image_url,images,description&id=eq.'+encodeURIComponent(prod));
-      var x=r&&r[0];if(!x)return;
+      var x=r&&r[0];if(!x){feito=true;return}
       var foto=x.image_url||'';
       var im=x.images;if(typeof im==='string'){try{im=JSON.parse(im)}catch(e){im=[]}}
       if(!foto&&Array.isArray(im)&&im.length)foto=typeof im[0]==='string'?im[0]:(im[0].url||'');
@@ -79,14 +123,17 @@
       if(auto){
         /* vindo do carrinho: se o produto ainda não está na conversa, entra sozinho no início */
         var ja=await api('mensagens?select=id,dados&conversa_id=eq.'+conv.id);
+        feito=true;
         var tem=(ja||[]).some(function(m){var dd=m.dados;if(typeof dd==='string'){try{dd=JSON.parse(dd)}catch(e){dd=null}}return dd&&dd.produto&&String(dd.produto.id)===String(prod)});
         if(tem)return;
         mostrarCartao(x,foto,preco);
         var bt=d.querySelector('#bb-pp .e');if(bt)bt.click();
         return;
       }
+      feito=true;
       mostrarCartao(x,foto,preco);
     }catch(e){}
+    finally{aPedir=false}
   },400);
 
   function mostrarCartao(x,foto,preco){
@@ -97,15 +144,14 @@
       '<div class="i"><b>'+esc(preco)+'</b><span>'+esc(x.name||'Produto')+'</span></div>'+
       '<button class="e">Enviar</button></div>';
     linha.parentNode.insertBefore(c,linha);
-    function tirar(){if(c.parentNode)c.parentNode.removeChild(c);txt.removeEventListener('focus',tirar);txt.removeEventListener('pointerdown',tirar)}
-    var txt=$('texto');
-    txt.addEventListener('focus',tirar);
-    txt.addEventListener('pointerdown',tirar);
+    function tirar(){if(c.parentNode)c.parentNode.removeChild(c);pendente=null}
     c.querySelector('.x').onclick=tirar;
     $('voltar').addEventListener('click',tirar);
     var b=c.querySelector('.e');
+    pendente=function(){return b.onclick();};
     b.onclick=async function(){
-      b.disabled=true;
+      if(b.disabled)return;
+      b.disabled=true;pendente=null;
       var ds=String(x.description||'').trim().slice(0,800);
       var dados={produto:{id:x.id,nome:x.name||'Produto',preco:preco}};if(ds)dados.produto.descricao=ds;
       try{
