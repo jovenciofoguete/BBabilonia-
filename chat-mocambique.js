@@ -27,7 +27,7 @@
   var rod=d.getElementById('rodape');if(rod)rod.insertBefore(nota,rod.firstChild);
 
   var cache={},atual=null,erroEm=0,avisoOn=false;
-  var AVISO='🇲🇿 O preço não inclui o transporte até à sua cidade. A BBabilônia cobra 100 a 200 MT de serviço para inspecionar o produto na loja (qualidade, defeito ou falsificação) antes da entrega. Na mesma província, paga só a inspeção. Levanta no escritório da BBabilônia na sua cidade ou paga a entrega ao domicílio.';
+  var AVISO='🇲🇿 O preço do produto não inclui o transporte até à sua cidade. A BBabilônia cobra 100 a 200 MT de serviço para inspecionar o produto na loja (qualidade, defeito ou falsificação) antes da entrega. Na mesma província paga só a taxa de serviço de inspeção, e levanta o seu pacote no escritório da BBabilônia na sua cidade ou paga a entrega domiciliar.';
   /* por baixo de cada cartão de produto enviado pelo cliente */
   function avisos(){
     var box=d.getElementById('msgs');if(!box)return;
