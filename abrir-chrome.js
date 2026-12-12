@@ -21,6 +21,7 @@
   try { location.replace(alvo); } catch (e) {}
 })();
 
-/* (10/12/2026) sem conta não se vê a loja; o dono e os agentes vão para as suas áreas (entrar-primeiro.js); olho 👁 nas palavras-passe (ver-senha.js) */
-(function(){var d=document;try{if(/^(www\.)?bbabilonia\.com$/i.test(location.hostname)&&!/^(entrar|recuperar|nova-palavra-passe|termos|privacidade|gongyingshang|fabrica|ir-lado)\.html$/i.test(location.pathname.split("/").pop()||"")&&!/access_token=|type=recovery/.test(location.hash)&&!localStorage.getItem("sb-dsfoqoeawvjafypycldz-auth-token")){d.documentElement.style.visibility="hidden";setTimeout(function(){d.documentElement.style.visibility=""},5000)}}catch(e){}
-["entrar-primeiro.js","ver-senha.js"].forEach(function(f){if((f==="entrar-primeiro.js"&&window.__bbEntrarPrimeiro)||(f==="ver-senha.js"&&window.__bbVerSenha)||d.querySelector('script[src*="'+f+'"]'))return;var s=d.createElement("script");s.src="/"+f+"?v=1";(d.head||d.documentElement).appendChild(s)})})();
+/* (12/12/2026) app.html (baixar a aplicação) abre sem conta; app-instalar.js: ícone, instalação e capa da aplicação.
+   (10/12/2026) sem conta não se vê a loja; o dono e os agentes vão para as suas áreas (entrar-primeiro.js); olho 👁 nas palavras-passe (ver-senha.js) */
+(function(){var d=document;try{if(/^(www\.)?bbabilonia\.com$/i.test(location.hostname)&&!/^(entrar|recuperar|nova-palavra-passe|termos|privacidade|gongyingshang|fabrica|ir-lado|app)\.html$/i.test(location.pathname.split("/").pop()||"")&&!/access_token=|type=recovery/.test(location.hash)&&!localStorage.getItem("sb-dsfoqoeawvjafypycldz-auth-token")){d.documentElement.style.visibility="hidden";setTimeout(function(){d.documentElement.style.visibility=""},5000)}}catch(e){}
+["entrar-primeiro.js","ver-senha.js","app-instalar.js"].forEach(function(f){if((f==="entrar-primeiro.js"&&window.__bbEntrarPrimeiro)||(f==="ver-senha.js"&&window.__bbVerSenha)||(f==="app-instalar.js"&&window.__bbAppInstalar)||d.querySelector('script[src*="'+f+'"]'))return;var s=d.createElement("script");s.src="/"+f+"?v=1";(d.head||d.documentElement).appendChild(s)})})();

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baixar a aplicação BBabilônia – Android, iPhone e computador</title>
+<meta name="description" content="Baixe grátis a aplicação BBabilônia para Android, iPhone e computador. Compre com confiança: nós tratamos do envio e da entrega.">
+<link rel="canonical" href="https://bbabilonia.com/app.html">
+<meta property="og:title" content="Aplicação BBabilônia">
+<meta property="og:description" content="Baixe grátis a aplicação BBabilônia para Android, iPhone e computador.">
+<meta property="og:image" content="https://bbabilonia.com/icones/icone-512.png">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/png" href="/icones/favicon-48.png">
+<link rel="apple-touch-icon" href="/icones/apple-touch-icon.png">
+<meta name="theme-color" content="#10b981">
+<style>
+body{margin:0;font-family:Roboto,Arial,sans-serif;background:#f8fafc;color:#0f172a}
+.top{background:#10b981;background:linear-gradient(90deg,#10b981,#2563eb);color:#fff;padding:14px 16px;font-weight:800;font-size:18px}
+.top a{color:#fff;text-decoration:none}
+.c{max-width:460px;margin:0 auto;padding:22px 18px;text-align:center}
+.ic{width:104px;height:104px;border-radius:26px;margin:6px auto 12px;background:#fff;box-shadow:0 8px 20px rgba(37,99,235,.25);text-align:center}
+.ic b{display:block;font-size:54px;line-height:1;font-weight:900;color:#2563eb;padding-top:14px}
+.ic span{display:block;font-size:12px;font-weight:800;color:#0f766e;margin-top:3px}
+h1{font-size:22px;margin:0 0 6px}
+p.sub{color:#475569;font-size:14.5px;line-height:1.45;margin:0 0 18px}
+.b{display:block;width:100%;box-sizing:border-box;border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:800;color:#fff;text-decoration:none;margin:0 0 6px;cursor:pointer;font-family:inherit}
+.a{background:#16a34a}.i{background:#1f2937}.w{background:#1e293b}
+small{display:block;color:#64748b;font-size:12.5px;margin-bottom:16px;line-height:1.4}
+.msg{display:none;text-align:left;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5;margin:-6px 0 16px}
+.msg.on{display:block}
+.ja{display:none;background:#ecfdf5;color:#065f46;border-radius:12px;padding:10px;font-weight:700;margin-bottom:14px}
+</style>
+</head>
+<body>
+<div class="top"><a href="/">BBabilônia</a></div>
+<div class="c">
+  <div class="ic"><b>B</b><span>BBabilônia</span></div>
+  <h1>Aplicação BBabilônia</h1>
+  <p class="sub">Compre com confiança no telemóvel ou no computador. Grátis.</p>
+  <div class="ja" id="ja">✅ Já está a usar a aplicação BBabilônia.</div>
+
+  <a class="b a" id="bAndroid" href="/bbabilonia.apk" download>⬇️ Baixar para Android</a>
+  <small id="sAndroid">Ficheiro APK · toque em "Instalar" quando o telemóvel perguntar</small>
+  <div class="msg" id="mAndroid"></div>
+
+  <button class="b i" id="bIphone" type="button">📱 Instalar no iPhone</button>
+  <small>No Safari: toque em Partilhar ⬆️ e depois em "Adicionar ao ecrã principal"</small>
+  <div class="msg" id="mIphone">1. Abra <b>bbabilonia.com/app.html</b> no <b>Safari</b>.<br>2. Toque em <b>Partilhar ⬆️</b> (em baixo).<br>3. Toque em <b>"Adicionar ao ecrã principal"</b> e depois em <b>Adicionar</b>.<br>O ícone da BBabilônia fica no ecrã do iPhone.</div>
+
+  <button class="b w" id="bPc" type="button">💻 Instalar no computador</button>
+  <small>Windows e Mac · Chrome ou Edge</small>
+  <div class="msg" id="mPc"></div>
+</div>
+<script src="/app-instalar.js?v=1"></script>
+<script src="/abrir-chrome.js?v=1" defer></script>
+<script>
+(function () {
+  var d = document;
+  function $(i) { return d.getElementById(i); }
+  function mostra(id, html) { var m = $(id); m.innerHTML = html; m.className = "msg on"; }
+  var app = false;
+  try { app = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; } catch (e) {}
+  if (app) $("ja").style.display = "block";
+  var CHROME = 'No Chrome: toque nos <b>3 pontinhos ⋮</b> (em cima, à direita) e depois em <b>"Instalar aplicação"</b> ou <b>"Adicionar ao ecrã principal"</b>.';
+  var PC = 'No Chrome ou no Edge: clique no ícone <b>Instalar ⊕</b> na barra do endereço (à direita), ou no menu <b>⋮</b> → <b>"Instalar BBabilônia"</b>.';
+  function instalar(semPedido) {
+    var e = window.BBInstalar;
+    if (!e) { semPedido(); return; }
+    try {
+      e.prompt();
+      Promise.resolve(e.userChoice).then(function () { window.BBInstalar = null; });
+    } catch (x) { semPedido(); }
+  }
+  /* Android: o ficheiro APK, se já estiver no site; senão instala pelo Chrome */
+  var temApk = null;
+  try {
+    fetch("/bbabilonia.apk", { method: "HEAD", cache: "no-store" }).then(function (r) {
+      var t = (r.headers.get("content-type") || "").toLowerCase();
+      temApk = r.ok && !/text\/html/.test(t);
+      if (!temApk) $("sAndroid").textContent = "Instala pelo Chrome · grátis";
+    }, function () { temApk = false; });
+  } catch (e) { temApk = false; }
+  $("bAndroid").addEventListener("click", function (ev) {
+    if (temApk) return;            /* baixa o APK */
+    ev.preventDefault();
+    instalar(function () { mostra("mAndroid", CHROME); });
+  });
+  $("bIphone").addEventListener("click", function () { var m = $("mIphone"); m.className = m.className === "msg on" ? "msg" : "msg on"; });
+  $("bPc").addEventListener("click", function () { instalar(function () { mostra("mPc", PC); }); });
+})();
+</script>
+</body>
+</html>

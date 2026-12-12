@@ -9,7 +9,7 @@
   var h = location.hostname;
   if (!(/^(www\.)?bbabilonia\.com$/i.test(h) || window.__bbTesteCliente)) return;
   var pg = location.pathname.split("/").pop() || "index.html";
-  if (/^(entrar|recuperar|nova-palavra-passe|termos|privacidade|gongyingshang|fabrica|ir-lado)\.html$/i.test(pg)) return;
+  if (/^(entrar|recuperar|nova-palavra-passe|termos|privacidade|gongyingshang|fabrica|ir-lado|app)\.html$/i.test(pg)) return;
   if (/access_token=|type=recovery|type=signup|error_code=/.test(location.hash) || /[?&]code=/.test(location.search)) return;
   var DONO = "jovenciofoguete1904@gmail.com", ADMIN = "https://administrator.bbabilonia.com/", SERV = "https://service.bbabilonia.com/";
   var URL_SB = "https://dsfoqoeawvjafypycldz.supabase.co", CHAVE = "sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0";
