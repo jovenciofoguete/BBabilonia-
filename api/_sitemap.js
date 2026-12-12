@@ -21,6 +21,7 @@ module.exports = async function handler(req, res) {
   const urls = [
     { loc: BASE + '/', freq: 'daily', pri: '1.0' },
     { loc: 'https://suppliers.bbabilonia.com/', freq: 'monthly', pri: '0.5' },
+    { loc: BASE + '/app.html', freq: 'monthly', pri: '0.7' },
     { loc: BASE + '/termos.html', freq: 'yearly', pri: '0.2' },
     { loc: BASE + '/privacidade.html', freq: 'yearly', pri: '0.2' }
   ];
