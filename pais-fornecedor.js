@@ -29,6 +29,8 @@
     ".bbx-acc{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #f1f5f9;margin-top:6px;padding:5px 14px 0 2px}" +
     ".bbx-acc button{border:0;background:none;padding:3px 0;font:700 12.5px system-ui,sans-serif;color:#374151;cursor:pointer;-webkit-tap-highlight-color:transparent}" +
     ".bbx-acc button.on{color:#dc2626}.bbx-acc button svg{display:block}" +
+    /* (12/12/2026) o cartão só fica marcado quando se toca para ver o produto; tocar no ❤️ ou na seta não marca o cartão */
+    "#grelha a.card{-webkit-tap-highlight-color:transparent}#grelha a.card.bbx-toque{background-color:#e8eefc!important}" +
     "#bbx-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111;color:#fff;border-radius:12px;padding:10px 14px;font:600 14px system-ui,sans-serif;z-index:99999;max-width:90%;text-align:center}";
   d.head.appendChild(css);
 
@@ -99,6 +101,13 @@
     if (faltam.length) pedir(faltam);
   }
 
+  function marcar(e) {
+    var t = e.target, a = t && t.closest && t.closest("#grelha a.card");
+    if (!a || t.closest(".bbx-acc")) return;
+    a.classList.add("bbx-toque"); setTimeout(function () { a.classList.remove("bbx-toque"); }, 400);
+  }
+  d.addEventListener("touchstart", marcar, true);
+  d.addEventListener("mousedown", marcar, true);
   /* ❤️ Gosto e ↗ Partilhar (dentro do cartão, sem abrir o produto) */
   d.addEventListener("click", function (e) {
     var g = e.target.closest && e.target.closest("[data-bbx-gosto]"), p = e.target.closest && e.target.closest("[data-bbx-part]");
