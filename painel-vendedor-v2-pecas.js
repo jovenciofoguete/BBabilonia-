@@ -146,7 +146,7 @@ function menu() {
     ["Produtos", [["c2", "📦", "Produtos", "Ver, editar, ocultar e pesquisar", "#produtos", 1, nrec], ["c2", "➕", "Publicar produto", "Fotos, cores, tamanhos, stock e vídeo", "registar-produto.html", 1], ["c3", "📝", "Detalhes do produto", "Especificações e opções obrigatórias", "detalhes-fornecedor.html", 1]]],
     ["Encomendas e dinheiro", [["c8", "🧾", "Encomendas", "Todas as encomendas e os estados", "#encomendas", 1, npor], ["c8", "🚚", "Por enviar e Enviados", "Fotos do pacote, rastreamento e marcar enviado", "fornecedor-envios.html", 1], ["c10", "⚠️", "Disputas e reembolsos", "Responder ao cliente e ver as decisões", "fornecedor-disputas.html", 1], ["c4", "✅", "Entregues e saldo", "Saldo retido, entregues e marcar como entregue", "fornecedor-saldo.html", 1]]],
     ["Clientes e vendas", [["c3", "📊", "Estatísticas", "Visitas, vendas e produtos mais vistos", "#estatisticas", 1], ["c11", "📣", "Marketing", "Lives e partilhar a loja e os produtos", "#marketing", 1]]],
-    ["A minha loja", [["c1", "🏪", "A minha loja", "Perfil, documentos e estado", "#loja", 0], ["c9", "⚙️", "Editar a loja", "Países de entrega, meios de envio e descrição", "loja-editar.html", 1], ["c4", "💳", "Mensalidade e anuidade", "Pagar por M-Pesa ou cartão", "plano-pagar.html", 0], ["c6", "🛍️", "Ver a minha loja", "Como os clientes veem a sua loja", "loja.html?f=" + encodeURIComponent(f), 0], ["c12", "👤", "Conta", "Email, palavra-passe e sair", "#conta", 0], ["c6", "🎧", "Centro de ajuda", "Perguntas frequentes e regras", "#ajuda", 0]]]
+    ["A minha loja", [["c1", "🏪", "A minha loja", "Perfil, documentos e estado", "#loja", 0], ["c9", "⚙️", "Editar a loja", "Países de entrega, meios de envio e descrição", "loja-editar.html", 1], ["c4", "💳", "Mensalidade e anuidade", "Pagar por M-Pesa ou cartão", "plano-pagar.html", 0], ["c6", "🛍️", "Ver a minha loja", "Como os clientes veem a sua loja", "loja.html?f=" + encodeURIComponent(f), 0], ["c12", "👤", "Conta", "Email e sair", "#conta", 0], ["c8", "🔐", "PIN e palavra-passe", "Mudar o PIN de entrada e a palavra-passe", "#pin", 0], ["c6", "🎧", "Centro de ajuda", "Perguntas frequentes e regras", "#ajuda", 0]]]
   ];
   return (aprovada ? "" : '<div class="aviso"><b>Dica:</b> só lojas <b>aprovadas</b> podem publicar produtos. Comece por "A minha loja".</div>') +
     C.map(function (g) { return '<div class="sec">' + g[0] + '</div><div class="grid">' + g[1].map(function (c) { var b = c[5] && !aprovada; return '<a class="c ' + c[0] + (b ? " bloq" : "") + '" href="' + c[4] + '"' + (b ? " data-bloq" : "") + '><span class="i">' + c[1] + "</span><b>" + c[2] + "</b><span>" + c[3] + "</span>" + (c[6] && !b ? '<i class="nb">' + c[6] + "</i>" : "") + "</a>"; }).join("") + "</div>"; }).join("");
@@ -155,3 +155,11 @@ function menu() {
 return { sync: sync, esc: esc, num: num, arr: arr, k: k, data: data, hora: hora, hoje: hoje, desde: desde, estadoLoja: estadoLoja, fotoDe: fotoDe, stockDe: stockDe, estPed: estPed, pago: pago, msgsNovas: msgsNovas, linhaSvg: linhaSvg, barrasSvg: barrasSvg, porDia: porDia, soma: soma, cresc: cresc, moeda: moeda, cabLoja: cabLoja, passos: passos, lnProd: lnProd, lnPed: lnPed, lnConv: lnConv, convsOrdem: convsOrdem, bloqueado: bloqueado, menu: menu };
 })();
                                                                        
+
+/* 12/12/2026 — cartão "🔐 PIN e palavra-passe": abre a janela do PIN e da palavra-passe (portao-2fa.html) */
+document.addEventListener("click", function (e) {
+  var a = e.target && e.target.closest && e.target.closest('a[href="#pin"]'); if (!a) return;
+  e.preventDefault(); e.stopPropagation();
+  var ok = false; try { ok = window.top.bbMeuPin && window.top.bbMeuPin(); } catch (x) {}
+  if (!ok) alert("Abra o painel pelo endereço suppliers.bbabilonia.com para mudar o PIN e a palavra-passe.");
+}, true);

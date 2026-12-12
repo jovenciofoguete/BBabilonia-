@@ -58,7 +58,7 @@ V.estatisticas = function () {
     '<div class="cx"><h2>Produtos mais vistos</h2>' + (top || '<p class="vazio">Ainda não há visitas registadas aos produtos.</p>') + "</div>";
 };
 V.conta = function () {
-  return '<div class="cx"><h2>A minha conta</h2><p class="sub">Email</p><p style="font-weight:700;margin-bottom:12px">' + esc(S.user.email) + '</p><label class="lb" for="np">Nova palavra-passe (mínimo 6)</label><input class="cp" id="np" type="password" autocomplete="new-password"><button class="bt p g" id="bPw">Mudar a palavra-passe</button><p class="msg" id="pwMsg"></p></div><div class="cx"><button class="bt g" id="bSair">Sair da conta</button></div>';
+  return '<div class="cx"><h2>A minha conta</h2><p class="sub">Email</p><p style="font-weight:700;margin-bottom:12px">' + esc(S.user.email) + '</p><p class="sub" style="margin-top:6px">PIN e palavra-passe: no cartão 🔐 PIN e palavra-passe do painel.</p></div><div class="cx"><button class="bt g" id="bSair">Sair da conta</button></div>';
 };
 V.ajuda = function () {
   var Q = [["Como começo a vender?", "Crie a conta, crie a loja e envie os documentos. Depois de a BBabilônia aprovar, já pode publicar produtos."],

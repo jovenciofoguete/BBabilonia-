@@ -125,6 +125,7 @@
       cartao({ href: "atd-moderar.html#avaliacoes", i: "⭐", t: "Avaliações" }) +
       "</div><h2>Eu</h2><div class=\"gr\">" +
       cartao({ href: "atd-moderar.html#desempenho", i: "📈", t: "O meu desempenho" }) +
+      cartao({ a: "pin", i: "🔐", t: "PIN e palavra-passe" }) +
       "</div><h2>Equipa</h2><div class=\"gr\">" +
       (linkTopo("agentes") ? cartao({ href: "agentes.html", i: "🧑‍💼", t: "Agentes", s: "A equipa do atendimento" }) : "") +
       ($("atu") ? cartao({ a: "atu", i: "🔄", t: "Atualizar", s: "Carregar de novo" }) : "") +
@@ -171,6 +172,7 @@
     if (a === "contas") { var c = $("bb-ctb"); if (c) c.click(); return; }
     if (a === "atu") { var u = $("atu"); if (u) u.click(); return; }
     if (a === "sair") { var s = $("sair2"); if (s) s.click(); return; }
+    if (a === "pin") { var ok = false; try { ok = window.top.bbMeuPin && window.top.bbMeuPin(); } catch (z) {} if (!ok) alert("Abra o painel pelo endereço service.bbabilonia.com."); return; }
     abrir(a);
   });
   window.addEventListener("popstate", function (e) {

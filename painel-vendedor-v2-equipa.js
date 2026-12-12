@@ -11,7 +11,7 @@
     if (pode("produtos")) C.push(["c2", "📦", "Produtos da loja", "Ver, editar e publicar produtos", "#fprod"]);
     if (pode("encomendas")) C.push(["c8", "🧾", "Encomendas", "Encomendas dos clientes e estados", "#fenc"]);
     if (pode("mensagens")) C.push(["c5", "💬", "Mensagens", "Responder aos clientes em nome da loja", "#fmsg"]);
-    C.push(["c12", "👤", "Conta", "Email, palavra-passe e sair", "#conta"], ["c6", "🎧", "Centro de ajuda", "Perguntas frequentes e regras", "#ajuda"]);
+    C.push(["c12", "👤", "Conta", "Email e sair", "#conta"], ["c8", "🔐", "PIN e palavra-passe", "Mudar o PIN de entrada e a palavra-passe", "#pin"], ["c6", "🎧", "Centro de ajuda", "Perguntas frequentes e regras", "#ajuda"]);
     return '<div class="cx loja1"><div class="ic">' + esc((l.nome || "?").charAt(0).toUpperCase()) + '</div><div style="min-width:0"><b>' + esc(l.nome || "Loja") + '</b> <span class="bdg b-az">👤 ' + esc((PAP[e.papel] || PAP.vendedor)[0]) + '</span><div class="m">Sub-conta de funcionário · ' + esc(X.S.user.email) + "</div>" +
       (F.EQ.length > 1 ? '<select class="cp" id="fLoja" style="margin-top:8px">' + F.EQ.map(function (x) { return '<option value="' + esc(x.dono_id) + '"' + (x.dono_id === CH ? " selected" : "") + ">" + esc((x._loja && x._loja.nome) || "Loja") + "</option>"; }).join("") + "</select>" : "") + "</div></div>" +
       '<div class="sec">Trabalho</div><div class="grid">' + C.map(function (c) { return '<a class="c ' + c[0] + '" href="' + c[4] + '"><span class="i">' + c[1] + "</span><b>" + c[2] + "</b><span>" + c[3] + "</span></a>"; }).join("") + "</div>" +

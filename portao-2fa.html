@@ -110,7 +110,7 @@ function vigiar(){
  var mostrarC=!x&&!aberto&&!restaurando&&deveMostrarContas();
  if(mostrarC&&!contasAberto)abrirContas();
  if(!mostrarC&&contasAberto&&!restaurando)fecharContas();
- pinBtn.classList.toggle('hide',aberto||x||!sessao()||!PAINEIS.test(caminho()));
+ pinBtn.classList.add('hide');   /* 12/12/2026 — já não flutua por cima da tela: abre-se pelo cartão 🔐 PIN e palavra-passe de cada painel */
  if(x&&!aberto)abrir();
  if(!x&&aberto&&!gerir)fechar(faltaAntes);
  faltaAntes=x;
@@ -261,11 +261,27 @@ function ecraPin(p){
 pinBtn.onclick=async function(){aberto=true;gerir=true;f.style.visibility='hidden';cx.classList.remove('hide');pinBtn.classList.add('hide');
  if(FORN){ecra('🔢','O meu PIN BBabilônia','A carregar…','');try{var p=await pinApi('estado');if(!p.tem_pin){simPin=false;return ecraPergunta(true)}}catch(e){}}
  ecraGerir()};
+/* 12/12/2026 — o cartão "🔐 PIN e palavra-passe" dos painéis (fornecedor, dono, agentes) chama window.top.bbMeuPin() */
+window.bbMeuPin=function(){if(!sessao()||falta())return false;pinBtn.onclick();return true};
 function voltarPainel(){aberto=false;gerir=false;cx.classList.add('hide');f.style.visibility='visible';vigiar()}
 function ecraGerir(){
- ecra('🔢','O meu PIN BBabilônia','Troque o PIN ou elimine-o. Para isso escreva o PIN atual.',
-  '<button class="bt" id="tr">🔁 Trocar PIN</button><button class="bt" id="el" style="background:#dc2626">🗑️ Eliminar PIN</button><button class="bt l" id="vt">← Voltar ao painel</button>');
+ ecra('🔐','PIN e palavra-passe','<b>🔢 PIN de entrada</b> — troque o PIN ou elimine-o. Para isso escreva o PIN atual.',
+  '<button class="bt" id="tr">🔁 Trocar PIN</button><button class="bt" id="el" style="background:#dc2626">🗑️ Eliminar PIN</button>'+
+  '<p style="margin:18px 0 6px;text-align:left"><b>🔑 Palavra-passe</b></p><div class="lb">Nova palavra-passe (mínimo 6)</div>'+
+  '<input id="npw" type="password" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;margin:0 0 10px">'+
+  '<button class="bt" id="bpw" style="background:#4f46e5">Mudar a palavra-passe</button><button class="bt l" id="vt">← Voltar ao painel</button>');
  document.getElementById('tr').onclick=ecraTrocar;document.getElementById('el').onclick=ecraEliminar;document.getElementById('vt').onclick=voltarPainel;
+ document.getElementById('bpw').onclick=async function(){
+  var b=this,i=document.getElementById('npw'),p=i.value;msg('');
+  if(p.length<6)return msg('Escreva uma palavra-passe com pelo menos 6 letras ou números.');
+  var s=sessao();if(!s)return msg('A sessão terminou. Entre de novo.');
+  b.disabled=true;
+  try{var r=await fetch(URL_SB+'/auth/v1/user',{method:'PUT',headers:{apikey:APIKEY,Authorization:'Bearer '+s.tok,'Content-Type':'application/json'},body:JSON.stringify({password:p})});
+   var j={};try{j=await r.json()}catch(e){}
+   if(!r.ok){var m=String(j.msg||j.message||j.error_description||'');throw new Error(/same|different from the old/i.test(m)?'A palavra-passe nova tem de ser diferente da antiga.':/weak|at least|should/i.test(m)?'Escreva uma palavra-passe com pelo menos 6 letras ou números.':(m||'Não foi possível mudar a palavra-passe.'))}
+   i.value='';msg('Palavra-passe mudada.',true)}
+  catch(e){msg(e.message||String(e))}
+  b.disabled=false};
 }
 function erroGerir(e){var d=e.dados||{};if(d.bloqueado==='sempre'){marcarSair();return ecraPin({tem_pin:true,bloqueado:'sempre'})}msg(e.message)}
 function marcarSair(){try{localStorage.setItem(OKK,JSON.stringify(oks().filter(function(x){return x!==aVer})))}catch(e){}}
