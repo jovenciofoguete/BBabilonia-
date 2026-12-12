@@ -25,6 +25,10 @@
       "dest": "/api/site?fn=sitemap"
     },
     {
+      "src": "^/api/limpar\\-lives/?$",
+      "dest": "/api/site?fn=limpar-lives"
+    },
+    {
       "src": "^/api/traduzir/?$",
       "dest": "/api/traducao?fn=traduzir"
     },
@@ -690,6 +694,12 @@
     },
     {
       "handle": "filesystem"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/limpar-lives",
+      "schedule": "0 1 * * *"
     }
   ]
 }
