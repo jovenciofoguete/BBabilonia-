@@ -6,6 +6,7 @@
 <title>Live B-Babilônia</title>
 <script src="/sb-compat.js?v=1"></script>
 <script src="/filtro-contactos.js"></script>
+<script src="/lugares-proibidos.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.min.js"></script>
 <style>
 :root{--verde:#0f9d58;--azul:#1565c0;--fundo:#0b1220;--cartao:#121c30;--txt:#eef3ff;--cinza:#9fb0cc;--verm:#e24b4a}
@@ -88,6 +89,8 @@ input.campo{width:100%;padding:12px;border-radius:10px;border:1px solid #2a3a5c;
 .folha .acoes{display:flex;gap:8px;margin-top:14px}
 .folha .acoes button{flex:1;border:0;border-radius:10px;padding:12px;font-size:15px;font-weight:700}
 .folha .ok{background:#1565c0;color:#fff}.folha .no{background:#eee;color:#333}.folha .perigo{background:#c62828;color:#fff}
+.folha .pp{flex:none;border:1px solid #1565c0;background:#fff;color:#1565c0;border-radius:14px;padding:5px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.folha .pp.on{background:#e8f5e9;border-color:#2e7d32;color:#2e7d32}
 .folha .erro{color:#a32d2d;font-size:13px;min-height:16px;margin-top:8px}
 .tg{width:44px;height:26px;border-radius:13px;background:#bbb;position:relative;border:0;flex:none;padding:0}
 .tg:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
@@ -174,8 +177,9 @@ var LK = window.LivekitClient;
 var sala = new URLSearchParams(location.search).get('sala');
 var VENDEDOR = !sala;
 var room = null, frente = true, eu = null, est = null, ultimoC = 0, ultimaFala = -1, coments = [], desvio = 0, liveId = null, ligado = false, cortada = false;
-var LINGUAS = [['pt', 'Português'], ['zh', '中文'], ['en', 'English'], ['sw', 'Kiswahili'], ['fr', 'Français']];
-var NOMES_L = { pt: 'Português', zh: '中文', en: 'English', sw: 'Kiswahili', fr: 'Français', es: 'Español', ar: 'العربية', hi: 'हिन्दी' };
+var LINGUAS = [['pt', 'Português'], ['zh', '中文'], ['en', 'English'], ['sw', 'Kiswahili'], ['fr', 'Français'], ['es', 'Español'], ['ar', 'العربية'], ['zu', 'isiZulu'], ['af', 'Afrikaans'], ['hi', 'हिन्दी'], ['ru', 'Русский'], ['de', 'Deutsch'], ['it', 'Italiano'], ['ja', '日本語'], ['ko', '한국어'], ['tr', 'Türkçe'], ['vi', 'Tiếng Việt'], ['id', 'Bahasa Indonesia']];
+/* (12/12/2026) 18 línguas para o fornecedor falar e para o cliente ouvir a tradução */
+var NOMES_L = {}; LINGUAS.forEach(function (l) { NOMES_L[l[0]] = l[1]; });
 function minhaLingua() { var p = {}; try { p = JSON.parse(localStorage.getItem('bb_prefs') || '{}') || {}; } catch (e) {} return String(p.idioma || navigator.language || 'pt').split('-')[0].toLowerCase(); }
 var LING = minhaLingua();
 function $(i) { return document.getElementById(i); }
@@ -187,6 +191,18 @@ function toast(t) { var d = document.createElement('div'); d.className = 'toast'
 function dinheiro(v, m) { var n = Number(v || 0); return (Math.round(n) === n ? String(n) : n.toFixed(2)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ' + (m === 'MZN' || !m ? 'MT' : m); }
 function rpc(n, a) { return sb.rpc(n, a || {}).then(function (r) { if (r.error) throw new Error(r.error.message || 'Erro'); return r.data; }); }
 function folha(html) { $('folha').innerHTML = html; $('folha').style.display = 'block'; $('fundoF').style.display = 'block'; }
+/* (12/12/2026) a altura do vídeo segue o ecrã visível (100vh no Chrome do telemóvel fica por baixo da barra e escondia a caixa de comentário) */
+(function () {
+  function altura() {
+    var p = $('palco'); if (!p) return;
+    var h = window.innerHeight || document.documentElement.clientHeight || 600, topo = document.querySelector('header');
+    var livre = h - (topo ? topo.offsetHeight : 48);
+    if (document.body.classList.contains('vend')) { p.style.height = Math.max(300, Math.round(h * 0.62)) + 'px'; p.style.minHeight = '0'; }
+    else { p.style.height = Math.max(300, livre) + 'px'; p.style.minHeight = '0'; }
+  }
+  altura(); window.addEventListener('resize', altura); window.addEventListener('orientationchange', function () { setTimeout(altura, 300); });
+  setInterval(altura, 1500);
+})();
 function fecharFolha() { $('folha').style.display = 'none'; $('fundoF').style.display = 'none'; }
 $('fundoF').onclick = fecharFolha;
 function contar() {
@@ -308,11 +324,28 @@ $('btDenunciar').onclick = function () {
     catch (e) { $('dErro').textContent = e.message; }
   };
 };
+/* (12/12/2026) contactos e também bairros, ruas, lugares e pontos de referência (lugares-proibidos.js) */
+function proibido(t) {
+  var v = t && window.FiltroContactos ? FiltroContactos.verificar(t) : { ok: true };
+  if (!v.ok) return v.motivo;
+  var l = t && window.BBLugares ? BBLugares.verificar(t) : { ok: true };
+  return l.ok ? '' : l.motivo;
+}
+/* ao escrever: mostra logo o aviso e desliga o botão */
+function vigiarCaixa(inp, bt, er, pre) {
+  if (!inp) return;
+  inp.addEventListener('input', function () {
+    var m = proibido(inp.value.trim());
+    if (bt) bt.disabled = !!m;
+    inp.style.outline = m ? '2px solid #dc2626' : '';
+    if (er) { er.textContent = m ? pre + m : ''; if (er.id === 'erroComent') er.style.display = m ? 'block' : 'none'; }
+  });
+}
 async function enviarComent() {
   var t = $('txtComent').value.trim(), er = $('erroComent');
   if (!t) return;
   if (!(await sessao())) { location.href = 'entrar.html'; return; }
-  var v = window.FiltroContactos ? FiltroContactos.verificar(t) : { ok: true }, m = v.ok ? '' : v.motivo;
+  var m = proibido(t);
   function erro(x) { er.textContent = x; er.style.display = 'block'; clearTimeout(enviarComent.t); enviarComent.t = setTimeout(function () { er.style.display = 'none'; }, 5000); }
   if (m) return erro('Comentário não enviado: ' + m);
   $('btComent').disabled = true;
@@ -322,6 +355,7 @@ async function enviarComent() {
 }
 $('btComent').onclick = enviarComent;
 $('txtComent').onkeydown = function (e) { if (e.key === 'Enter') enviarComent(); };
+vigiarCaixa($('txtComent'), $('btComent'), $('erroComent'), 'Não pode enviar: ');
 
 /* 🌐 tradução: só se o cliente ligar */
 function lerPref() { try { var p = JSON.parse(localStorage.getItem('bb_live_trad') || '{}'); tradOn = !!p.leg; vozOn = !!p.voz; if (p.l) LING = p.l; } catch (e) {} }
@@ -362,7 +396,7 @@ function volumeLive(v) { document.querySelectorAll('audio').forEach(function (a)
 function falar(txt) {
   if (!window.speechSynthesis) return;
   try {
-    var u = new SpeechSynthesisUtterance(txt || ' '); u.lang = { pt: 'pt-PT', zh: 'zh-CN', en: 'en-US', sw: 'sw-KE', fr: 'fr-FR' }[LING] || LING; u.rate = 1.05;
+    var u = new SpeechSynthesisUtterance(txt || ' '); u.lang = ((window.LiveVigia && LiveVigia.VOZES) || {})[LING] || LING; u.rate = 1.05;
     u.onstart = function () { if (txt) volumeLive(0.2); };
     u.onend = u.onerror = function () { if (!speechSynthesis.speaking) volumeLive(1); };
     speechSynthesis.speak(u);
@@ -547,17 +581,24 @@ function desenharListaV() {
   });
   if ($('btParD')) $('btParD').onclick = function () { acao('desconto_parar').then(puxar, function (e) { toast(e.message); }); };
 }
+/* (12/12/2026) cada produto tem o seu botão pequeno: "+ Pôr" / "✓ Na live · Tirar" — guarda logo, sem "Guardar" em baixo */
 $('btPorProdutos').onclick = async function () {
   folha('<h3>+ Produtos da live</h3><p style="color:#666">A carregar os seus produtos…</p>');
   var r = await sb.from('products').select('id,name,price,currency,image_url').eq('supplier_id', eu.id);
-  var meus = (r && r.data) || [], tem = ((est && est.produtos) || []).map(function (p) { return p.id; });
-  folha('<h3>+ Produtos da live</h3>' + (meus.length ? meus.map(function (p) {
-    return '<label class="lin" style="margin:0"><input type="checkbox" value="' + p.id + '"' + (tem.indexOf(p.id) >= 0 ? ' checked' : '') + ' style="width:20px;height:20px">' + (p.image_url ? '<img src="' + esc(p.image_url) + '" alt="">' : '<img alt="">') + '<span class="nm">' + esc(p.name) + '<br><b>' + dinheiro(p.price, p.currency) + '</b></span></label>';
-  }).join('') : '<p>Ainda não tem produtos na loja.</p>') + '<div class="erro" id="pErro"></div><div class="acoes"><button class="no" onclick="fecharFolha()">Cancelar</button><button class="ok" id="pOk">Guardar</button></div>');
-  $('pOk').onclick = function () {
-    var ids = [].map.call($('folha').querySelectorAll('input[type=checkbox]:checked'), function (c) { return c.value; });
-    acao('produtos', { ids: ids }).then(function () { fecharFolha(); puxar(); }, function (e) { $('pErro').textContent = e.message; });
-  };
+  var meus = (r && r.data) || [], tem = ((est && est.produtos) || []).map(function (p) { return p.id; }), ocupado = false;
+  function botaoP(id) { var on = tem.indexOf(id) >= 0; return '<button class="pp' + (on ? ' on' : '') + '" data-pp="' + id + '">' + (on ? '✓ Na live · Tirar' : '+ Pôr') + '</button>'; }
+  folha('<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px"><h3 style="margin:0">+ Produtos da live</h3><button class="pill" style="background:#eee;color:#333;border:0" onclick="fecharFolha()">✕ Fechar</button></div><div class="erro" id="pErro" style="margin-top:0"></div>' + (meus.length ? meus.map(function (p) {
+    return '<div class="lin" style="margin:0">' + (p.image_url ? '<img src="' + esc(p.image_url) + '" alt="">' : '<img alt="">') + '<span class="nm">' + esc(p.name) + '<br><b>' + dinheiro(p.price, p.currency) + '</b></span>' + botaoP(p.id) + '</div>';
+  }).join('') : '<p>Ainda não tem produtos na loja.</p>'));
+  [].forEach.call($('folha').querySelectorAll('[data-pp]'), function (b) {
+    b.onclick = function () {
+      if (ocupado) return; ocupado = true;
+      var id = b.dataset.pp, novo = tem.indexOf(id) >= 0 ? tem.filter(function (x) { return x !== id; }) : tem.concat([id]);
+      b.disabled = true; b.textContent = '…'; $('pErro').textContent = '';
+      acao('produtos', { ids: novo }).then(function () { tem = novo; puxar(); }, function (e) { $('pErro').textContent = e.message; })
+        .then(function () { ocupado = false; b.disabled = false; var on = tem.indexOf(id) >= 0; b.className = 'pp' + (on ? ' on' : ''); b.textContent = on ? '✓ Na live · Tirar' : '+ Pôr'; });
+    };
+  });
 };
 $('btDesconto').onclick = function () {
   folha('<h3>🏷️ Desconto da live</h3><p style="font-size:13px;color:#555">Vale para os produtos da live. Quando o tempo acaba, o preço volta ao normal.</p><label>Percentagem (%)</label><input type="number" id="dPct" min="1" max="90" value="10"><label>Durante quantos minutos?</label><input type="number" id="dMin" min="1" max="180" value="15"><div class="erro" id="dErro"></div><div class="acoes"><button class="no" onclick="fecharFolha()">Cancelar</button><button class="ok" id="dOk">Ativar</button></div>');
@@ -568,11 +609,12 @@ $('btDesconto').onclick = function () {
 $('btAviso').onclick = function () {
   folha('<h3>📌 Fixar aviso</h3><input type="text" id="aTxt" maxlength="120" placeholder="Ex.: Entrega grátis hoje" value="' + esc((est && est.aviso) || '') + '"><div class="erro" id="aErro"></div><div class="acoes"><button class="no" id="aTirar">Tirar aviso</button><button class="ok" id="aOk">Fixar</button></div>');
   function guardar(t) {
-    var v = t && window.FiltroContactos ? FiltroContactos.verificar(t) : { ok: true }, m = v.ok ? '' : v.motivo;
+    var m = proibido(t);
     if (m) { $('aErro').textContent = 'Aviso não fixado: ' + m; return; }
     acao('aviso', { texto: t }).then(function () { fecharFolha(); puxar(); }, function (e) { $('aErro').textContent = e.message; });
   }
   $('aOk').onclick = function () { guardar($('aTxt').value.trim()); };
+  vigiarCaixa($('aTxt'), $('aOk'), $('aErro'), 'Não pode fixar: ');
   $('aTirar').onclick = function () { guardar(''); };
 };
 /* tocar num comentário de um cliente: fixar, silenciar, retirar, apagar */

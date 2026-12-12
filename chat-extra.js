@@ -11,7 +11,8 @@
    (12/12/2026) O cartão já não desaparece quando o cliente toca em "Escreva a mensagem": se o cliente escrever
    e enviar a mensagem sem tocar em "Enviar" no cartão, o cartão vai primeiro, sozinho. Só o × tira o cartão.
    A mensagem escrita aparece logo no chat de quem envia (⏳ a verificar…) e a caixa fica limpa; é verificada ali e só chega
-   à outra pessoa se passar. Se tiver contacto, fica no chat de quem enviou marcada "❌ Não enviada" (a outra pessoa não a recebe). */
+   à outra pessoa se passar. Se tiver contacto, fica no chat de quem enviou marcada "❌ Não enviada" (a outra pessoa não a recebe).
+   (12/12/2026) Também bairros, ruas e lugares (lugares-proibidos.js); e a pergunta do cliente sobre entregas fica "🚚 Não enviada ao vendedor". */
 (function(){
   var d=document;
   var p=new URLSearchParams(location.search),prod=p.get('produto'),auto=p.get('auto')==='1';
@@ -89,11 +90,20 @@
       if(!t||typeof conv==='undefined'||!conv)return;
       var box=$('msgs'),bolha=d.createElement('div');
       bolha.className='m eu bb-pend';bolha.innerHTML=esc(t)+'<small>⏳ a verificar…</small>';bolha.__viva=1;locais.push(bolha);
-      function recusar(m){bolha.className='m eu bb-rec';bolha.innerHTML=esc(t)+'<small style="color:#8b1414;font-weight:700"><b>❌</b> Não enviada: '+esc(m||'tem contacto.')+'</small>';if(box)box.scrollTop=box.scrollHeight;}
+      function recusar(m){
+        m=m||'tem contacto.';bolha.className='m eu bb-rec';
+        /* (12/12/2026) pergunta do cliente sobre entregas: não vai ao vendedor; fica com o aviso azul das entregas */
+        if(m.indexOf('🚚')===0)bolha.innerHTML=esc(t)+'<small style="display:block;margin-top:3px;color:#0c447c;background:#eff6ff;border-radius:6px;padding:3px 5px;font-weight:700"><b>🚚 Não enviada ao vendedor.</b> '+esc(m.replace(/^🚚\s*/,''))+'</small>';
+        else bolha.innerHTML=esc(t)+'<small style="color:#8b1414;font-weight:700"><b>❌</b> Não enviada: '+esc(m)+'</small>';
+        if(box)box.scrollTop=box.scrollHeight;
+      }
       if(box){box.appendChild(bolha);box.scrollTop=box.scrollHeight;}
       txt.value='';txt.dispatchEvent(new Event('input'));
       var v=window.FiltroContactos?window.FiltroContactos.verificar(t):{ok:true};
       if(!v.ok){recusar(v.motivo);return;}
+      var L=window.BBLugares;
+      if(L){var lv=L.verificar(t);if(!lv.ok){recusar(lv.motivo);return;}
+        if(String(conv.cliente_id)===String(eu)&&L.entrega(t)){recusar(L.ENTREGA);return;}}
       Promise.resolve().then(function(){return window.mandar({conversa_id:conv.id,remetente_id:eu,tipo:'texto',texto:t});}).then(function(){
         bolha.__viva=0;if(bolha.parentNode)bolha.parentNode.removeChild(bolha);
       },function(e){

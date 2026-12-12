@@ -14,7 +14,7 @@
     if (t.normalize) t = t.normalize('NFD').replace(/[̀-ͯ]/g, '');
     return t.replace(/\s+/g, ' ').trim();
   }
-  var VOZES = { pt: 'pt-PT', zh: 'zh-CN', en: 'en-US', sw: 'sw-TZ', fr: 'fr-FR', es: 'es-ES', ar: 'ar-SA', hi: 'hi-IN', ru: 'ru-RU', de: 'de-DE', it: 'it-IT', ja: 'ja-JP', ko: 'ko-KR', tr: 'tr-TR', vi: 'vi-VN', id: 'id-ID' };
+  var VOZES = { pt: 'pt-PT', zh: 'zh-CN', en: 'en-US', sw: 'sw-TZ', fr: 'fr-FR', es: 'es-ES', ar: 'ar-SA', hi: 'hi-IN', ru: 'ru-RU', de: 'de-DE', it: 'it-IT', ja: 'ja-JP', ko: 'ko-KR', tr: 'tr-TR', vi: 'vi-VN', id: 'id-ID', zu: 'zu-ZA', af: 'af-ZA' };
   V.VOZES = VOZES;
   /* palavras de contacto e morada noutras línguas (chinês e inglês) */
   var OUTRAS = /(微信|电话|手机|号码|地址|联系我|联系方式|加我|街道|门牌|whatsapp|wechat)|\b(phone number|my number|call me|text me|address|street|located at|come to (our|the) (shop|store))\b/;
@@ -29,6 +29,8 @@
         if (/numero|link|site|email|redes|conta/i.test(limpar(r.motivo))) return r.motivo;
       }
     }
+    /* (12/12/2026) bairros, ruas, lugares e pontos de referência — dito, escrito ou mostrado no papel */
+    if (window.BBLugares && !window.BBLugares.verificar(t).ok) return window.BBLugares.MSG;
     if (!soEscrito && OUTRAS.test(t)) return 'Não pode partilhar contactos ou a localização da loja.';
     if (!soEscrito && LOCAL.test(t)) return 'Não pode partilhar endereços ou localização.';
     return '';
