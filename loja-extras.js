@@ -9,6 +9,8 @@
   if ((location.pathname.split("/").pop() || "") !== "loja.html") return;
   if (/^(suppliers|admin|administrator|service|atendimento)\./i.test(location.hostname)) return;
   var dono = new URLSearchParams(location.search).get("f"); if (!dono) return;
+  /* (12/12/2026) 🎬 Lives gravadas da loja */
+  (function () { var g = document.createElement("script"); g.src = "/lives-gravadas.js?v=1"; document.head.appendChild(g); })();
   var SUPA = "https://dsfoqoeawvjafypycldz.supabase.co", KEY = "sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0", CH = "sb-dsfoqoeawvjafypycldz-auth-token";
   function sessao() { try { var s = JSON.parse(localStorage.getItem(CH) || "null"); return s && s.access_token ? s : null; } catch (e) { return null; } }
   async function token() {

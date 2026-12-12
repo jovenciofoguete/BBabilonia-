@@ -5,190 +5,419 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Live B-Babilônia</title>
 <script src="/sb-compat.js?v=1"></script>
+<script src="/filtro-contactos.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.min.js"></script>
 <style>
-:root{--verde:#0f9d58;--azul:#1565c0;--fundo:#0b1220;--cartao:#121c30;--txt:#eef3ff;--cinza:#9fb0cc}
+:root{--verde:#0f9d58;--azul:#1565c0;--fundo:#0b1220;--cartao:#121c30;--txt:#eef3ff;--cinza:#9fb0cc;--verm:#e24b4a}
 *{box-sizing:border-box}
-body{margin:0;background:var(--fundo);color:var(--txt);font-family:system-ui,-apple-system,sans-serif}
-header{background:linear-gradient(90deg,var(--verde),var(--azul));padding:14px 16px;font-weight:700;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+html,body{margin:0;background:var(--fundo);color:var(--txt);font-family:system-ui,-apple-system,sans-serif}
+header{background:linear-gradient(90deg,var(--verde),var(--azul));padding:12px 14px;font-weight:700;font-size:17px;display:flex;justify-content:space-between;align-items:center;height:48px}
 header a{color:#fff;text-decoration:none;font-size:14px}
-main{padding:16px;max-width:640px;margin:0 auto}
-.palco{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:9/16;max-height:70vh;margin:0 auto}
+main{max-width:520px;margin:0 auto}
+.palco{position:relative;background:#000;overflow:hidden;height:calc(100vh - 48px);min-height:420px}
+.vend .palco{height:62vh;min-height:360px}
 video{width:100%;height:100%;object-fit:cover;display:block}
-.selo{position:absolute;top:10px;left:10px;background:#e53935;color:#fff;font-weight:700;font-size:13px;padding:4px 10px;border-radius:20px;display:none}
-.olhos{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.55);font-size:13px;padding:4px 10px;border-radius:20px}
-.vazio{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--cinza)}
-button{width:100%;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:700;color:#fff;margin-top:10px;cursor:pointer}
+.ab{position:absolute}
+.chip{background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:700;padding:4px 9px;border-radius:14px}
+.verm{background:var(--verm)}
+#loja{top:10px;left:10px;display:flex;align-items:center;gap:7px;padding:3px 4px 3px 3px;border-radius:20px;background:rgba(0,0,0,.55);max-width:68%}
+#loja img,#loja .ini{width:28px;height:28px;border-radius:50%;object-fit:cover;background:#378add;color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex:none}
+#lojaNome{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#btSeguir{background:var(--verm);color:#fff;border:0;border-radius:14px;padding:5px 10px;font-size:12px;font-weight:700;flex:none}
+#btSeguir.on{background:rgba(255,255,255,.2)}
+#topoDir{top:10px;right:10px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+#avisoFix{top:48px;left:10px;right:10px;background:#faeeda;color:#633806;font-size:13px;font-weight:600;padding:7px 10px;border-radius:9px;display:none}
+.vend #avisoFix{top:78px}
+#lateral{right:8px;bottom:190px;display:flex;flex-direction:column;gap:9px;align-items:center}
+.ic{width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;border:0;font-size:19px;display:flex;align-items:center;justify-content:center;padding:0}
+.lb{color:#fff;font-size:10px;text-align:center;margin-top:-5px;text-shadow:0 1px 2px #000}
+#coments{left:10px;right:64px;bottom:150px;display:flex;flex-direction:column;gap:4px;max-height:30%;overflow:hidden;justify-content:flex-end}
+.vend #coments{right:10px;bottom:10px;max-height:45%}
+.cm{background:rgba(0,0,0,.45);color:#fff;font-size:13px;padding:5px 8px;border-radius:9px;align-self:flex-start;max-width:100%;word-wrap:break-word}
+.cm b{font-weight:700;margin-right:5px}.cm.v b{color:#ffd54f}.cm .tr{display:block;color:#bde3ff;font-size:12px;margin-top:2px}
+.vend .cm.c{cursor:pointer}
+#legenda{left:10px;right:64px;bottom:104px;background:rgba(0,0,0,.75);color:#fff;font-size:14px;line-height:1.4;padding:7px 9px;border-radius:9px;display:none}
+#legenda small{display:block;color:#b3b3b3;font-size:11px;margin-top:3px}
+#destaque{left:10px;right:10px;bottom:52px;background:#fff;border-radius:11px;padding:7px;display:none;align-items:center;gap:8px;color:#222}
+#destaque img{width:50px;height:50px;border-radius:8px;object-fit:cover;background:#ddd;flex:none}
+#destaque .info{flex:1;min-width:0}
+#destaque .tp{font-size:11px;color:#a32d2d;font-weight:700}
+#destaque .nm{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr{color:#a32d2d;font-weight:800}.an{color:#888;text-decoration:line-through;font-size:12px;margin-left:5px}
+.comprar{background:var(--verm);color:#fff;border:0;border-radius:8px;padding:9px 12px;font-weight:800;font-size:13px;text-decoration:none;flex:none}
+#caixaComent{left:10px;right:10px;bottom:10px;display:flex;gap:6px}
+#txtComent{flex:1;border:0;border-radius:18px;padding:9px 13px;font-size:15px;min-width:0}
+#btComent{border:0;border-radius:18px;background:#378add;color:#fff;font-weight:700;padding:0 14px}
+#erroComent{left:10px;right:10px;bottom:52px;background:#fcebeb;color:#791f1f;font-size:12px;font-weight:600;padding:6px 9px;border-radius:8px;display:none;z-index:3}
+.vazio{top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--cinza);pointer-events:none}
+#btAssistir{top:50%;left:50%;width:220px;margin:-28px 0 0 -110px;z-index:4}
+#tapa{top:0;right:0;bottom:0;left:0;background:#111;display:none;align-items:center;justify-content:center;text-align:center;color:#ddd;font-weight:700;padding:20px;z-index:2}
+.cobre{top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:6;padding:16px}
+.modal{width:100%;max-width:290px;background:#fff;color:#222;border-radius:15px;padding:18px 16px;text-align:center}
+.modal h3{margin:6px 0 8px;font-size:16px;color:#a32d2d}
+.modal p{font-size:13.5px;line-height:1.5;margin:0 0 9px}
+.modal .forte{color:#791f1f;font-weight:700}
+.espera{background:#d1d1d1;color:#555;font-size:14px;padding:11px;border-radius:9px;margin-top:6px}
+.lnk{display:block;margin-top:10px;font-size:13px;color:#555;background:none;border:0;width:100%}
+.coracao{position:absolute;right:20px;bottom:240px;color:var(--verm);font-size:24px;pointer-events:none;transition:transform 1.6s ease-out,opacity 1.6s ease-out;z-index:5}
+button.b{width:100%;border:0;border-radius:12px;padding:13px;font-size:15px;font-weight:700;color:#fff;margin-top:9px;cursor:pointer}
 .b-verde{background:var(--verde)}.b-azul{background:var(--azul)}.b-verm{background:#c62828}
 button:disabled{opacity:.5}
-input{width:100%;padding:13px;border-radius:10px;border:1px solid #2a3a5c;background:var(--cartao);color:var(--txt);font-size:16px;margin-top:8px}
-.cartao{background:var(--cartao);border-radius:14px;padding:16px;margin-top:14px}
-.msg{margin-top:12px;color:#ffd54f;min-height:20px;font-size:14px}
-.link{word-break:break-all;font-size:13px;color:#90caf9}
-.oculto{display:none}
+input.campo{width:100%;padding:12px;border-radius:10px;border:1px solid #2a3a5c;background:var(--cartao);color:var(--txt);font-size:16px;margin-top:8px}
+.cartao{background:var(--cartao);border-radius:14px;padding:14px;margin:12px}
+.msg{margin:10px 12px;color:#ffd54f;min-height:18px;font-size:14px}
+.oculto{display:none!important}
+.linguas{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.linguas button{border:1px solid #3a4b6c;background:transparent;color:var(--txt);border-radius:16px;padding:7px 12px;font-size:14px}
+.linguas button.on{background:#378add;border-color:#378add;color:#fff}
+.prodV{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid #22304d}
+.prodV img{width:40px;height:40px;border-radius:7px;object-fit:cover;background:#2a3a5c;flex:none}
+.prodV .nm{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{border:1px solid #6b7a99;background:transparent;color:var(--txt);border-radius:8px;padding:6px 9px;font-size:12px;font-weight:700;flex:none}
+.pill.on{background:var(--verm);border-color:var(--verm);color:#fff}
+.grelha{display:flex;gap:7px;margin-top:8px}
+.grelha button{flex:1;border:1px solid #6b7a99;background:transparent;color:var(--txt);border-radius:9px;padding:9px 4px;font-size:13px;font-weight:700}
+.fundoF{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.5);z-index:20;display:none}
+.folha{position:fixed;left:0;right:0;bottom:0;max-height:82vh;overflow:auto;background:#fff;color:#222;border-radius:16px 16px 0 0;padding:16px;z-index:21;display:none;max-width:520px;margin:0 auto}
+.folha h3{margin:0 0 10px;font-size:16px}
+.folha .lin{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #eee;font-size:14px}
+.folha .lin img{width:48px;height:48px;border-radius:8px;object-fit:cover;background:#ddd;flex:none}
+.folha .lin .nm{flex:1;min-width:0}
+.folha input[type=number],.folha input[type=text]{width:100%;padding:11px;border:1px solid #ccc;border-radius:9px;font-size:16px;margin-top:6px}
+.folha label{display:block;font-size:13px;color:#555;margin-top:10px}
+.folha .acoes{display:flex;gap:8px;margin-top:14px}
+.folha .acoes button{flex:1;border:0;border-radius:10px;padding:12px;font-size:15px;font-weight:700}
+.folha .ok{background:#1565c0;color:#fff}.folha .no{background:#eee;color:#333}.folha .perigo{background:#c62828;color:#fff}
+.folha .erro{color:#a32d2d;font-size:13px;min-height:16px;margin-top:8px}
+.tg{width:44px;height:26px;border-radius:13px;background:#bbb;position:relative;border:0;flex:none;padding:0}
+.tg:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
+.tg.on{background:#1d9e75}.tg.on:after{left:21px}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#222;color:#fff;padding:9px 14px;border-radius:10px;font-size:13px;z-index:30;max-width:90%;text-align:center}
 </style>
 </head>
 <body>
 <header><span>🔴 Live B-Babilônia</span><a href="painel-vendedor-v2.html" id="voltar">← Painel</a></header>
-<main>
-  <div class="palco">
+<main id="main">
+  <div class="palco" id="palco">
     <video id="video" autoplay playsinline muted></video>
-    <span class="selo" id="selo">AO VIVO</span>
-    <span class="olhos" id="olhos">👁 0</span>
-    <div class="vazio" id="vazio">A preparar…</div>
+    <div class="ab" id="tapa">🙈 Imagem tapada por segurança</div>
+    <div class="ab oculto" id="loja"><span class="ini" id="lojaIni">B</span><span id="lojaNome"></span><button id="btSeguir" class="oculto">Seguir</button></div>
+    <div class="ab" id="topoDir">
+      <span class="chip verm oculto" id="selo">AO VIVO</span>
+      <span class="chip oculto" id="grav" style="background:#a32d2d">● A gravar</span>
+      <span class="chip oculto" id="semSom">🔇 Som cortado por segurança</span>
+      <span class="chip oculto" id="parTrad"></span>
+    </div>
+    <div class="ab" id="avisoFix"></div>
+    <div class="ab oculto" id="lateral">
+      <button class="ic" id="btTrad" aria-label="Tradução">🌐</button><div class="lb">Tradução</div>
+      <button class="ic" id="btGosto" aria-label="Gosto" style="color:#e24b4a">❤</button><div class="lb" id="nGostos">0</div>
+      <button class="ic" id="btPartilhar" aria-label="Partilhar">↗</button><div class="lb">Partilhar</div>
+      <button class="ic" id="btProdutos" aria-label="Produtos" style="background:#e24b4a">🛍</button><div class="lb" id="nProdutos">0 produtos</div>
+      <button class="ic" id="btDenunciar" aria-label="Denunciar contacto">🚩</button><div class="lb">Denunciar</div>
+    </div>
+    <div class="ab" id="coments"></div>
+    <div class="ab" id="legenda"></div>
+    <div class="ab" id="destaque"></div>
+    <div class="ab" id="erroComent"></div>
+    <div class="ab oculto" id="caixaComent"><input id="txtComent" maxlength="200" placeholder="Escreva um comentário…"><button id="btComent">Enviar</button></div>
+    <div class="ab vazio" id="vazio">A preparar…</div>
+    <button class="ab b b-verde oculto" id="btAssistir">▶ Entrar na live</button>
+    <div class="ab cobre" id="contagem"><div class="modal">
+      <svg width="90" height="90" viewBox="0 0 90 90" style="display:block;margin:0 auto 6px"><circle cx="45" cy="45" r="40" fill="none" stroke="#f7c1c1" stroke-width="6"/><circle id="arco" cx="45" cy="45" r="40" fill="none" stroke="#e24b4a" stroke-width="6" stroke-dasharray="251.3" stroke-dashoffset="0" transform="rotate(-90 45 45)"/><text id="num" x="45" y="52" text-anchor="middle" style="font-size:20px;font-weight:700;fill:#a32d2d;font-family:monospace">00:15</text></svg>
+      <h3>⚠️ Atenção</h3>
+      <p>Durante a live é proibido partilhar endereços da loja, contactos, links e qualquer outro meio de comunicação.</p>
+      <p class="forte">As lives são congeladas automaticamente e a sua loja pode ser bloqueada para sempre se violar as regras.</p>
+      <div class="espera">Aguarde…</div>
+      <button class="lnk" id="btCancelar">Cancelar</button>
+    </div></div>
+    <div class="ab cobre" id="fimV"><div class="modal">
+      <div style="font-size:34px">⛔</div>
+      <h3>Live terminada</h3>
+      <p>Detetámos que partilhou um contacto ou a localização da loja. A live foi cortada automaticamente.</p>
+      <p class="forte" style="font-size:12.5px">A equipa da BBabilônia vai analisar. Se repetir, a sua loja pode ser bloqueada para sempre.</p>
+      <button class="b" style="background:#222" id="btEntendi">Entendi</button>
+    </div></div>
   </div>
 
   <div class="cartao oculto" id="caixaLogin">
     <b>Entre na sua conta de vendedor</b>
-    <input id="em" type="email" placeholder="Email">
-    <input id="pw" type="password" placeholder="Palavra-passe">
-    <button class="b-azul" id="btEntrar">Entrar</button>
+    <input class="campo" id="em" type="email" placeholder="Email">
+    <input class="campo" id="pw" type="password" placeholder="Palavra-passe">
+    <button class="b b-azul" id="btEntrar">Entrar</button>
   </div>
 
   <div class="oculto" id="caixaVendedor">
-    <button class="b-verde" id="btComecar">▶ Começar live</button>
-    <button class="b-azul oculto" id="btVirar">🔄 Trocar câmara</button>
-    <button class="b-verm oculto" id="btTerminar">■ Terminar live</button>
-    <div class="cartao oculto" id="caixaLink">
-      <b>Link da sua live para os clientes:</b>
-      <p class="link" id="link"></p>
-      <button class="b-azul" id="btCopiar">Copiar link</button>
+    <div class="cartao" id="caixaLingua">
+      <b>Em que língua vai falar?</b>
+      <div class="linguas" id="linguas"></div>
+      <button class="b b-verde" id="btComecar">▶ Começar live</button>
+    </div>
+    <div class="cartao oculto" id="caixaAoVivo">
+      <b>Produtos da live</b>
+      <div id="listaV"><p style="color:#9fb0cc;font-size:13px">Ainda não pôs produtos.</p></div>
+      <div class="grelha"><button id="btPorProdutos">+ Produtos</button><button id="btDesconto">Desconto da live</button><button id="btAviso">Fixar aviso</button></div>
+      <div class="grelha"><button id="btVirar" style="background:#1565c0;border-color:#1565c0">🔄 Trocar câmara</button><button id="btTerminar" style="background:#a32d2d;border-color:#a32d2d">■ Terminar live</button></div>
+      <button class="lnk" id="btCopiar" style="color:#90caf9">🔗 Copiar o link da live</button>
     </div>
   </div>
-
-  <div class="oculto" id="caixaCliente">
-    <button class="b-verde" id="btAssistir">▶ Entrar na live</button>
-  </div>
-
   <div class="msg" id="msg"></div>
 </main>
+<div class="fundoF" id="fundoF"></div>
+<div class="folha" id="folha"></div>
 
+<script src="/live-vigia.js"></script>
 <script>
-var sb = supabase.createClient('https://dsfoqoeawvjafypycldz.supabase.co', 'sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0');
-var LK = LivekitClient;
+var SUPA = 'https://dsfoqoeawvjafypycldz.supabase.co', CHAVE = 'sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0';
+var sb = supabase.createClient(SUPA, CHAVE);
+var LK = window.LivekitClient;
 var sala = new URLSearchParams(location.search).get('sala');
-var room = null, frente = true;
+var VENDEDOR = !sala;
+var room = null, frente = true, eu = null, est = null, ultimoC = 0, ultimaFala = -1, coments = [], desvio = 0, liveId = null, ligado = false, cortada = false;
+var LINGUAS = [['pt', 'Português'], ['zh', '中文'], ['en', 'English'], ['sw', 'Kiswahili'], ['fr', 'Français']];
+var NOMES_L = { pt: 'Português', zh: '中文', en: 'English', sw: 'Kiswahili', fr: 'Français', es: 'Español', ar: 'العربية', hi: 'हिन्दी' };
+function minhaLingua() { var p = {}; try { p = JSON.parse(localStorage.getItem('bb_prefs') || '{}') || {}; } catch (e) {} return String(p.idioma || navigator.language || 'pt').split('-')[0].toLowerCase(); }
+var LING = minhaLingua();
 function $(i) { return document.getElementById(i); }
 function msg(t) { $('msg').textContent = t || ''; }
 function mostrar(i, s) { $(i).classList.toggle('oculto', !s); }
-function vazio(t) { $('vazio').textContent = t; $('vazio').style.display = t ? 'flex' : 'none'; }
-function aoVivo(s) { $('selo').style.display = s ? 'inline-block' : 'none'; }
-function contar() { if (room) $('olhos').textContent = '👁 ' + room.remoteParticipants.size; }
-/* (06/12/2026) sinal para os clientes: a loja fica na aba 🔴 Live enquanto está em direto */
-var pulsoT = null;
-function sinal(ligar, s) {
-  clearInterval(pulsoT); pulsoT = null;
-  if (ligar) {
-    sb.rpc('live_comecar', { p_sala: s }).then(function () {}, function () {});
-    pulsoT = setInterval(function () { sb.rpc('live_pulso').then(function () {}, function () {}); }, 30000);
-  } else sb.rpc('live_parar').then(function () {}, function () {});
+function vazio(t) { $('vazio').textContent = t || ''; $('vazio').style.display = t ? 'flex' : 'none'; }
+function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function toast(t) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3200); }
+function dinheiro(v, m) { var n = Number(v || 0); return (Math.round(n) === n ? String(n) : n.toFixed(2)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ' + (m === 'MZN' || !m ? 'MT' : m); }
+function rpc(n, a) { return sb.rpc(n, a || {}).then(function (r) { if (r.error) throw new Error(r.error.message || 'Erro'); return r.data; }); }
+function folha(html) { $('folha').innerHTML = html; $('folha').style.display = 'block'; $('fundoF').style.display = 'block'; }
+function fecharFolha() { $('folha').style.display = 'none'; $('fundoF').style.display = 'none'; }
+$('fundoF').onclick = fecharFolha;
+function contar() {
+  if (!room) return;
+  var n = room.remoteParticipants.size;
+  $('selo').textContent = VENDEDOR ? 'AO VIVO · ' + n + ' a ver · ❤ ' + ((est && est.gostos) || 0) : 'AO VIVO · ' + n;
 }
-window.addEventListener('pagehide', function () {
-  if (!pulsoT) return;
-  try {
-    var k = 'sb-dsfoqoeawvjafypycldz-auth-token', t = JSON.parse(localStorage.getItem(k) || 'null');
-    if (t && t.access_token) fetch('https://dsfoqoeawvjafypycldz.supabase.co/rest/v1/rpc/live_parar', { method: 'POST', keepalive: true,
-      headers: { apikey: 'sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0', Authorization: 'Bearer ' + t.access_token, 'Content-Type': 'application/json' }, body: '{}' });
-  } catch (e) {}
-});
+async function sessao() { try { return (await sb.auth.getSession()).data.session; } catch (e) { return null; } }
+async function traduzir(textos, para, de) {
+  var r = await fetch('/api/traduzir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ para: para, de: de || '', textos: textos }) });
+  var j = await r.json(); if (!r.ok || !j.textos) throw new Error('tradução'); return j.textos;
+}
 
+/* ---------- estado da live (a cada 2 segundos) ---------- */
+var puxarT = null, aPuxar = false, tradOn = false, vozOn = false;
+function puxarDepois() { clearTimeout(puxarT); puxarT = setTimeout(puxar, document.hidden ? 6000 : 2000); }
+async function puxar() {
+  var s = VENDEDOR ? salaV : sala;
+  if (!s || aPuxar) return puxarDepois();
+  aPuxar = true;
+  try {
+    var e = await rpc('live_estado', { p_sala: s, p_desde: ultimoC, p_fala: tradOn ? ultimaFala : -1 });
+    aplicar(e || {});
+  } catch (x) {}
+  aPuxar = false; puxarDepois();
+}
+function aplicar(e) {
+  if (!e.existe) { if (!VENDEDOR) vazio('Esta live ainda não começou. Fique nesta página.'); return; }
+  if (VENDEDOR && liveId && e.id !== liveId) return;
+  est = e;
+  if (e.agora) desvio = Date.parse(e.agora) - Date.now();
+  if (ultimaFala < 0) ultimaFala = e.ultima_fala || 0;
+  /* loja */
+  $('lojaNome').textContent = e.loja || 'Loja';
+  if (e.foto) { if ($('lojaIni').tagName !== 'IMG') { var im = document.createElement('img'); im.id = 'lojaIni'; im.alt = ''; $('lojaIni').replaceWith(im); } $('lojaIni').src = e.foto; }
+  else if ($('lojaIni').tagName !== 'IMG') $('lojaIni').textContent = (e.loja || 'B').charAt(0).toUpperCase();
+  if (!VENDEDOR) { mostrar('loja', true); seguirVer(e.dono); }
+  $('nGostos').textContent = e.gostos || 0;
+  var av = e.aviso || ''; $('avisoFix').textContent = av ? '📌 ' + av : ''; $('avisoFix').style.display = av ? 'block' : 'none';
+  /* comentários */
+  var apag = e.apagados || [];
+  (e.comentarios || []).forEach(function (c) { if (c.id > ultimoC) { ultimoC = c.id; coments.push(c); if (VENDEDOR) traduzirComent(c); } });
+  coments = coments.filter(function (c) { return apag.indexOf(c.id) < 0; }).slice(-25);
+  desenharComents();
+  /* produtos */
+  $('nProdutos').textContent = (e.produtos || []).length + ' produtos';
+  desenharDestaque();
+  if (VENDEDOR) desenharListaV();
+  /* tradução da fala do fornecedor */
+  if (tradOn && e.falas && e.falas.length) mostrarFalas(e.falas, e.lingua);
+  /* o meu estado */
+  if (!VENDEDOR) {
+    if (e.eu === 'expulso') { sair('Foi retirado desta live pelo vendedor.'); return; }
+    $('txtComent').disabled = e.eu === 'silenciado';
+    if (e.eu === 'silenciado') $('txtComent').placeholder = 'Foi silenciado nesta live';
+    if (!e.aberta && (ligado || e.congelada)) { sair(e.congelada ? 'A live foi terminada pela BBabilônia.' : 'A live terminou.'); return; }
+    if (!e.aberta && !ligado) { mostrar('btAssistir', false); vazio('Esta live já terminou.'); }
+  } else if (e.congelada && ligado && !cortada) cortar('servidor', '', '');
+  contar();
+}
+function desenharComents() {
+  $('coments').innerHTML = coments.slice(VENDEDOR ? -12 : -6).map(function (c) {
+    return '<div class="cm' + (c.v ? ' v' : ' c') + '" data-id="' + c.id + '"><b>' + esc(c.n) + '</b>' + esc(c.t) + (c.tr ? '<span class="tr">🌐 ' + esc(c.tr) + '</span>' : '') + '</div>';
+  }).join('');
+}
+function produto(id) { return ((est && est.produtos) || []).filter(function (p) { return p.id === id; })[0]; }
+function precoHtml(p) { return '<span class="pr">' + dinheiro(p.preco, p.moeda) + '</span>' + (p.antes ? '<span class="an">' + dinheiro(p.antes, p.moeda) + '</span>' : ''); }
+function falta() { if (!est || !est.desc_ate) return 0; return Math.max(0, Date.parse(est.desc_ate) - (Date.now() + desvio)); }
+function mmss(ms) { var s = Math.ceil(ms / 1000), m = Math.floor(s / 60); s = s % 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
+function desenharDestaque() {
+  var p = est && est.destaque && produto(est.destaque), d = $('destaque');
+  if (VENDEDOR || !p) { d.style.display = 'none'; return; }
+  var f = falta();
+  d.innerHTML = (p.foto ? '<img src="' + esc(p.foto) + '" alt="">' : '<img alt="">') + '<div class="info"><div class="tp">Em destaque' + (f > 0 ? ' · desconto da live acaba em <span id="relD">' + mmss(f) + '</span>' : '') + '</div><div class="nm">' + esc(p.nome) + '</div><div>' + precoHtml(p) + '</div></div><a class="comprar" href="produto-bbabilonia.html?id=' + encodeURIComponent(p.id) + '">Comprar</a>';
+  d.style.display = 'flex';
+}
+setInterval(function () { var r = $('relD'); if (r) { var f = falta(); r.textContent = mmss(f); if (!f) puxar(); } var q = $('relV'); if (q) q.textContent = mmss(falta()); }, 1000);
+
+/* ---------- cliente ---------- */
+async function seguirVer(dono) {
+  if (!dono || seguirVer.feito === dono) return; seguirVer.feito = dono;
+  var s = await sessao(); if (s && s.user && s.user.id === dono) return;
+  var b = $('btSeguir'); mostrar('btSeguir', true); b.dataset.dono = dono;
+  if (!s) return;
+  try { var r = await sb.from('lojas_seguidas').select('dono_id').eq('dono_id', dono); if (r.data && r.data.length) { b.classList.add('on'); b.textContent = 'A seguir'; } } catch (e) {}
+}
+$('btSeguir').onclick = async function () {
+  var b = this, dono = b.dataset.dono, s = await sessao();
+  if (!s) { location.href = 'entrar.html'; return; }
+  try {
+    if (b.classList.contains('on')) { await sb.from('lojas_seguidas').delete().eq('dono_id', dono); b.classList.remove('on'); b.textContent = 'Seguir'; try { await rpc('loja_deixar_seguir', { p_dono: dono }); } catch (x) {} }
+    else { var r = await sb.from('lojas_seguidas').insert({ dono_id: dono }); if (r && r.error && !/duplicate|23505/.test(r.error.message + r.error.code)) throw new Error(r.error.message); b.classList.add('on'); b.textContent = 'A seguir'; try { await rpc('loja_seguir', { p_dono: dono }); } catch (x) {} toast('Está a seguir esta loja. Vai receber um aviso quando fizer live.'); }
+  } catch (e) { toast('Não foi possível. Tente outra vez.'); }
+};
+var gostosPend = 0;
+$('btGosto').onclick = function () {
+  gostosPend++; $('nGostos').textContent = Number($('nGostos').textContent || 0) + 1;
+  var h = document.createElement('div'); h.className = 'coracao'; h.textContent = '❤'; h.style.right = (14 + Math.random() * 24) + 'px'; $('palco').appendChild(h);
+  setTimeout(function () { h.style.transform = 'translate(' + (Math.random() * 40 - 20) + 'px,-220px) scale(1.4)'; h.style.opacity = '0'; }, 20);
+  setTimeout(function () { h.remove(); }, 1700);
+};
+setInterval(function () { if (!gostosPend || !sala) return; var n = gostosPend; gostosPend = 0; rpc('live_gostar', { p_sala: sala, p_n: n }).then(function () {}, function () { gostosPend += n; }); }, 1500);
+$('btPartilhar').onclick = function () {
+  var url = 'https://bbabilonia.com/live.html?sala=' + encodeURIComponent(sala), t = ((est && est.loja) || 'Uma loja') + ' está em live na BBabilônia';
+  if (navigator.share) { navigator.share({ title: t, text: t, url: url }).then(function () {}, function () {}); return; }
+  if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { toast('Link copiado. Envie a quem quiser.'); }, function () { toast(url); }); else toast(url);
+};
+$('btProdutos').onclick = function () {
+  var ps = (est && est.produtos) || [];
+  folha('<h3>🛍 Produtos da live</h3>' + (ps.length ? ps.map(function (p) {
+    return '<div class="lin">' + (p.foto ? '<img src="' + esc(p.foto) + '" alt="">' : '<img alt="">') + '<div class="nm"><div style="font-weight:700">' + esc(p.nome) + (est.destaque === p.id ? ' <span style="color:#a32d2d;font-size:11px">· em destaque</span>' : '') + '</div><div>' + precoHtml(p) + '</div></div><a class="comprar" href="produto-bbabilonia.html?id=' + encodeURIComponent(p.id) + '">Comprar</a></div>';
+  }).join('') : '<p style="color:#666">O vendedor ainda não mostrou produtos.</p>') + '<div class="acoes"><button class="no" onclick="fecharFolha()">Fechar</button></div>');
+};
+$('btDenunciar').onclick = function () {
+  folha('<h3>🚩 Denunciar contacto</h3><p style="font-size:14px;color:#444">O vendedor mostrou ou disse um número, endereço, link ou outro contacto nesta live?</p><div class="erro" id="dErro"></div><div class="acoes"><button class="no" onclick="fecharFolha()">Cancelar</button><button class="perigo" id="dOk">Denunciar</button></div>');
+  $('dOk').onclick = async function () {
+    if (!(await sessao())) { location.href = 'entrar.html'; return; }
+    try { var r = await rpc('live_denunciar', { p_sala: sala }); fecharFolha(); toast(r === 'já' ? 'Já tinha denunciado esta live. Obrigado.' : 'Denúncia enviada. A equipa vai ver a gravação. Obrigado.'); }
+    catch (e) { $('dErro').textContent = e.message; }
+  };
+};
+async function enviarComent() {
+  var t = $('txtComent').value.trim(), er = $('erroComent');
+  if (!t) return;
+  if (!(await sessao())) { location.href = 'entrar.html'; return; }
+  var v = window.FiltroContactos ? FiltroContactos.verificar(t) : { ok: true }, m = v.ok ? '' : v.motivo;
+  function erro(x) { er.textContent = x; er.style.display = 'block'; clearTimeout(enviarComent.t); enviarComent.t = setTimeout(function () { er.style.display = 'none'; }, 5000); }
+  if (m) return erro('Comentário não enviado: ' + m);
+  $('btComent').disabled = true;
+  try { await rpc('live_comentar', { p_sala: sala, p_texto: t }); $('txtComent').value = ''; er.style.display = 'none'; puxar(); }
+  catch (e) { erro(e.message); }
+  $('btComent').disabled = false;
+}
+$('btComent').onclick = enviarComent;
+$('txtComent').onkeydown = function (e) { if (e.key === 'Enter') enviarComent(); };
+
+/* 🌐 tradução: só se o cliente ligar */
+function lerPref() { try { var p = JSON.parse(localStorage.getItem('bb_live_trad') || '{}'); tradOn = !!p.leg; vozOn = !!p.voz; if (p.l) LING = p.l; } catch (e) {} }
+function guardarPref() { try { localStorage.setItem('bb_live_trad', JSON.stringify({ leg: tradOn, voz: vozOn, l: LING })); } catch (e) {} }
+function marcarTrad() {
+  $('btTrad').style.background = tradOn ? '#378add' : 'rgba(0,0,0,.5)';
+  var de = est && est.lingua;
+  $('parTrad').textContent = (NOMES_L[de] || de || '?') + ' → ' + (NOMES_L[LING] || LING);
+  mostrar('parTrad', tradOn && !!de);
+  if (!tradOn) $('legenda').style.display = 'none';
+}
+$('btTrad').onclick = function () {
+  var temVoz = !!window.speechSynthesis;
+  folha('<h3>🌐 Tradução da live</h3>' +
+    '<div class="lin"><span class="nm">Legendas na minha língua</span><button class="tg' + (tradOn ? ' on' : '') + '" id="tgLeg"></button></div>' +
+    '<div class="lin"><span class="nm">Ouvir a tradução em voz' + (temVoz ? '' : ' <small style="color:#a32d2d">(este telemóvel não tem voz)</small>') + '</span><button class="tg' + (vozOn ? ' on' : '') + '" id="tgVoz"' + (temVoz ? '' : ' disabled') + '></button></div>' +
+    '<div class="lin"><span class="nm">A minha língua</span><select id="selL" style="font-size:15px;padding:6px">' + LINGUAS.map(function (l) { return '<option value="' + l[0] + '"' + (l[0] === LING ? ' selected' : '') + '>' + l[1] + '</option>'; }).join('') + '</select></div>' +
+    '<p style="font-size:12px;color:#666">Começa desligada. Os comentários que escrever chegam ao fornecedor na língua dele.</p><div class="acoes"><button class="ok" onclick="fecharFolha()">Pronto</button></div>');
+  $('tgLeg').onclick = function () { tradOn = !tradOn; if (!tradOn) { vozOn = false; $('tgVoz').classList.remove('on'); } else ultimaFala = (est && est.ultima_fala) || 0; this.classList.toggle('on', tradOn); guardarPref(); marcarTrad(); };
+  $('tgVoz').onclick = function () { vozOn = !vozOn; if (vozOn && !tradOn) { tradOn = true; ultimaFala = (est && est.ultima_fala) || 0; $('tgLeg').classList.add('on'); } this.classList.toggle('on', vozOn); guardarPref(); marcarTrad(); if (vozOn) falar(''); };
+  $('selL').onchange = function () { LING = this.value; guardarPref(); marcarTrad(); };
+};
+var legT = null;
+async function mostrarFalas(falas, de) {
+  var novas = falas.filter(function (f) { return f.id > ultimaFala; });
+  if (!novas.length) return;
+  ultimaFala = novas[novas.length - 1].id;
+  var textos = novas.map(function (f) { return f.t; }), tr = textos;
+  if ((de || 'pt') !== LING) { try { tr = await traduzir(textos, LING, de || 'pt'); } catch (e) { tr = textos; } }
+  if (!tradOn) return;
+  var txt = tr.join(' ');
+  $('legenda').innerHTML = esc(txt) + (vozOn ? '<small>🔊 a ouvir em ' + esc(NOMES_L[LING] || LING) + '</small>' : '');
+  $('legenda').style.display = 'block';
+  clearTimeout(legT); legT = setTimeout(function () { $('legenda').style.display = 'none'; }, 9000);
+  if (vozOn) falar(txt);
+}
+function volumeLive(v) { document.querySelectorAll('audio').forEach(function (a) { a.volume = v; }); }
+function falar(txt) {
+  if (!window.speechSynthesis) return;
+  try {
+    var u = new SpeechSynthesisUtterance(txt || ' '); u.lang = { pt: 'pt-PT', zh: 'zh-CN', en: 'en-US', sw: 'sw-KE', fr: 'fr-FR' }[LING] || LING; u.rate = 1.05;
+    u.onstart = function () { if (txt) volumeLive(0.2); };
+    u.onend = u.onerror = function () { if (!speechSynthesis.speaking) volumeLive(1); };
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function sair(t) {
+  ligado = false;
+  if (room) { try { room.disconnect(); } catch (e) {} room = null; }
+  mostrar('selo', false); mostrar('btAssistir', false); mostrar('caixaComent', false); mostrar('lateral', false);
+  $('destaque').style.display = 'none'; $('tapa').style.display = 'none'; $('video').srcObject = null;
+  vazio(t); clearTimeout(puxarT);
+}
 async function pedirEntrada(papel) {
-  var s = (await sb.auth.getSession()).data.session;
+  var s = await sessao();
   var h = s ? { Authorization: 'Bearer ' + s.access_token } : {};
   var r = await fetch('/api/livekit-token?papel=' + papel + (sala ? '&sala=' + encodeURIComponent(sala) : ''), { headers: h });
   var j = await r.json();
   if (!r.ok) throw new Error(j.erro || 'Erro ao entrar na live');
   return j;
 }
-
 function novaSala() {
   room = new LK.Room({ adaptiveStream: true, dynacast: true });
   room.on(LK.RoomEvent.ParticipantConnected, contar);
   room.on(LK.RoomEvent.ParticipantDisconnected, contar);
   return room;
 }
-
-async function iniciarVendedor() {
-  var s = (await sb.auth.getSession()).data.session;
-  if (!s) { mostrar('caixaLogin', true); vazio('Entre na sua conta para fazer live'); return; }
-  mostrar('caixaLogin', false); mostrar('caixaVendedor', true);
-  vazio('Toque em "Começar live" para ligar a câmara');
-}
-
-$('btEntrar').onclick = async function () {
-  msg('A entrar…');
-  var r = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('pw').value });
-  if (r.error) return msg('Email ou palavra-passe errados');
-  msg(''); iniciarVendedor();
-};
-
-$('btComecar').onclick = async function () {
-  this.disabled = true; msg('A ligar a câmara…');
-  try {
-    var j = await pedirEntrada('vendedor');
-    novaSala();
-    await room.connect(j.url, j.token);
-    await room.localParticipant.setMicrophoneEnabled(true);
-    await room.localParticipant.setCameraEnabled(true, { facingMode: 'user' });
-    var pub = room.localParticipant.getTrackPublication(LK.Track.Source.Camera);
-    if (pub && pub.track) pub.track.attach($('video'));
-    vazio(''); aoVivo(true); contar(); msg('');
-    $('link').textContent = 'https://bbabilonia.com/live.html?sala=' + j.sala;
-    sinal(true, j.sala);
-    mostrar('btComecar', false); mostrar('btVirar', true); mostrar('btTerminar', true); mostrar('caixaLink', true);
-  } catch (e) {
-    msg('Não foi possível começar: ' + e.message + '. Verifique se deu permissão à câmara e ao microfone.');
-    this.disabled = false;
-  }
-};
-
-$('btVirar').onclick = async function () {
-  var pub = room && room.localParticipant.getTrackPublication(LK.Track.Source.Camera);
-  if (!pub || !pub.track) return;
-  frente = !frente;
-  try { await pub.track.restartTrack({ facingMode: frente ? 'user' : 'environment' }); }
-  catch (e) { msg('Este telemóvel não deixou trocar a câmara'); }
-};
-
-$('btTerminar').onclick = async function () {
-  sinal(false);
-  if (room) await room.disconnect();
-  room = null; aoVivo(false); $('video').srcObject = null;
-  vazio('Live terminada'); $('olhos').textContent = '👁 0';
-  mostrar('btVirar', false); mostrar('btTerminar', false); mostrar('caixaLink', false);
-  mostrar('btComecar', true); $('btComecar').disabled = false;
-};
-
-$('btCopiar').onclick = function () {
-  var t = $('link').textContent;
-  if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { msg('Link copiado'); }, function () { msg(t); });
-  else msg(t);
-};
-
 function iniciarCliente() {
   $('voltar').href = 'lives.html'; $('voltar').textContent = '← Lives';
-  mostrar('caixaCliente', true);
-  vazio('Toque em "Entrar na live" para assistir');
+  lerPref(); marcarTrad();
+  mostrar('btAssistir', true); mostrar('lateral', true); mostrar('caixaComent', true);
+  vazio('');
+  puxar();
 }
-
 $('btAssistir').onclick = async function () {
+  if (est && est.eu === 'expulso') return;
   this.disabled = true; msg('A entrar…');
   try {
     var j = await pedirEntrada('cliente');
     novaSala();
     room.on(LK.RoomEvent.TrackSubscribed, function (track) {
-      if (track.kind === 'video') { $('video').muted = true; track.attach($('video')); vazio(''); aoVivo(true); }
-      else { var a = track.attach(); a.style.display = 'none'; document.body.appendChild(a); }
+      if (track.kind === 'video') { $('video').muted = true; track.attach($('video')); vazio(''); mostrar('selo', true); $('tapa').style.display = track.isMuted ? 'flex' : 'none'; }
+      else { var a = track.attach(); a.style.display = 'none'; document.body.appendChild(a); mostrar('semSom', !!track.isMuted); }
     });
     room.on(LK.RoomEvent.TrackUnsubscribed, function (track) {
       track.detach().forEach(function (el) { if (el.tagName === 'AUDIO') el.remove(); });
-      if (track.kind === 'video') { aoVivo(false); vazio('A live terminou ou foi interrompida'); }
+      if (track.kind === 'video') { mostrar('selo', false); vazio('A live terminou ou foi interrompida'); }
     });
-    room.on(LK.RoomEvent.Disconnected, function () { aoVivo(false); vazio('Saiu da live'); });
+    room.on(LK.RoomEvent.TrackMuted, function (pub) { if (pub.kind === 'video') $('tapa').style.display = 'flex'; else mostrar('semSom', true); });
+    room.on(LK.RoomEvent.TrackUnmuted, function (pub) { if (pub.kind === 'video') $('tapa').style.display = 'none'; else mostrar('semSom', false); });
+    room.on(LK.RoomEvent.Disconnected, function () { if (ligado) { ligado = false; mostrar('selo', false); vazio('Saiu da live'); } });
     await room.connect(j.url, j.token);
     await room.startAudio();
-    contar(); msg('');
-    mostrar('caixaCliente', false);
+    ligado = true; contar(); msg('');
+    mostrar('btAssistir', false);
     var temVideo = false;
     room.remoteParticipants.forEach(function (p) { p.trackPublications.forEach(function (t) { if (t.kind === 'video') temVideo = true; }); });
     if (!temVideo) vazio('A live ainda não começou. Fique nesta página.');
@@ -198,7 +427,228 @@ $('btAssistir').onclick = async function () {
   }
 };
 
-if (sala) iniciarCliente(); else iniciarVendedor();
+/* ---------- vendedor ---------- */
+var salaV = null, pulsoT = null, minhaL = localStorage.getItem('bb_live_lingua') || LING, contagemT = null;
+function desenharLinguas() {
+  var ls = LINGUAS.slice(); if (!ls.some(function (l) { return l[0] === minhaL; })) ls.push([minhaL, NOMES_L[minhaL] || minhaL]);
+  $('linguas').innerHTML = ls.map(function (l) { return '<button data-l="' + l[0] + '" class="' + (l[0] === minhaL ? 'on' : '') + '">' + l[1] + '</button>'; }).join('');
+  [].forEach.call($('linguas').querySelectorAll('button'), function (b) { b.onclick = function () { minhaL = b.dataset.l; try { localStorage.setItem('bb_live_lingua', minhaL); } catch (e) {} desenharLinguas(); }; });
+}
+async function iniciarVendedor() {
+  $('main').classList.add('vend');
+  var s = await sessao();
+  if (!s) { mostrar('caixaLogin', true); vazio('Entre na sua conta para fazer live'); return; }
+  eu = s.user;
+  mostrar('caixaLogin', false); mostrar('caixaVendedor', true); desenharLinguas();
+  vazio('Escolha a língua e toque em "Começar live"');
+}
+$('btEntrar').onclick = async function () {
+  msg('A entrar…');
+  var r = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('pw').value });
+  if (r.error) return msg('Email ou palavra-passe errados');
+  msg(''); iniciarVendedor();
+};
+/* aviso de 15 segundos (ao ritmo do relógio) antes de ligar a câmara */
+$('btComecar').onclick = function () {
+  var N = 15, t0 = Date.now(), b = this; b.disabled = true;
+  $('contagem').style.display = 'flex';
+  function passo() {
+    var r = Math.max(0, N - Math.floor((Date.now() - t0) / 1000));
+    $('num').textContent = '00:' + (r < 10 ? '0' : '') + r;
+    $('arco').setAttribute('stroke-dashoffset', String(251.3 * (N - r) / N));
+    if (r === 0) { clearInterval(contagemT); contagemT = null; $('contagem').style.display = 'none'; comecar(); }
+  }
+  passo(); clearInterval(contagemT); contagemT = setInterval(passo, 200);
+};
+$('btCancelar').onclick = function () { clearInterval(contagemT); contagemT = null; $('contagem').style.display = 'none'; $('btComecar').disabled = false; };
+function trilha(fonte) { var p = room && room.localParticipant.getTrackPublication(fonte); return p && p.track ? p : null; }
+async function comecar() {
+  msg('A ligar a câmara…'); cortada = false;
+  try {
+    var j = await pedirEntrada('vendedor');
+    salaV = j.sala;
+    novaSala();
+    await room.connect(j.url, j.token);
+    await room.localParticipant.setMicrophoneEnabled(true);
+    await room.localParticipant.setCameraEnabled(true, { facingMode: 'user' });
+    var pub = trilha(LK.Track.Source.Camera);
+    if (pub) pub.track.attach($('video'));
+    liveId = await rpc('live_comecar', { p_sala: salaV });
+    try { await rpc('live_vendedor', { p_acao: 'lingua', p: { l: minhaL } }); } catch (e) {}
+    clearInterval(pulsoT); pulsoT = setInterval(function () { sb.rpc('live_pulso').then(function () {}, function () {}); }, 30000);
+    ligado = true; vazio(''); mostrar('selo', true); contar(); msg('');
+    mostrar('caixaLingua', false); mostrar('caixaAoVivo', true);
+    ultimoC = 0; coments = []; puxar();
+    gravar();
+    if (window.LiveVigia) LiveVigia.iniciar({
+      video: $('video'), lingua: minhaL,
+      microfone: function () { var p = trilha(LK.Track.Source.Microphone); return p && p.track.mediaStreamTrack; },
+      somCortado: function () { var p = trilha(LK.Track.Source.Microphone); return !p || p.isMuted; },
+      imagemTapada: function () { return false; },
+      aoFalar: aoFalar,
+      aoDetetar: function (tipo, motivo, texto) { cortar(tipo, motivo, texto); }
+    });
+  } catch (e) {
+    msg('Não foi possível começar: ' + e.message + '. Verifique se deu permissão à câmara e ao microfone.');
+    if (room) { try { room.disconnect(); } catch (x) {} room = null; }
+    $('btComecar').disabled = false;
+  }
+}
+/* cada frase dita vai para a tradução dos clientes; o servidor e a tradução para português verificam contactos */
+async function aoFalar(txt) {
+  if (!ligado || cortada) return;
+  try { var r = await rpc('live_vendedor', { p_acao: 'fala', p: { texto: txt, parte: parte } }); if (r && r.congelada) return cortar('voz', 'servidor', txt, true); } catch (e) {}
+  if (minhaL !== 'pt' && window.LiveVigia) {
+    try { var pt = (await traduzir([txt], 'pt', minhaL))[0]; var m = LiveVigia.contacto(pt, false); if (m) cortar('voz', m + ' (na tradução)', txt + ' → ' + pt); } catch (e) {}
+  }
+}
+/* contacto detetado: corta logo a live e avisa o fornecedor */
+async function cortar(tipo, motivo, texto, jaNoServidor) {
+  if (cortada) return; cortada = true;
+  if (window.LiveVigia) LiveVigia.parar();
+  try { var c = trilha(LK.Track.Source.Camera), m = trilha(LK.Track.Source.Microphone); if (c) c.mute(); if (m) m.mute(); } catch (e) {}
+  if (!jaNoServidor && tipo !== 'servidor') { try { await rpc('live_vendedor', { p_acao: 'violacao', p: { motivo: (tipo === 'papel' ? 'Na câmara: ' : 'Pela voz: ') + motivo, texto: texto, parte: parte } }); } catch (e) {} }
+  await terminar(true);
+  $('fimV').style.display = 'flex';
+}
+$('btEntendi').onclick = function () { $('fimV').style.display = 'none'; };
+async function terminar(cortadaAgora) {
+  ligado = false; clearInterval(pulsoT); pulsoT = null; clearTimeout(puxarT);
+  if (window.LiveVigia) LiveVigia.parar();
+  if (!cortadaAgora) { try { await rpc('live_parar'); } catch (e) {} }
+  pararGravacao();
+  if (room) { try { await room.disconnect(); } catch (e) {} }
+  room = null; mostrar('selo', false); $('video').srcObject = null;
+  vazio(gravAEnviar ? 'Live terminada. A guardar a gravação…' : 'Live terminada');
+  mostrar('caixaAoVivo', false); mostrar('caixaLingua', true); $('btComecar').disabled = false;
+  liveId = null; est = null; $('avisoFix').style.display = 'none'; $('coments').innerHTML = '';
+}
+$('btTerminar').onclick = function () { terminar(false); };
+$('btVirar').onclick = async function () {
+  var pub = trilha(LK.Track.Source.Camera); if (!pub) return;
+  frente = !frente;
+  try { await pub.track.restartTrack({ facingMode: frente ? 'user' : 'environment' }); novaParte(); }
+  catch (e) { msg('Este telemóvel não deixou trocar a câmara'); }
+};
+$('btCopiar').onclick = function () {
+  var t = 'https://bbabilonia.com/live.html?sala=' + salaV;
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast('Link copiado'); }, function () { toast(t); }); else toast(t);
+};
+async function acao(a, p) { return rpc('live_vendedor', { p_acao: a, p: p || {} }); }
+function desenharListaV() {
+  var ps = (est && est.produtos) || [];
+  var f = falta();
+  $('listaV').innerHTML = (est && est.desc_pct && f > 0 ? '<p style="color:#ffd54f;font-size:13px;margin:4px 0">🏷️ Desconto da live: ' + est.desc_pct + '% · acaba em <span id="relV">' + mmss(f) + '</span> <button class="pill" id="btParD">Parar</button></p>' : '') +
+    (ps.length ? ps.map(function (p) {
+      return '<div class="prodV">' + (p.foto ? '<img src="' + esc(p.foto) + '" alt="">' : '<img alt="">') + '<span class="nm">' + esc(p.nome) + ' · ' + dinheiro(p.preco, p.moeda) + '</span><button class="pill' + (est.destaque === p.id ? ' on' : '') + '" data-dest="' + p.id + '">' + (est.destaque === p.id ? 'Em destaque' : 'Destacar') + '</button></div>';
+    }).join('') : '<p style="color:#9fb0cc;font-size:13px">Ainda não pôs produtos.</p>');
+  [].forEach.call($('listaV').querySelectorAll('[data-dest]'), function (b) {
+    b.onclick = function () { var id = b.dataset.dest; acao('destaque', { id: est.destaque === id ? '' : id }).then(puxar, function (e) { toast(e.message); }); };
+  });
+  if ($('btParD')) $('btParD').onclick = function () { acao('desconto_parar').then(puxar, function (e) { toast(e.message); }); };
+}
+$('btPorProdutos').onclick = async function () {
+  folha('<h3>+ Produtos da live</h3><p style="color:#666">A carregar os seus produtos…</p>');
+  var r = await sb.from('products').select('id,name,price,currency,image_url').eq('supplier_id', eu.id);
+  var meus = (r && r.data) || [], tem = ((est && est.produtos) || []).map(function (p) { return p.id; });
+  folha('<h3>+ Produtos da live</h3>' + (meus.length ? meus.map(function (p) {
+    return '<label class="lin" style="margin:0"><input type="checkbox" value="' + p.id + '"' + (tem.indexOf(p.id) >= 0 ? ' checked' : '') + ' style="width:20px;height:20px">' + (p.image_url ? '<img src="' + esc(p.image_url) + '" alt="">' : '<img alt="">') + '<span class="nm">' + esc(p.name) + '<br><b>' + dinheiro(p.price, p.currency) + '</b></span></label>';
+  }).join('') : '<p>Ainda não tem produtos na loja.</p>') + '<div class="erro" id="pErro"></div><div class="acoes"><button class="no" onclick="fecharFolha()">Cancelar</button><button class="ok" id="pOk">Guardar</button></div>');
+  $('pOk').onclick = function () {
+    var ids = [].map.call($('folha').querySelectorAll('input[type=checkbox]:checked'), function (c) { return c.value; });
+    acao('produtos', { ids: ids }).then(function () { fecharFolha(); puxar(); }, function (e) { $('pErro').textContent = e.message; });
+  };
+};
+$('btDesconto').onclick = function () {
+  folha('<h3>🏷️ Desconto da live</h3><p style="font-size:13px;color:#555">Vale para os produtos da live. Quando o tempo acaba, o preço volta ao normal.</p><label>Percentagem (%)</label><input type="number" id="dPct" min="1" max="90" value="10"><label>Durante quantos minutos?</label><input type="number" id="dMin" min="1" max="180" value="15"><div class="erro" id="dErro"></div><div class="acoes"><button class="no" onclick="fecharFolha()">Cancelar</button><button class="ok" id="dOk">Ativar</button></div>');
+  $('dOk').onclick = function () {
+    acao('desconto', { pct: Number($('dPct').value), minutos: Number($('dMin').value) }).then(function () { fecharFolha(); puxar(); toast('Desconto ativado'); }, function (e) { $('dErro').textContent = e.message; });
+  };
+};
+$('btAviso').onclick = function () {
+  folha('<h3>📌 Fixar aviso</h3><input type="text" id="aTxt" maxlength="120" placeholder="Ex.: Entrega grátis hoje" value="' + esc((est && est.aviso) || '') + '"><div class="erro" id="aErro"></div><div class="acoes"><button class="no" id="aTirar">Tirar aviso</button><button class="ok" id="aOk">Fixar</button></div>');
+  function guardar(t) {
+    var v = t && window.FiltroContactos ? FiltroContactos.verificar(t) : { ok: true }, m = v.ok ? '' : v.motivo;
+    if (m) { $('aErro').textContent = 'Aviso não fixado: ' + m; return; }
+    acao('aviso', { texto: t }).then(function () { fecharFolha(); puxar(); }, function (e) { $('aErro').textContent = e.message; });
+  }
+  $('aOk').onclick = function () { guardar($('aTxt').value.trim()); };
+  $('aTirar').onclick = function () { guardar(''); };
+};
+/* tocar num comentário de um cliente: fixar, silenciar, retirar, apagar */
+$('coments').onclick = function (ev) {
+  if (!VENDEDOR || !ligado) return;
+  var el = ev.target.closest ? ev.target.closest('.cm.c') : null; if (!el) return;
+  var c = coments.filter(function (x) { return String(x.id) === el.dataset.id; })[0]; if (!c) return;
+  folha('<h3>' + esc(c.n) + '</h3><p style="font-size:14px;color:#333">' + esc(c.t) + (c.tr ? '<br><span style="color:#1565c0">🌐 ' + esc(c.tr) + '</span>' : '') + '</p>' +
+    '<div class="acoes"><button class="ok" id="cFix">📌 Fixar</button><button class="no" id="cApa">🗑️ Apagar</button></div>' +
+    '<div class="acoes"><button class="no" id="cSil">🔇 Silenciar</button><button class="perigo" id="cRet">🚫 Retirar da live</button></div>' +
+    '<div class="erro" id="cErro"></div><div class="acoes"><button class="no" onclick="fecharFolha()">Fechar</button></div>');
+  function feito(p) { p.then(function () { fecharFolha(); puxar(); }, function (e) { $('cErro').textContent = e.message; }); }
+  $('cFix').onclick = function () { feito(acao('aviso', { texto: c.n + ': ' + c.t })); };
+  $('cApa').onclick = function () { coments = coments.filter(function (x) { return x.id !== c.id; }); desenharComents(); feito(acao('apagar', { id: c.id })); };
+  $('cSil').onclick = function () { feito(acao('silenciar', { user: c.u })); toast(c.n + ' já não pode comentar nesta live'); };
+  $('cRet').onclick = function () { coments = coments.filter(function (x) { return x.u !== c.u; }); desenharComents(); feito(acao('retirar', { user: c.u })); toast(c.n + ' foi retirado da live'); };
+};
+/* comentários dos clientes chegam ao fornecedor na língua dele */
+function traduzirComent(c) {
+  if (c.v || minhaL === 'pt') return;
+  traduzir([c.t], minhaL).then(function (t) { if (t[0] && t[0] !== c.t) { c.tr = t[0]; desenharComents(); } }, function () {});
+}
+
+/* 🎬 gravação: partes de 2 minutos guardadas na pasta da loja */
+var gravador = null, gravando = false, parte = 0, gravAEnviar = 0, parteT = null;
+function tipoVideo() { var t = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm']; for (var i = 0; i < t.length; i++) if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t[i])) return t[i]; return ''; }
+function gravar() {
+  if (!window.MediaRecorder || !liveId) return;
+  gravando = true; parte = 0; novaParte();
+  mostrar('grav', true);
+}
+function novaParte() {
+  if (!gravando) return;
+  if (gravador && gravador.state !== 'inactive') { gravador.__seguir = true; try { gravador.stop(); } catch (e) {} return; }
+  var c = trilha(LK.Track.Source.Camera), m = trilha(LK.Track.Source.Microphone);
+  var tr = []; if (c) tr.push(c.track.mediaStreamTrack); if (m) tr.push(m.track.mediaStreamTrack);
+  if (!tr.length) return;
+  var pedacos = [], n = ++parte, tp = tipoVideo(), g;
+  try { g = new MediaRecorder(new MediaStream(tr), tp ? { mimeType: tp, videoBitsPerSecond: 450000, audioBitsPerSecond: 48000 } : undefined); } catch (e) { gravando = false; mostrar('grav', false); return; }
+  gravador = g;
+  g.ondataavailable = function (e) { if (e.data && e.data.size) pedacos.push(e.data); };
+  g.onstop = function () {
+    clearTimeout(parteT);
+    if (pedacos.length) enviarParte(n, new Blob(pedacos, { type: 'video/webm' }));
+    if (gravando || g.__seguir) { gravador = null; if (gravando) novaParte(); }
+  };
+  try { g.start(1000); } catch (e) { gravando = false; mostrar('grav', false); return; }
+  clearTimeout(parteT); parteT = setTimeout(function () { if (g.state !== 'inactive') { g.__seguir = true; g.stop(); } }, 120000);
+}
+function enviarParte(n, blob, tentativa) {
+  var id = liveId || enviarParte.ultimo; enviarParte.ultimo = id; if (!id || !eu) return;
+  gravAEnviar++;
+  sb.storage.from('lives').upload(eu.id + '/' + id + '/' + n + '.webm', blob, { contentType: 'video/webm', upsert: true }).then(function (r) {
+    gravAEnviar--;
+    if (r && r.error) { if (!tentativa) setTimeout(function () { enviarParte(n, blob, 1); }, 5000); }
+    else sb.rpc('live_vendedor', { p_acao: 'gravacao', p: { parte: n, live: id } }).then(function () {}, function () {});
+    if (!gravAEnviar && !ligado && $('vazio').textContent.indexOf('gravação') >= 0) vazio('Live terminada. Gravação guardada.');
+  }, function () { gravAEnviar--; if (!tentativa) setTimeout(function () { enviarParte(n, blob, 1); }, 5000); });
+}
+function pararGravacao() {
+  enviarParte.ultimo = liveId;
+  gravando = false; mostrar('grav', false); clearTimeout(parteT);
+  if (gravador && gravador.state !== 'inactive') { gravAEnviar++; var g = gravador; var fim = g.onstop; g.onstop = function () { gravAEnviar--; fim(); }; try { g.stop(); } catch (e) { gravAEnviar--; } }
+  gravador = null;
+}
+window.addEventListener('beforeunload', function (e) { if (VENDEDOR && (ligado || gravAEnviar)) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('pagehide', function () {
+  if (!pulsoT) return;
+  try {
+    var k = 'sb-dsfoqoeawvjafypycldz-auth-token', t = JSON.parse(localStorage.getItem(k) || 'null');
+    if (t && t.access_token) fetch(SUPA + '/rest/v1/rpc/live_parar', { method: 'POST', keepalive: true,
+      headers: { apikey: CHAVE, Authorization: 'Bearer ' + t.access_token, 'Content-Type': 'application/json' }, body: '{}' });
+  } catch (e) {}
+});
+
+if (VENDEDOR) iniciarVendedor(); else iniciarCliente();
 </script>
 </body>
-  </html>
+</html>
