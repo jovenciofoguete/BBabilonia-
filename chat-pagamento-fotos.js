@@ -14,7 +14,10 @@
    "Tipo de produto": Produto físico (só fotos, como antes) ou Produto digital (ficheiros + fotos, sem envio
    doméstico nem prazo de envio). Os ficheiros ficam na pasta fechada links-ficheiros: o cliente vê só o nome
    e o tamanho e só pode baixar depois de pagar (PRODUTO-DIGITAL.sql).
-   (10/12/2026) Ficheiros: só PDF e documentos. Um só prazo: "Prazo de produção e entrega" (físico). Resumo: "Taxa de serviço de pagamento". */
+   (10/12/2026) Ficheiros: só PDF e documentos. Um só prazo: "Prazo de produção e entrega" (físico). Resumo: "Taxa de serviço de pagamento".
+   (12/12/2026) Link pago: o fornecedor vê o endereço de entrega em texto (uma linha por parte) dentro do cartão,
+   com "📋 Copiar endereço". O servidor (bb_link_endereco, ENDERECO.sql) esconde telemóvel e email quando o cliente
+   é de Moçambique e a loja é de Moçambique, Tanzânia ou África do Sul. */
 (function () {
   if (window.__bbLpFotos) return; window.__bbLpFotos = 1;
   var d = document;
@@ -51,6 +54,9 @@
     '.bb-fi .dl{flex:none;border:0;border-radius:8px;background:#16a34a;color:#fff;font-weight:800;font-size:12.5px;padding:7px 10px}.bb-fi .dl:disabled{opacity:.5}' +
     '#lpd .up{display:block;border:2px dashed #f97316;border-radius:10px;padding:10px;text-align:center;color:#c2410c;font-weight:800;font-size:14px;margin-top:6px;cursor:pointer}' +
     '.bb-pg .fl{margin:6px 0}.bb-pg .fl .h2{font-size:13px;font-weight:800;color:#334155;margin-bottom:2px}' +
+    '.bb-pg .bb-endt{margin:10px 0 0;white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:14px;line-height:1.5;color:#0f172a;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}' +
+    '.bb-pg .bb-copiar{display:block;width:100%;margin-top:8px;border:0;border-radius:10px;padding:10px;font-size:14px;font-weight:800;color:#fff;background:#0e7490}' +
+    '.bb-pg .bb-copiado{display:block;text-align:center;font-size:12.5px;color:#065f46;font-weight:700;margin-top:5px}' +
     '.bb-pc .ds{margin:4px 0 0;font-size:13.5px;line-height:1.4;color:#334155;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}';
   d.head.appendChild(css);
 
@@ -358,8 +364,51 @@
       ficheirosCartao(L) +
       (L.prazo_envio_dias ? '<div class="l">⏱️ Prazo de produção e entrega: ' + esc(L.prazo_envio_dias) + (Number(L.prazo_envio_dias) === 1 ? ' dia' : ' dias') + '</div>' : '') +
       (L.produto_id ? '<a class="pr" target="_top" href="produto-bbabilonia.html?id=' + esc(L.produto_id) + '">Ver o produto publicado ›</a>' : '') +
-      '<div class="t">' + dinheiro(L.total, L.moeda) + '</div>' + est + acao + '</div>';
+      '<div class="t">' + dinheiro(L.total, L.moeda) + '</div>' + est + acao + endereco(L) + '</div>';
   }
+  /* (12/12/2026) endereço de entrega em texto para o fornecedor, depois de pago */
+  var ENDS = {};
+  function endereco(L) {
+    if (L.estado !== 'pago' || String(L.vendedor_id) !== String(eu)) return '';
+    return '<div class="bb-endw" data-end="' + esc(L.id) + '">' + endHtml(L.id) + '</div>';
+  }
+  function endHtml(id) {
+    var t = ENDS[id];
+    if (!t) return '';
+    return '<pre class="bb-endt">' + esc(t) + '</pre><button type="button" class="bb-copiar" data-copiar="' + esc(id) + '">📋 Copiar endereço</button>';
+  }
+  function preencherEnd(box) {
+    Array.prototype.forEach.call(box.querySelectorAll('[data-end]'), function (w) {
+      var id = w.getAttribute('data-end');
+      if (id in ENDS) { if (!w.firstChild && ENDS[id]) w.innerHTML = endHtml(id); return; }
+      ENDS[id] = '';
+      api('rpc/bb_link_endereco', 'POST', { p_link: id }).then(function (t) {
+        ENDS[id] = typeof t === 'string' ? t : '';
+        Array.prototype.forEach.call(d.querySelectorAll('[data-end="' + id + '"]'), function (x) { x.innerHTML = endHtml(id); });
+      }, function () { delete ENDS[id]; });
+    });
+  }
+  function copiarTexto(t) {
+    function velho() {
+      var a = d.createElement('textarea'); a.value = t; a.setAttribute('readonly', '');
+      a.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; d.body.appendChild(a);
+      a.focus(); a.select(); try { a.setSelectionRange(0, t.length); } catch (e) {}
+      var ok = false; try { ok = d.execCommand('copy'); } catch (e) {}
+      a.remove(); return ok;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(function () { return true; }, velho);
+    return Promise.resolve(velho());
+  }
+  d.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('[data-copiar]'); if (!b) return;
+    var t = ENDS[b.getAttribute('data-copiar')]; if (!t) return;
+    copiarTexto(t).then(function (ok) {
+      var w = b.parentNode, v = w.querySelector('.bb-copiado');
+      if (!v) { v = d.createElement('span'); v.className = 'bb-copiado'; w.appendChild(v); }
+      v.textContent = ok ? '✓ Endereço copiado' : 'Não copiou: carregue no texto e escolha Copiar.';
+      setTimeout(function () { if (v.parentNode) v.remove(); }, 3000);
+    });
+  });
   /* ficheiros do produto digital no cartão: com cadeado até pagar; depois o cliente baixa cada um */
   function ficheirosCartao(L) {
     if (L.tipo_produto !== 'digital') return '';
@@ -404,6 +453,7 @@
       return '<div class="m' + (meu ? ' eu' : '') + (x.tipo === 'endereco' ? ' end' : '') + '">' + corpo + '<small>' + hora(x.created_at) + '</small></div>';
     }).join('');
     Array.prototype.forEach.call(box.querySelectorAll('[data-dl]'), function (bt) { bt.onclick = function () { baixar(bt); }; });
+    preencherEnd(box);
     Array.prototype.forEach.call(box.querySelectorAll('[data-cancelar]'), function (bt) {
       bt.onclick = async function () {
         if (!confirm('Cancelar este link de pagamento? O cliente já não poderá pagar por ele.')) return;
