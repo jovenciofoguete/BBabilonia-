@@ -17,20 +17,20 @@ async function google(txt, para) {
   if (!s) throw new Error('vazio');
   return s;
 }
-async function mymemory(txt, para) {
-  const r = await comTempo('https://api.mymemory.translated.net/get?langpair=pt|' + encodeURIComponent(para) + '&q=' + encodeURIComponent(txt.slice(0, 480)), 6000);
+async function mymemory(txt, para, de) {
+  const r = await comTempo('https://api.mymemory.translated.net/get?langpair=' + encodeURIComponent(de || 'pt') + '|' + encodeURIComponent(para) + '&q=' + encodeURIComponent(txt.slice(0, 480)), 6000);
   if (!r.ok) throw new Error('mymemory ' + r.status);
   const j = await r.json();
   const s = j && j.responseData && j.responseData.translatedText;
   if (!s || /MYMEMORY WARNING|INVALID/i.test(s)) throw new Error('mymemory falhou');
   return s;
 }
-async function traduzirUm(txt, l) {
-  const k = l + '|' + txt;
+async function traduzirUm(txt, l, de) {
+  const k = (de || '') + '>' + l + '|' + txt;
   if (CACHE.has(k)) return CACHE.get(k);
   let s = txt;
   try { s = await google(txt, MAPA[l] || l); }
-  catch (e) { try { s = await mymemory(txt, l === 'zh' ? 'zh-CN' : l); } catch (e2) { return txt; } }
+  catch (e) { try { s = await mymemory(txt, l === 'zh' ? 'zh-CN' : l, de === 'zh' ? 'zh-CN' : de); } catch (e2) { return txt; } }
   if (CACHE.size > 20000) CACHE.clear();
   CACHE.set(k, s);
   return s;
@@ -43,6 +43,8 @@ module.exports = async function handler(req, res) {
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = null; } }
   const l = String((b && b.para) || '').toLowerCase().split('-')[0];
   const textos = b && Array.isArray(b.textos) ? b.textos : null;
+  // 'de' (opcional): língua original do texto (ex.: a fala do fornecedor na live); sem 'de' o original é português
+  const de = String((b && b.de) || '').toLowerCase().split('-')[0];
   if (!/^[a-z]{2,3}$/.test(l) || !textos || !textos.length || textos.length > MAX_TEXTOS) {
     res.statusCode = 400; res.setHeader('Content-Type', 'application/json');
     return res.end(JSON.stringify({ erro: 'Pedido inválido.' }));
@@ -51,7 +53,7 @@ module.exports = async function handler(req, res) {
   if (lista.reduce((s, t) => s + t.length, 0) > MAX_TOTAL) { res.statusCode = 413; return res.end(JSON.stringify({ erro: 'Texto demasiado grande.' })); }
   const saida = new Array(lista.length);
   let i = 0;
-  async function trabalhador() { while (i < lista.length) { const n = i++; saida[n] = l === 'pt' || !lista[n].trim() ? lista[n] : await traduzirUm(lista[n], l); } }
+  async function trabalhador() { while (i < lista.length) { const n = i++; saida[n] = l === (/^[a-z]{2,3}$/.test(de) ? de : 'pt') || !lista[n].trim() ? lista[n] : await traduzirUm(lista[n], l, /^[a-z]{2,3}$/.test(de) ? de : ''); } }
   await Promise.all(Array.from({ length: Math.min(6, lista.length) }, trabalhador));
   res.statusCode = 200; res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.end(JSON.stringify({ textos: saida }));
