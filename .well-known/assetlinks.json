@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.bbabilonia.twa",
+      "sha256_cert_fingerprints": [
+        "06:2A:79:49:29:5F:D5:38:CF:33:06:ED:A6:44:63:D9:9F:53:14:CB:9C:6A:21:A9:2F:E9:71:98:15:5E:B9:C4"
+      ]
+    }
+  }
+]
