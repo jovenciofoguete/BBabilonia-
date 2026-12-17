@@ -53,10 +53,48 @@ async function cambio(valor, de, para) {
 function ref(id) { return (String(id).replace(/[^0-9a-z]/gi, "").slice(0, 8) + Date.now().toString(36)).toUpperCase().slice(0, 20); }
 
 /* (06/12/2026) cada sítio recebe na sua conta M-Pesa de empresa, escrita pelo dono no painel (🏦 Contas que recebem):
-   "planos" = mensalidades, anuidades e destaques; "comissoes" = vendas e comissões da plataforma. Sem conta escrita usa a da Vercel. */
+   "planos" = mensalidades, anuidades e destaques; "comissoes" = vendas e comissões da plataforma; "transporte" = transporte (17/12/2026).
+   Sem conta escrita usa a da Vercel. */
 async function contaMZ(sitio) {
   try { const c = await supa("rpc/bb_conta_receber_api", "POST", { p_id: "mz_" + sitio }); if (c && /^[0-9]{4,10}$/.test(String(c))) return String(c); } catch (e) {}
   return env("MPESA_MZ_SERVICE_PROVIDER_CODE");
+}
+/* (17/12/2026) código escrito pelo dono para o sítio, ou null (sem cair na conta da Vercel) */
+async function codigoMZ(sitio) {
+  try { const c = await supa("rpc/bb_conta_receber_api", "POST", { p_id: "mz_" + sitio }); if (c && /^[0-9]{4,10}$/.test(String(c))) return String(c); } catch (e) {}
+  return null;
+}
+/* (17/12/2026) o dinheiro dos fornecedores não se mistura com o da plataforma: as compras entram na conta "fornecedores"
+   e a comissão passa sozinha (M-Pesa B2B) para a conta "comissoes". Sem conta "fornecedores" escrita, fica como antes (comissoes). */
+async function sitioCompras() { return (await codigoMZ("fornecedores")) ? "fornecedores" : "comissoes"; }
+async function b2bMZ(valor, referencia, terceiro, de, para) {
+  const k = env("MPESA_MZ_API_KEY"), pk = env("MPESA_MZ_PUBLIC_KEY"), a = await codigoMZ(de), b = await codigoMZ(para);
+  if (!k || !pk || !a || !b || a === b) return { ativo: false };
+  const host = env("MPESA_MZ_HOST", env("MPESA_MZ_AMBIENTE", "sandbox") === "producao" ? "https://api.vm.co.mz:18349" : "https://api.sandbox.vm.co.mz:18349");
+  const r = await fetch(host + "/ipg/v1x/b2bPayment/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + cifrar(k, pk), Origin: env("MPESA_MZ_ORIGIN", "developer.mpesa.vm.co.mz") },
+    body: JSON.stringify({ input_TransactionReference: referencia, input_Amount: String(valor), input_ThirdPartyReference: terceiro, input_PrimaryPartyCode: a, input_ReceiverPartyCode: b })
+  });
+  const j = await r.json().catch(() => ({}));
+  return { ativo: true, ok: j.output_ResponseCode === "INS-0", codigo: j.output_ResponseCode, texto: j.output_ResponseDesc, transacao: j.output_TransactionID || j.output_ConversationID };
+}
+/* regista a comissão a passar e tenta passá-la (e as que ficaram por passar). Nunca repete uma que pode já ter saído. */
+async function passarComissao(origem, id, valor) {
+  valor = Math.floor(Number(valor || 0) * 100) / 100;
+  if (valor > 0) { try { await supa("bb_comissao_passagens", "POST", { referencia: ref(id + "c"), origem: origem + ":" + id, valor, estado: "pendente" }); } catch (e) {} }
+  let lista = [];
+  try { lista = await supa("bb_comissao_passagens?select=*&estado=in.(pendente,falhou)&tentativas=lt.5&order=criado_em.asc&limit=5") || []; } catch (e) { return; }
+  for (const p of lista) {
+    let m;
+    try { m = await b2bMZ(p.valor, p.referencia, ref(p.referencia + "x"), "fornecedores", "comissoes"); }
+    catch (e) { try { await supa("bb_comissao_passagens?id=eq." + p.id, "PATCH", { estado: "incerto", erro: "Sem resposta do M-Pesa", tentativas: (p.tentativas || 0) + 1 }); } catch (z) {} continue; }
+    if (!m.ativo) return;   /* B2B sem contas ou sem chaves: fica pendente */
+    try {
+      await supa("bb_comissao_passagens?id=eq." + p.id, "PATCH", m.ok ? { estado: "feita", transacao: String(m.transacao || ""), feito_em: new Date().toISOString(), tentativas: (p.tentativas || 0) + 1 }
+        : { estado: "falhou", erro: ((m.codigo || "") + " " + (m.texto || "")).trim(), tentativas: (p.tentativas || 0) + 1 });
+    } catch (e) {}
+  }
 }
 async function c2bMZ(msisdn, valor, referencia, terceiro, sitio) {
   const k = env("MPESA_MZ_API_KEY"), pk = env("MPESA_MZ_PUBLIC_KEY"), sp = await contaMZ(sitio || "comissoes");
@@ -125,7 +163,7 @@ async function transporte(req, res, b, tel) {
   const resumo = { moeda: "MZN", subtotal: Math.round(subtotal * 100) / 100, taxa_rede: Math.round(taxaRede * 100) / 100, total };
   if (b.acao === "cotar") return fim(resumo);
   const referencia = ref(o.id + "t"), terceiro = ref(o.id + "tx");
-  const r = await c2bMZ(tel.msisdn, total, referencia, terceiro, "comissoes");
+  const r = await c2bMZ(tel.msisdn, total, referencia, terceiro, "transporte");   /* (17/12/2026) conta do Transporte */
   if (!r.ativo) return fim({ erro: "O pagamento M-Pesa de Moçambique ainda não está ativo (faltam as chaves da Vodacom).", ...resumo });
   if (!r.ok) {
     const motivo = { "INS-5": "Pagamento cancelado no telemóvel.", "INS-6": "Pagamento recusado.", "INS-9": "O tempo para pôr o PIN terminou.", "INS-2006": "Saldo M-Pesa insuficiente.", "INS-2051": "Número M-Pesa inválido.", "INS-10": "Pagamento repetido." }[r.codigo];
@@ -146,7 +184,7 @@ async function transporte(req, res, b, tel) {
    O valor e o número vêm SEMPRE da base de dados (nunca do pedido). Cada pagamento só pode ser tentado uma vez de cada vez (reserva)
    e, se não ficar claro se o dinheiro saiu, fica "a pagar" e NÃO repete (evita pagar a dobrar). e-Mola e sem chaves B2C: fica para o dono pagar à mão. */
 async function b2cMZ(msisdn, valor, referencia, terceiro) {
-  const k = env("MPESA_MZ_API_KEY"), pk = env("MPESA_MZ_PUBLIC_KEY"), sp = await contaMZ("comissoes");
+  const k = env("MPESA_MZ_API_KEY"), pk = env("MPESA_MZ_PUBLIC_KEY"), sp = (await codigoMZ("fornecedores")) || await contaMZ("comissoes");   /* (17/12/2026) paga a partir do Dinheiro dos fornecedores */
   if (!k || !pk || !sp || env("MPESA_MZ_B2C", "sim") === "nao") return { ativo: false };
   const host = env("MPESA_MZ_HOST", env("MPESA_MZ_AMBIENTE", "sandbox") === "producao" ? "https://api.vm.co.mz:18345" : "https://api.sandbox.vm.co.mz:18345");
   const r = await fetch(host + "/ipg/v1x/b2cPayment/", {
@@ -323,7 +361,8 @@ async function marketplace(req, res, b, tel) {
   if (b.acao === "cotar") return fim(resumo);
   const id = compra ? p.id : String(b.pedido_id);
   const referencia = ref(id + (compra ? "m" : "mt")), terceiro = ref(id + (compra ? "mx" : "mtx"));
-  const r = await c2bMZ(tel.msisdn, total, referencia, terceiro, "comissoes");
+  const sitio = b.tipo === "mk_transporte" ? "transporte" : await sitioCompras();   /* (17/12/2026) transporte na conta do Transporte; compras no Dinheiro dos fornecedores */
+  const r = await c2bMZ(tel.msisdn, total, referencia, terceiro, sitio);
   if (!r.ativo) return fim({ erro: "O pagamento M-Pesa de Moçambique ainda não está ativo (faltam as chaves da Vodacom).", ...resumo });
   if (!r.ok) {
     const motivo = { "INS-5": "Pagamento cancelado no telemóvel.", "INS-6": "Pagamento recusado.", "INS-9": "O tempo para pôr o PIN terminou.", "INS-2006": "Saldo M-Pesa insuficiente.", "INS-2051": "Número M-Pesa inválido." }[r.codigo];
@@ -335,6 +374,14 @@ async function marketplace(req, res, b, tel) {
     else await supa("rpc/mk_transporte_pago", "POST", { p_id: id, p_ref: refPag });
   } catch (e) {
     return fim({ erro: "O M-Pesa recebeu o pagamento (referência " + refPag + ") mas não ficou registado. Não pague outra vez: fale com o atendimento e diga esta referência. " + (e && e.message || "") });
+  }
+  /* (17/12/2026) a % da plataforma passa da conta Dinheiro dos fornecedores para a conta das Comissões */
+  if ((compra || link) && sitio === "fornecedores") {
+    try {
+      const pd = await supa("marketplace_pedidos?select=valor,valor_vendedor,moeda&id=eq." + encodeURIComponent(id));
+      const q = pd && pd[0];
+      if (q && q.valor_vendedor != null) await passarComissao("mk", id, await cambio(Number(q.valor) - Number(q.valor_vendedor), q.moeda || "MZN", "MZN"));
+    } catch (e) {}
   }
   return fim({ ok: true, referencia: refPag, ...resumo });
 }
@@ -376,7 +423,8 @@ export default async function handler(req, res) {
     const resumo = { moeda, subtotal: Math.round(subtotal * 100) / 100, taxa_plataforma: Math.round(taxaPlat * 100) / 100, taxa_rede: Math.round(taxaRede * 100) / 100, total };
     if (b.acao === "cotar") return res.end(JSON.stringify(resumo));
     const referencia = ref(o.id), terceiro = ref(o.id + "x");
-    const r = tel.pais === "MZ" ? await c2bMZ(tel.msisdn, total, referencia, terceiro) : await c2bTZ(tel.msisdn, total, referencia, terceiro);
+    const sitio = tel.pais === "MZ" ? await sitioCompras() : "";   /* (17/12/2026) compras no Dinheiro dos fornecedores */
+    const r = tel.pais === "MZ" ? await c2bMZ(tel.msisdn, total, referencia, terceiro, sitio) : await c2bTZ(tel.msisdn, total, referencia, terceiro);
     if (!r.ativo) return res.end(JSON.stringify({ erro: "O pagamento M-Pesa " + (tel.pais === "MZ" ? "de Moçambique" : "da Tanzânia") + " ainda não está ativo (faltam as chaves da Vodacom).", ...resumo }));
     if (!r.ok) {
       const motivo = { "INS-5": "Pagamento cancelado no telemóvel.", "INS-6": "Pagamento recusado.", "INS-9": "O tempo para pôr o PIN terminou.", "INS-2006": "Saldo M-Pesa insuficiente.", "INS-2051": "Número M-Pesa inválido.", "INS-10": "Pagamento repetido." }[r.codigo];
@@ -386,6 +434,10 @@ export default async function handler(req, res) {
     try { await supa("orders?id=eq." + encodeURIComponent(o.id), "PATCH", { platform_fee: resumo.taxa_plataforma }); } catch (e) {}
     const link = o.link_id || o.link_pagamento_id;
     if (link) { try { await supa("links_pagamento?id=eq." + encodeURIComponent(link), "PATCH", { estado: "pago" }); } catch (e) {} }
+    /* (17/12/2026) o que é da plataforma (taxa do pagamento + taxa já no preço) passa para a conta das Comissões; fica o do fornecedor e a taxa da rede */
+    if (sitio === "fornecedores") {
+      try { const fornMZ = await cambio(baseForn, o.currency || moeda, moeda); await passarComissao("pedido", o.id, (subtotal - fornMZ) + taxaPlat); } catch (e) {}
+    }
     return res.end(JSON.stringify({ ok: true, referencia: r.transacao || referencia, ...resumo }));
   } catch (e) {
     res.statusCode = 200;
