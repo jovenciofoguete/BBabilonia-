@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Publicar · Aluguer, serviços e diversos · BBabilônia</title>
+<title>Publicar · Marketplace e Serviços · BBabilônia</title>
 <meta name="color-scheme" content="light">
 <script src="/sb-compat.js?v=1"></script>
 <style>
@@ -60,6 +60,9 @@ select:focus,input:focus,textarea:focus{outline:none;border-color:#ff6a00}
 .est.ok{background:#d1fae5;color:#065f46}.est.esp{background:#fef3c7;color:#92400e}.est.no{background:#ffe4e6;color:#9f1239}
 .cob{border-top:1px solid #eee;padding:10px 0}.cob:first-of-type{border-top:0}
 .cob .bp{border:0;border-radius:10px;padding:9px 12px;font-weight:800;color:#fff;background:#10b981;margin-top:6px}
+.tipo2{display:flex;gap:8px;margin-bottom:4px}.tipo2 button{flex:1;border:2px solid #e5e7eb;background:#fff;border-radius:12px;padding:12px 6px;font-weight:800;font-size:14.5px;color:#333}
+.tipo2 button.on[data-tp=servico]{background:#ff6a00;border-color:#ff6a00;color:#fff}.tipo2 button.on[data-tp=venda]{background:#0284c7;border-color:#0284c7;color:#fff}
+.chk.usd{background:#fff7ed;border:2px solid #fb923c;border-radius:12px;padding:12px;font-weight:800;font-size:15px}
 .hide{display:none!important}
 </style>
 <script src="cartao-pagar.js?v=1"></script>
@@ -90,7 +93,7 @@ addEventListener('popstate',function(e){if(e.state&&e.state.bbBase)location.repl
    <label for="prov" style="margin-top:0">📍 Província</label>
    <select id="prov"></select><input id="provIn" class="hide" placeholder="Escreva a sua província">
   </div>
-  <div class="box" id="catBox">
+  <div class="box hide" id="catBox">
    <div class="cq">O que vendes ou que serviço fazes?</div><small>categoria</small>
    <input id="cBusca" type="search" placeholder="🔍 Pesquisar categoria (ex.: mecânico, carro, casa)">
    <div class="pktabs" id="pkTabs"></div>
@@ -101,18 +104,26 @@ addEventListener('popstate',function(e){if(e.state&&e.state.bbBase)location.repl
     <div class="tipos" id="cTipos"></div>
    </div>
   </div>
-  <div class="box hide" id="formBox">
-   <div class="sel"><b id="selNome"></b><button type="button" id="selMudar">Mudar</button></div>
+  <div class="box" id="formBox">
+   <div class="tipo2" id="tipo2"><button type="button" data-tp="servico">📢 Publicar serviço</button><button type="button" data-tp="venda">🏷️ Vendas de usados</button></div>
+   <div class="sel hide"><b id="selNome"></b><button type="button" id="selMudar">Mudar</button></div>
+   <label for="catSel2" id="catL">📂 Que serviço faz?</label>
+   <select id="catSel2"></select>
    <p class="sub" id="selTaxa" style="margin-top:6px"></p>
+   <label for="nome">🏷️ Nome</label>
+   <input id="nome" maxlength="80" placeholder="Ex.: Eletricista profissional">
    <label>📷 Fotos <small id="fotosMax">(até 6)</small></label>
    <div class="fotos" id="fotos"><label class="add" for="fIn">＋</label></div>
    <input id="fIn" type="file" accept="image/*" multiple class="hide">
-   <label for="tel">📞 Número de celular</label>
-   <input id="tel" type="tel" inputmode="tel" placeholder="Ex.: 84 123 4567">
    <label for="desc" id="descL">📝 Descrição</label>
-   <textarea id="desc" placeholder="Explique o que faz ou o que vende"></textarea>
-   <label for="preco" id="precoL">💰 Preço <small>(opcional)</small></label>
-   <input id="preco" inputmode="decimal" placeholder="Ex.: 500">
+   <textarea id="desc" placeholder="Explique o que faz"></textarea>
+   <label for="preco" id="precoL">💰 Preço</label>
+   <input id="preco" inputmode="decimal" placeholder="Ex.: 5000">
+   <label for="tel">📞 Contacto</label>
+   <input id="tel" type="tel" inputmode="tel" placeholder="Ex.: 84 123 4567">
+   <div class="dois"><div><label for="cidade">🏙️ Cidade</label><input id="cidade" maxlength="60" placeholder="Ex.: Chimoio"></div>
+    <div><label for="bairro">🏘️ Bairro</label><input id="bairro" maxlength="60" placeholder="Ex.: Bairro 4"></div></div>
+   <label class="chk usd" id="usadoL"><input type="checkbox" id="usado"> Este produto é usado</label>
    <div class="nm hide" id="nm">
     <b>❤️ Namoro — só para maiores de 18 anos</b>
     <div class="dois"><div><label for="n_genero">Sou</label><select id="n_genero"><option value="">—</option><option>Homem</option><option>Mulher</option></select></div>
@@ -211,7 +222,7 @@ async function iniciar(){
  $('prov').innerHTML='<option value="">— Escolha a província —</option>'+p.map(function(x){return'<option'+(x===g?' selected':'')+'>'+esc(x)+'</option>'}).join('')+(geo?'<option value="#"'+(fora?' selected':'')+'>✍️ Outra (escrever)</option>':'');
  $('prov').classList.toggle('hide',!p.length);$('provIn').classList.toggle('hide',geo?!fora:!!p.length);if(!p.length||fora)$('provIn').value=g;
  $('cobBox').classList.toggle('hide',!INI.cobra);
- vista('vForm');pintarCats();meus();
+ vista('vForm');pintarCats();pintarTipo();meus();
 }
 function cats(){return INI&&INI.categorias||[]}
 function pintarCats(){
@@ -233,9 +244,40 @@ function pintarCats(){
  $('cTipos').innerHTML=(INI.tipos||[]).map(function(t){return'<button type="button" data-t="'+esc(t.tipo)+'">'+esc(t.nome)+(PKN2[pkDe2(t.tipo)]?'<small>Pacote '+esc(PKN2[pkDe2(t.tipo)])+'</small>':'')+'</button>'}).join('');
 }
 /* (06/12/2026) pacotes: Serviços (inclui lugares fixos), Aluguer, Venda */
-var PKN2={servico:'Serviços',aluguer:'Aluguer',venda:'Venda'};
+var PKN2={servico:'Serviços',aluguer:'Aluguer',venda:'Vendas de usados'};
 function pkC(c){return pkDe2(c.tipo)||'outros'}
 function pkDe2(t){return t==='servico'||t==='fixo'?'servico':(t==='aluguer'||t==='venda'?t:'')}
+/* (17/12/2026) Marketplace e Serviços: "Publicar serviço" ou "Vendas de usados" (só carros, eletrónicos, eletrodomésticos e mobília usados; sem roupa; sem aluguer) */
+var TIPO=/[?&]t=venda/.test(location.search)?'venda':'servico';
+var VENDA_OK=/viaturas|eletr[oó]nicos|eletrodom|mob[ií]lia/i;
+function catOk2(c){var k=pkDe2(c.tipo);if(c.adulto)return false;if(k==='servico')return true;return k==='venda'&&VENDA_OK.test(c.grupo||'')}
+function semAc(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
+var R_VENDA=/\b(vendo|vende|vendem|vendemos|vender|venda|vendas|vendido|vendida)\b/,R_SERV=/\b(servico|servicos|presto|prestamos|prestacao|conserto|consertos|concerto|reparo|reparos|reparacao|reparacoes|reparamos|manutencao|instalacao|instalamos|lavagem|lavamos|mecanico|barbeiro)\b/;
+var R_ROUPA=/\b(roupa|roupas|camisa|camisas|camiseta|camisetas|calca|calcas|vestido|vestidos|saia|saias|blusa|blusas|casaco|casacos|sapato|sapatos|tenis|sandalia|sandalias|chinelo|chinelos|calcado|calcados|capulana|capulanas|jaqueta|jaquetas|t-?shirt|t-?shirts|cueca|cuecas|lingerie|bone|bones|fato de treino)\b/;
+function semLavar(t){return t.replace(/(maquina de )?lavar (a )?roupa|guarda-? ?roupa|engomar (a )?roupa|secar (a )?roupa|engomadoria de roupa/g,' ')}
+/* o que não pode: avisa logo, antes de enviar */
+function problema(){
+ var t=semAc($('nome').value+' '+$('desc').value);
+ if(TIPO==='venda'){
+  if(R_ROUPA.test(semLavar(t)))return'🚫 Roupa (nova ou usada) não é aceite aqui.';
+  if(R_SERV.test(t))return'⚠️ Isto parece um serviço. Em "Vendas de usados" só pode vender produtos usados. Use "📢 Publicar serviço".';
+ }else if(CAT&&CAT.tipo!=='fixo'&&R_VENDA.test(t))return'⚠️ Isto parece uma venda. Em "Publicar serviço" só pode publicar serviços. Use "🏷️ Vendas de usados".';
+ return'';
+}
+function pintarTipo(){
+ [].forEach.call($('tipo2').querySelectorAll('[data-tp]'),function(b){b.classList.toggle('on',b.getAttribute('data-tp')===TIPO)});
+ var v=TIPO==='venda';
+ $('catL').textContent=v?'📂 O que vende?':'📂 Que serviço faz?';
+ $('nome').placeholder=v?'Ex.: Geleira Hisense usada':'Ex.: Eletricista profissional';
+ $('desc').placeholder=v?'Estado do produto, tempo de uso…':'Explique o que faz';
+ ['precoL','preco','usadoL'].forEach(function(i){$(i).classList.toggle('hide',!v)});
+ $('gravar').textContent=v?'Publicar venda':'Publicar serviço';
+ var l=cats().filter(function(c){return catOk2(c)&&pkDe2(c.tipo)===TIPO}),gs={},ord=[];
+ l.forEach(function(c){if(!gs[c.grupo]){gs[c.grupo]=[];ord.push(c.grupo)}gs[c.grupo].push(c)});
+ $('catSel2').innerHTML='<option value="">— Escolha —</option>'+ord.map(function(g){return'<optgroup label="'+esc(g)+'">'+gs[g].map(function(c){return'<option value="'+c.id+'"'+(CAT&&CAT.id===c.id?' selected':'')+'>'+esc(c.nome)+'</option>'}).join('')+'</optgroup>'}).join('');
+ if(CAT&&!l.some(function(c){return c.id===CAT.id})){CAT=null;$('selTaxa').textContent=''}
+}
+function pkNome(t){return String(t||'').replace(/^Pacote Venda$/,'Pacote Vendas de usados')}
 function escolher(c){
  CAT=c;$('catBox').classList.add('hide');$('formBox').classList.remove('hide');$('pagAqui').innerHTML='';msg('');
  $('selNome').textContent=c.grupo+' › '+c.nome;
@@ -244,7 +286,7 @@ function escolher(c){
  $('descL').textContent=nm?'📝 Descrição da pessoa':'📝 Descrição';$('fotosMax').textContent=nm?'(até 5 fotos suas)':'(até 6)';
  if(nm&&!$('n_mail').value)$('n_mail').value=INI.email||'';
  if(FOTOS.length>maxF()){FOTOS=FOTOS.slice(0,maxF());pintarFotos()}
- window.scrollTo(0,$('formBox').offsetTop-70);
+ 
 }
 function maxF(){return CAT&&CAT.adulto?5:6}
 $('cBusca').oninput=pintarCats;
@@ -257,6 +299,9 @@ document.addEventListener('click',async function(e){
   var i2=await sb.rpc('servicos_inicio');if(!i2.error)INI=i2.data;
   var c=cats().filter(function(x){return x.id===r.data})[0];$('cBusca').value='';pintarCats();if(c)escolher(c);return}
 });
+$('tipo2').addEventListener('click',function(e){var b=e.target.closest('[data-tp]');if(!b)return;TIPO=b.getAttribute('data-tp');msg('');pintarTipo();try{history.replaceState(history.state,'',location.pathname+'?t='+TIPO+location.hash)}catch(x){}});
+$('catSel2').onchange=function(){var v=this.value,c=cats().filter(function(x){return String(x.id)===v})[0];if(c){escolher(c);$('formBox').classList.remove('hide');$('catBox').classList.add('hide');pintarTipo()}else{CAT=null;$('selTaxa').textContent=''}};
+['nome','desc'].forEach(function(i){$(i).addEventListener('change',function(){var p=problema();if(p)msg(p)})});
 $('selMudar').onclick=function(){CAT=null;$('formBox').classList.add('hide');$('catBox').classList.remove('hide');pintarCats()};
 function pintarFotos(){
  $('fotos').innerHTML=FOTOS.map(function(f,i){return'<div><img src="'+f.url+'" alt=""><b data-rm="'+i+'">×</b></div>'}).join('')+(FOTOS.length<maxF()?'<label class="add" for="fIn">＋</label>':'');
@@ -273,10 +318,16 @@ $('prov').onchange=function(){$('provIn').classList.toggle('hide',$('prov').valu
 $('gravar').onclick=async function(){
  var b=this;msg('');$('pagAqui').innerHTML='';
  var prov=provAtual(),nm=!!(CAT&&CAT.adulto);
- if(!CAT)return msg('Escolha a categoria.');
+ if(!CAT)return msg(TIPO==='venda'?'Escolha o que vende.':'Escolha que serviço faz.');
+ if($('nome').value.trim().length<2)return msg('Escreva o nome.');
  if(!prov)return msg($('prov').value==='#'?'Escreva a sua província.':'Escolha a província (no topo).');
  if($('tel').value.replace(/\D/g,'').length<7)return msg('Escreva o número de celular.');
  if($('desc').value.trim().length<5)return msg('Escreva a descrição.');
+ if(!nm&&$('cidade').value.trim().length<2)return msg('Escreva a cidade.');
+ if(!nm&&$('bairro').value.trim().length<2)return msg('Escreva o bairro.');
+ if(TIPO==='venda'&&!(Number($('preco').value.replace(',','.').replace(/[^0-9.]/g,''))>0))return msg('Escreva o preço.');
+ if(TIPO==='venda'&&!$('usado').checked)return msg('⚠️ Sem marcar "Este produto é usado" não pode publicar.');
+ var pb=problema();if(pb)return msg(pb);
  if(nm&&!$('n_18').checked)return msg('Confirme que tem 18 anos ou mais.');
  if(nm&&!(Number($('n_idade').value)>=18))return msg('Escreva a sua idade (18 anos ou mais).');
  b.disabled=true;
@@ -294,16 +345,16 @@ $('gravar').onclick=async function(){
   if(nm){det={maior18:true,genero:$('n_genero').value,idade:$('n_idade').value.trim(),bairro:$('n_bairro').value.trim(),estado_civil:$('n_estado').value,filhos:$('n_filhos').value,
     vicios:$('n_vicios').value.trim(),ocupacao:$('n_ocupacao').value.trim(),outros:$('n_outros').value.trim(),procura:$('n_procura').value,idade_de:$('n_de').value.trim(),idade_ate:$('n_ate').value.trim()};
    d.whatsapp=$('n_wa').value.trim();d.email=$('n_mail').value.trim();d.bairro=det.bairro}
-  else d.preco=$('preco').value.trim().replace(',','.')||null;
+  else{d.preco=TIPO==='venda'?$('preco').value.trim().replace(',','.'):null;det={nome:$('nome').value.trim(),cidade:$('cidade').value.trim(),usado:TIPO==='venda'};d.bairro=$('bairro').value.trim()}
   d.detalhes=det;
   var r=await sb.rpc('servicos_criar',{d:d});
   if(r.error)throw new Error(r.error.message);
   try{localStorage.setItem('bb-serv-prov-'+INI.pais,prov)}catch(e){}
-  FOTOS=[];pintarFotos();['desc','preco'].forEach(function(x){$(x).value=''});
+  FOTOS=[];pintarFotos();['desc','preco','nome'].forEach(function(x){$(x).value=''});$('usado').checked=false;
   var x=r.data||{};
   if(window.__bbVerifAgora)window.__bbVerifAgora();
   if(x.estado==='recusada')msg('❌ Publicado, mas recusado: '+(x.motivo||'')+' Apague e publique de novo.');
-  else if(x.visivel)msg((x.estado==='por_verificar'?'✅ Publicado. Está em verificação (fotos e descrição). Logo que for verificado aparece em "Aluguer, serviços e diversos" ('+prov+'). Não feche a página.':'✅ Publicado. Já aparece em "Aluguer, serviços e diversos" ('+prov+'). Pode publicar mais.'),true);
+  else if(x.visivel)msg((x.estado==='por_verificar'?'✅ Publicado. Está em verificação (fotos e descrição). Logo que for verificado aparece em "Marketplace e Serviços" ('+prov+'). Não feche a página.':'✅ Publicado. Já aparece em "Marketplace e Serviços" ('+prov+'). Pode publicar mais.'),true);
   else if(x.pendente)msg('✅ Guardado. Fica visível quando a BBabilônia aprovar o pagamento que já enviou para '+x.categoria+'.',true);
   else{msg('✅ Guardado. Para ficar visível, pague a mensalidade de '+x.categoria+':',true);$('pagAqui').innerHTML=caixaPagar(x.categoria_id,x.categoria,x.taxa,anoCat(x.categoria_id))}
   meus();
@@ -317,7 +368,7 @@ function anoCat(id){var c=((INI&&INI.categorias)||[]).filter(function(x){return 
 function caixaPagar(id,nome,taxa,ano){
  var mz=!!(INI&&INI.pais==='MZ'),p=pgInfo(),A=anoDe(taxa,ano);
  var val=function(k){var t=k===12?A:taxa;return mz?fmt(Math.ceil(t),'MZN'):LOC()?mts(t):(usd(t)!=null?fmt(usd(t),'USD'):num(t)+' MT (equivalente)')};
- return'<div class="pag" data-pag="'+esc(id)+'" data-taxa="'+esc(taxa)+'" data-ano="'+esc(A)+'"><h3>💵 Mensalidade · '+esc(nome)+'</h3><div class="v" data-pv>'+esc(val(1))+'</div>'+
+ return'<div class="pag" data-pag="'+esc(id)+'" data-taxa="'+esc(taxa)+'" data-ano="'+esc(A)+'"><h3>💵 Mensalidade · '+esc(pkNome(nome))+'</h3><div class="v" data-pv>'+esc(val(1))+'</div>'+
   '<p class="sub">Escolha por quanto tempo paga:</p>'+
   '<div class="meios" style="flex-wrap:wrap"><label><input type="radio" name="p'+id+'" value="mes" checked>📅 Mensal · <span data-pl="1">'+esc(val(1))+'</span> (30 dias)</label><label><input type="radio" name="p'+id+'" value="ano">🗓️ Anual · <span data-pl="12">'+esc(val(12))+'</span> (12 meses)</label></div>'+
   (mz?'<p class="sub">Ponha o número do seu M-Pesa. Vai aparecer no telemóvel o pedido de pagamento: ponha o PIN e a mensalidade fica paga logo.</p><label>📱 Número M-Pesa</label><input type="tel" inputmode="tel" data-tel placeholder="Ex.: 84 123 4567">'
@@ -368,8 +419,8 @@ async function meus(){
  $('cob').innerHTML=!cs.length?'<p class="sub">Não tem mensalidades a pagar. Escolha a categoria abaixo.</p>':cs.map(function(c){
   var ok=c.valido_ate&&new Date(c.valido_ate).getTime()>ag,acabou=c.valido_ate&&!ok;
   var est=ok?'<span class="est ok">✅ Paga até '+esc(dia(c.valido_ate))+'</span>':c.pendente?'<span class="est esp">⏳ Pagamento por verificar</span>':
-   c.recusado?'<span class="est no">❌ Não aprovado: '+esc(c.recusado)+'</span>':acabou?'<span class="est no">⏰ Os seus anúncios do '+esc(String(c.categoria||'').replace(/^Pacote/,'pacote'))+' estão invisíveis para os clientes até pagar a mensalidade.</span>':'<span class="est no">💵 Por pagar: anúncios escondidos</span>';
-  return'<div class="cob"><b>'+esc(c.categoria)+'</b> · '+esc(mts(c.taxa))+'/mês · anual '+esc(mts(anoDe(c.taxa,c.taxa_ano)))+'<br>'+est+
+   c.recusado?'<span class="est no">❌ Não aprovado: '+esc(c.recusado)+'</span>':acabou?'<span class="est no">⏰ Os seus anúncios do '+esc(pkNome(c.categoria).replace(/^Pacote/,'pacote'))+' estão invisíveis para os clientes até pagar a mensalidade.</span>':'<span class="est no">💵 Por pagar: anúncios escondidos</span>';
+  return'<div class="cob"><b>'+esc(pkNome(c.categoria))+'</b> · '+esc(mts(c.taxa))+'/mês · anual '+esc(mts(anoDe(c.taxa,c.taxa_ano)))+'<br>'+est+
    ((!c.pendente&&!(ok&&(new Date(c.valido_ate).getTime()-ag)>5*864e5))?'<br><button class="bp" type="button" data-abre="'+c.categoria_id+'">'+(ok?'Pagar mais tempo (mês ou ano)':'Pagar agora (mês ou ano)')+'</button><div data-caixa="'+c.categoria_id+'"></div>':'')+'</div>';
  }).join('');
  $('meus').innerHTML=l.length?l.map(function(a){var f=(a.fotos||[])[0];

@@ -18,7 +18,7 @@
     if (!$("bb-card-serv")) {
       var a = document.createElement("a");
       a.id = "bb-card-serv"; a.className = "c k6"; a.href = "#"; a.setAttribute("data-x", "servicos");
-      a.innerHTML = '<span class="i">🛠️</span><b>Aluguer, serviços e diversos</b><span>Anúncios, mensalidades e taxas</span><span id="bb-serv-n" style="display:none;margin-top:6px;font-weight:800"></span>';
+      a.innerHTML = '<span class="i">🛒</span><b>Marketplace e Serviços</b><span>Anúncios, mensalidades e taxas</span><span id="bb-serv-n" style="display:none;margin-top:6px;font-weight:800"></span>';
       var ref = $("bb-card-lev") || g.querySelector('a[href="admin-agentes.html"]');
       if (ref) ref.insertAdjacentElement("afterend", a); else g.appendChild(a);
       contar();
@@ -97,7 +97,7 @@
     ["t-inicio", "t-produtos", "t-pedidos"].forEach(function (x) { var e = $(x); if (e) e.classList.add("hide"); });
     document.querySelectorAll("#tabs button").forEach(function (b) { b.classList.remove("on"); });
     ex.innerHTML = '<button class="voltar" data-x="voltar">← Voltar ao início</button>' +
-      '<div class="box"><b>🛠️ Aluguer, serviços e diversos</b><p style="font-size:13px;color:#64748b;margin:6px 0 0">Cada anúncio só é visto no país da conta de quem o publicou. Fica escondido até a mensalidade da categoria ser aprovada (todos os países).</p>' +
+      '<div class="box"><b>🛒 Marketplace e Serviços</b><p style="font-size:13px;color:#64748b;margin:6px 0 0">Cada anúncio só é visto no país da conta de quem o publicou. Fica escondido até a mensalidade da categoria ser aprovada (todos os países).</p>' +
       '<div style="display:flex;gap:6px;margin-top:10px"><a class="bt" href="atd-servicos.html" style="flex:1;text-align:center;text-decoration:none;background:#059669">💵 Mensalidades e destaques pagos</a><button class="bt" type="button" id="serv-tx" style="flex:1;background:#7c3aed">🏷️ Preços dos serviços</button></div><div id="serv-taxas"></div>' +
       '<input id="serv-q" placeholder="Pesquisar (título, conta, província, telefone…)" style="margin-top:10px">' +
       '<div class="row" style="display:flex;gap:6px;margin-top:8px"><button class="bt" type="button" data-f="ativo">Ativos</button><button class="bt" type="button" data-f="removido">Removidos</button><button class="bt" type="button" data-f="">Todos</button></div>' +
@@ -214,11 +214,12 @@
     /* (06/12/2026) um preço por pacote (Serviços, Aluguer, Venda); só o que não é de pacote (ex.: Namoro) tem preço próprio */
     var gs = {}, ord = [];
     (d.categorias || []).filter(function (k) { return !k.pacote; }).forEach(function (k) { if (!gs[k.grupo]) { gs[k.grupo] = []; ord.push(k.grupo); } gs[k.grupo].push(k); });
-    var PKI = { servico: ["🛠️", "todas as prestações de serviços e lugares fixos (mecânico, lavagem, barbearia, salão…)"], aluguer: ["🔑", "tudo o que é aluguer (casa, terreno, máquina, carro…)"], venda: ["🏷️", "tudo o que é venda (boladas, usados…)"] };
+    var PKI = { servico: ["🛠️", "todas as prestações de serviços e lugares fixos (mecânico, lavagem, barbearia, salão…)"], aluguer: ["🔑", "tudo o que é aluguer (casa, terreno, máquina, carro…)"], venda: ["🏷️", "vendas de usados (carros, eletrónicos, eletrodomésticos e mobília)"] };
     var linhaPk = function (p) {
+      if (p.tipo === "aluguer") return "";   /* (17/12/2026) Marketplace e Serviços: sem aluguer */
       var ic = PKI[p.tipo] || ["", ""];
       /* mensalidade e anuidade escritas pelo dono */
-      var h = linha('<b>' + ic[0] + " Pacote " + esc(p.nome) + '</b><br><small style="color:#64748b">' + esc(ic[1]) + "</small>", 'data-pk="' + esc(p.tipo) + '"', p.taxa, p.ativo === true);
+      var h = linha('<b>' + ic[0] + " Pacote " + esc(p.tipo === "venda" ? "Vendas de usados" : p.nome) + '</b><br><small style="color:#64748b">' + esc(ic[1]) + "</small>", 'data-pk="' + esc(p.tipo) + '"', p.taxa, p.ativo === true);
       return h.replace('<span style="font-size:12px">MTS</span>', '<span style="font-size:12px">MTS/mês</span><input type="number" min="0" data-pk-ano value="' + esc(p.taxa_ano == null ? "" : p.taxa_ano) + '" placeholder="Ano" style="width:90px;margin:0"><span style="font-size:12px">MTS/ano</span>').replace('<div data-tx-ln style="display:flex;', '<div data-tx-ln style="display:flex;flex-wrap:wrap;');
     };
     var rp = await sb.rpc("dono_servicos_paises"), PS = rp.error ? [] : (rp.data || []);

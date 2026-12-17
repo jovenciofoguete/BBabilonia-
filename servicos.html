@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Aluguer, serviços e diversos · BBabilônia</title>
+<title>Marketplace e Serviços · BBabilônia</title>
 <meta name="color-scheme" content="light">
 <script src="/sb-compat.js?v=1"></script>
 <style>
@@ -62,6 +62,16 @@ select:focus,input:focus{outline:none;border-color:#ff6a00}
 .lupa span{font-size:20px}.lupa input{border:0;margin:0;padding:11px 6px;border-radius:999px}.lupa input:focus{outline:none}
 .ambito{display:flex;gap:6px;margin-bottom:10px}.ambito button{flex:1;border:2px solid #ff6a00;background:#fff;color:#ff6a00;border-radius:12px;padding:10px 6px;font-weight:800;font-size:14px}
 .ambito button.on{background:#ff6a00;color:#fff}
+.topo{display:flex;gap:8px;margin-bottom:10px}.topo a{flex:1;text-align:center;border-radius:12px;padding:13px 6px;font-weight:800;font-size:15px;color:#fff}
+.topo .ps{background:#ff6a00}.topo .vd{background:#0284c7}
+.grelha{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gc{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px #0000000d;cursor:pointer;display:flex;flex-direction:column}
+.gc .gi{width:100%;aspect-ratio:1/1;object-fit:cover;background:#f0f0f0;display:flex;align-items:center;justify-content:center;font-size:40px}
+.gc .gt{padding:8px}.gc h3{font-size:14px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.gc .gp{font-weight:900;color:#ea580c;font-size:15px;margin-top:3px}.gc .gl{font-size:12px;color:#666;margin-top:3px}
+.tu{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:2px 7px;margin-top:4px}.tu.u{background:#fef3c7;color:#92400e}.tu.s{background:#dcfce7;color:#166534}
+.det{position:fixed;inset:0;z-index:20;background:#f5f5f5;overflow-y:auto}.det .an{border-radius:0;margin:0}
+.det .an .fs img{height:260px}.det .ln{font-size:14.5px;margin-top:6px}
 .aviso18{background:#fff1f2;border:2px solid #fda4af;border-radius:14px;padding:14px;margin-bottom:12px}
 </style>
 <script src="/entrar-primeiro.js?v=1"></script><script src="/ver-senha.js?v=1" defer></script>
@@ -71,7 +81,7 @@ select:focus,input:focus{outline:none;border-color:#ff6a00}
 (function(){var H='/';try{var r=document.referrer?new URL(document.referrer):null;if(r&&r.host===location.host&&history.length>1)return}catch(e){}
 var u=location.href;try{history.replaceState({bbBase:1},'',H);history.pushState({bbPag:1},'',u)}catch(e){return}
 addEventListener('popstate',function(e){if(e.state&&e.state.bbBase)location.replace(H)});})();</script>
-<div class="bar"><div class="l"><button class="vt" id="voltar" aria-label="Voltar">&#8592;</button><h1>🛠️ Aluguer, serviços e diversos</h1><a class="pb hide" id="pubBar" href="servicos-registar.html">📢 Publicar</a></div></div>
+<div class="bar"><div class="l"><button class="vt" id="voltar" aria-label="Voltar">&#8592;</button><h1>🛒 Marketplace e Serviços</h1><a class="pb hide" id="pubBar" href="servicos-registar.html">📢 Publicar</a></div></div>
 <main>
  <section id="vEntrar" class="box hide">
   <h2>Entre na sua conta</h2>
@@ -100,8 +110,9 @@ addEventListener('popstate',function(e){if(e.state&&e.state.bbBase)location.repl
   <button class="esc pro" id="irProcurar" type="button"><span>🔍</span><b>Procurar serviços e aluguer</b><small>Ver o que há na sua província ou em todo o país</small></button>
  </section>
  <section id="vApp" class="hide">
+  <div class="topo"><a class="ps" href="servicos-registar.html?t=servico">📢 Publicar serviço</a><a class="vd" href="servicos-registar.html?t=venda">🏷️ Vendas de usados</a></div>
   <div class="box">
-   <div class="lupa"><span>🔍</span><input id="busca" type="search" placeholder="Pesquisar serviços e aluguer (ex.: mecânico, casa, celular)"></div>
+   <div class="lupa"><span>🔍</span><input id="busca" type="search" placeholder="Pesquisar (ex.: mecânico, geleira, celular)"></div>
    <div class="ambito"><button type="button" id="abProv" class="on">📍 Na minha província</button><button type="button" id="abPais">🌍 Em todo o país</button></div>
    <div class="loc">📍 <span id="provAtual"></span><button id="provMudar" type="button">Mudar</button></div>
    <div class="pacotes" id="pacotes"></div>
@@ -113,6 +124,7 @@ addEventListener('popstate',function(e){if(e.state&&e.state.bbBase)location.repl
   <div id="aviso18" class="aviso18 hide"><b>❤️ Namoro — só para maiores de 18 anos</b><p class="sub" style="margin-top:4px">Confirme que tem 18 anos ou mais para ver.</p><button class="bt" id="ok18" type="button">Tenho 18 anos ou mais</button></div>
   <div id="lista"><div class="box vz">A carregar…</div></div>
  </section>
+ <div id="det" class="det hide"></div>
 </main>
 <script>
 var sb=supabase.createClient('https://dsfoqoeawvjafypycldz.supabase.co','sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0');
@@ -126,8 +138,12 @@ function meuBox(a){var L2=!a.adulto&&SITL[a.pacote];if(!L2)return'';var sit=L2[a
  var st='<div class="sit '+(sit==='livre'?'ok':'no')+'">'+L2[sit]+'</div>';if(!a.meu)return st;var ops=Object.keys(L2).map(function(k){return[k,L2[k].replace(/^\S+ /,'')]});
  return st+'<div class="mb">'+ops.map(function(o){return'<button type="button" data-sit="'+o[0]+'" data-id="'+esc(a.id)+'" class="'+(sit===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+'<button type="button" class="rm" data-rm="'+esc(a.id)+'">🗑️ Remover</button></div>'}
 function alerta(b,t){var m=b.parentNode.querySelector('.mbe');if(!m){m=document.createElement('div');m.className='mbe';m.style.cssText='width:100%;color:#dc2626;font-weight:700;font-size:13px';b.parentNode.appendChild(m)}m.textContent='⚠️ '+t}
-var PACOTE='',PKN={servico:'🛠️ Serviços',aluguer:'🔑 Aluguer',venda:'🏷️ Venda'},PKL={servico:'Prestamos serviços',aluguer:'Aluga-se',venda:'Vende-se'};
+var PACOTE='',PKN={servico:'🛠️ Serviços',venda:'♻️ Produtos usados'},PKL={servico:'Prestamos serviços',aluguer:'Aluga-se',venda:'Vende-se'};
 function pkDe(t){return t==='servico'||t==='fixo'?'servico':(t==='aluguer'||t==='venda'?t:'')}
+/* (17/12/2026) Marketplace e Serviços: só serviços e vendas de usados (carros, eletrónicos, eletrodomésticos e mobília); sem aluguer, sem roupa */
+var VENDA_OK=/viaturas|eletr[oó]nicos|eletrodom|mob[ií]lia/i;
+function catOk(c){var k=pkDe(c.tipo);if(c.adulto)return false;if(k==='servico')return true;return k==='venda'&&VENDA_OK.test(c.grupo||'')}
+function catsOk(){return(INI.categorias||[]).filter(catOk)}
 var INI=null,PROV='',GRUPO='',CAT='',L=[],T=[],espera=null,TODO=false,NOVOS=0,DESDE='',MODO_NOVO=false,AUTO=false;
 function num(v){var n=parseInt(String(v||'').replace(/\D/g,''),10);return isNaN(n)?null:n}
 function filtrar(){
@@ -137,7 +153,7 @@ function filtrar(){
  L=T.filter(function(a){var d=a.detalhes||{},i=num(d.idade);
   if(pr&&d.genero!==pr)return false;if(de!=null&&(i==null||i<de))return false;if(ate!=null&&(i==null||i>ate))return false;return true});
 }
-function vista(v){['vEntrar','vPais','vProv','vEsc','vApp'].forEach(function(x){$(x).classList.toggle('hide',x!==v)});$('pubBar').classList.toggle('hide',v!=='vApp');window.scrollTo(0,0)}
+function vista(v){['vEntrar','vPais','vProv','vEsc','vApp'].forEach(function(x){$(x).classList.toggle('hide',x!==v)});$('pubBar').classList.add('hide');window.scrollTo(0,0)}
 function so(n){return String(n||'').replace(/[^\d+]/g,'')}
 function waNum(n){var d=String(n||'').replace(/\D/g,''),c=CODIGO[INI&&INI.pais]||'';if(!d)return'';if(c&&d.indexOf(c)!==0){d=d.replace(/^0+/,'');if(d.length<=10)d=c+d}return d}
 function din(v,m){if(v==null||v==='')return'';return Number(v).toLocaleString('pt-PT',{maximumFractionDigits:2})+' '+(m||'')}
@@ -188,10 +204,10 @@ async function iniciar(){
  else if(guardada&&(!p.length||geo||p.indexOf(guardada)>-1)){PROV=guardada;escolha()}else{vista('vProv');if(erPais)$('pMsg').textContent=erPais}
 }
 function grupos(){
- $('pacotes').innerHTML='<button data-pk="" class="'+(PACOTE===''?'on':'')+'">Todos</button>'+['servico','aluguer','venda'].map(function(k){return'<button data-pk="'+k+'" class="'+(PACOTE===k?'on':'')+'">'+PKN[k]+'</button>'}).join('');
- var gs=[];(INI.categorias||[]).forEach(function(c){if(PACOTE&&pkDe(c.tipo)!==PACOTE)return;if(gs.indexOf(c.grupo)<0)gs.push(c.grupo)});
+ $('pacotes').innerHTML='<button data-pk="" class="'+(PACOTE===''?'on':'')+'">Todos</button>'+['servico','venda'].map(function(k){return'<button data-pk="'+k+'" class="'+(PACOTE===k?'on':'')+'">'+PKN[k]+'</button>'}).join('');
+ var gs=[];catsOk().forEach(function(c){if(PACOTE&&pkDe(c.tipo)!==PACOTE)return;if(gs.indexOf(c.grupo)<0)gs.push(c.grupo)});
  $('grupos').innerHTML='<button data-g="" class="'+(GRUPO===''?'on':'')+'">Tudo</button>'+gs.map(function(g){return'<button data-g="'+esc(g)+'" class="'+(GRUPO===g?'on':'')+'">'+esc(g)+'</button>'}).join('');
- var cs=(INI.categorias||[]).filter(function(c){if(PACOTE&&pkDe(c.tipo)!==PACOTE)return false;return GRUPO?c.grupo===GRUPO:!c.adulto});
+ var cs=catsOk().filter(function(c){if(PACOTE&&pkDe(c.tipo)!==PACOTE)return false;return GRUPO?c.grupo===GRUPO:!c.adulto});
  $('catSel').innerHTML='<option value="">'+(GRUPO?'Todas as categorias deste grupo':'Todas as categorias')+'</option>'+cs.map(function(c){return'<option value="'+c.id+'"'+(String(c.id)===String(CAT)?' selected':'')+'>'+esc(c.nome)+'</option>'}).join('');
 }
 function adultoGrupo(){return (INI.categorias||[]).some(function(c){return c.adulto&&c.grupo===GRUPO})}
@@ -208,7 +224,7 @@ async function novidades(){
  if(NOVOS&&!AUTO&&/[?&]novo=1/.test(location.search)){AUTO=true;try{history.replaceState(history.state,'',location.pathname)}catch(e){}abrirNovos()}
 }
 function abrirNovos(){MODO_NOVO=true;TODO=true;abrirApp()}
-function escolha(){$('provEsc').textContent=TODO?'Todo o país: '+nomePais():PROV;vista('vEsc');novidades()}
+function escolha(){$('provEsc').textContent=TODO?'Todo o país: '+nomePais():PROV;DESDE=desdeVisto();if(/[?&]novo=1/.test(location.search)&&!AUTO){AUTO=true;try{history.replaceState(history.state,'',location.pathname)}catch(e){}abrirNovos();return}MODO_NOVO=false;abrirApp()}
 function ambito(){$('abProv').classList.toggle('on',!TODO);$('abPais').classList.toggle('on',TODO);$('provAtual').textContent=TODO?'Todo o país: '+nomePais():PROV;$('provMudar').classList.toggle('hide',TODO)}
 function abrirApp(){vista('vApp');ambito();grupos();carregar();try{localStorage.setItem(chaveVisto(),new Date().toISOString())}catch(e){}}
 async function carregar(){
@@ -218,9 +234,10 @@ async function carregar(){
  $('lista').innerHTML='<div class="box vz">A carregar…</div>';
  var r=await sb.rpc('servicos_lista',{p_provincia:TODO?null:PROV,p_categoria:CAT?Number(CAT):null,p_busca:$('busca').value.trim()||null});
  if(r.error){$('lista').innerHTML='<div class="box"><p class="msg">'+esc(r.error.message)+'</p></div>';return}
- var TP={};(INI.categorias||[]).forEach(function(c){TP[c.id]=pkDe(c.tipo)});
+ var TP={},OK={};(INI.categorias||[]).forEach(function(c){TP[c.id]=pkDe(c.tipo);OK[c.id]=catOk(c)});
  T=(r.data||[]).filter(function(a){
   a.pacote=a.pacote||TP[a.categoria_id]||'';
+  if(!OK[a.categoria_id]||a.adulto)return false;
   if(PACOTE&&a.pacote!==PACOTE)return false;
   if(GRUPO)return a.grupo===GRUPO;
   return !a.adulto;
@@ -228,23 +245,37 @@ async function carregar(){
  if(MODO_NOVO&&DESDE){var rk=function(a){return a.destaque?0:(a.criado_em>DESDE&&!a.meu?1:2)};T=T.map(function(a,i){return{a:a,i:i}}).sort(function(x,y){return rk(x.a)-rk(y.a)||x.i-y.i}).map(function(o){return o.a})}
  filtrar();pintar();
 }
+function nomeDe(a){var d=a.detalhes||{};return d.nome||a.titulo||''}
+function lugarDe(a){var d=a.detalhes||{};return[d.cidade||a.provincia,a.bairro].filter(Boolean).join(' · ')}
+function tagDe(a){return a.pacote==='venda'?'<span class="tu u">♻️ Produto usado</span>':'<span class="tu s">🛠️ Serviço</span>'}
 function pintar(){
- if(!L.length){$('lista').innerHTML='<div class="box vz">Ainda não há anúncios '+(TODO?'neste país':'aqui em '+esc(PROV))+'.<br>Seja o primeiro: toque em "📢 Publicar".</div>';return}
- $('lista').innerHTML=L.map(function(a){
-  var fs=(a.fotos||[]).filter(Boolean),lc=[a.bairro,a.provincia].filter(Boolean).join(' · '),d=a.detalhes||{};
-  var nm=a.adulto?[d.genero&&('Sou: '+d.genero),d.idade&&('Idade: '+d.idade+' anos'),d.bairro&&('Bairro: '+d.bairro),d.estado_civil&&('Estado civil: '+d.estado_civil),
-   d.ocupacao&&('Ocupação: '+d.ocupacao),d.vicios&&('Vícios: '+d.vicios),d.filhos&&('Filhos: '+d.filhos),d.outros&&('Outros: '+d.outros),
-   d.procura&&('Procuro: '+d.procura+((d.idade_de||d.idade_ate)?' de '+(d.idade_de||'?')+' até '+(d.idade_ate||'?')+' anos':''))].filter(Boolean):[];
-  var wa=waNum(a.whatsapp);
-  return '<div class="an">'+(fs.length?'<div class="fs">'+fs.slice(0,6).map(function(u){return'<img src="'+esc(u)+'" alt="" loading="lazy">'}).join('')+'</div>':'')+
-   '<div class="i"><h3>'+esc(a.adulto?(d.nome||'❤️ Namoro'):a.titulo)+'</h3><div class="c">'+(a.destaque?'<span class="tg d">⭐ Destaque</span>':'')+(DESDE&&a.criado_em>DESDE&&!a.meu?'<span class="tg n">🆕 Novo</span>':'')+esc(a.grupo)+(a.adulto?'':' › '+esc(a.categoria))+'</div>'+(lc?'<div class="lc">📍 '+esc(lc)+'</div>':'')+
-   (a.preco!=null?'<div class="p">'+esc(din(a.preco,a.moeda))+'</div>':'')+(!a.adulto&&PKL[a.pacote]?'<div class="pk">'+PKL[a.pacote]+'</div>':'')+(a.descricao?'<div class="d">'+esc(a.descricao)+'</div>':'')+meuBox(a)+
-   (nm.length?'<div class="nm">'+nm.map(esc).join('<br>')+'</div>':'')+
-   '<div class="ct">'+(a.telefone?'<a class="tel" href="tel:'+esc(so(a.telefone))+'">📞 Ligar</a>':'')+
-   (wa?'<a class="wa" href="https://wa.me/'+esc(wa)+'" target="_blank" rel="noopener">💬 WhatsApp</a>':'')+
-   (a.email?'<a class="em" href="mailto:'+esc(a.email)+'">✉️ Email</a>':'')+'</div></div></div>';
- }).join('');
+ if(!L.length){$('lista').innerHTML='<div class="box vz">Ainda não há anúncios '+(TODO?'neste país':'aqui em '+esc(PROV))+'.<br>Seja o primeiro: toque em "📢 Publicar serviço" ou "🏷️ Vendas de usados".</div>';return}
+ $('lista').innerHTML='<div class="grelha">'+L.map(function(a){
+  var f=(a.fotos||[]).filter(Boolean)[0],lc=lugarDe(a);
+  return '<div class="gc" data-ver="'+esc(a.id)+'">'+(f?'<img class="gi" src="'+esc(f)+'" alt="" loading="lazy">':'<div class="gi">'+(a.pacote==='venda'?'🏷️':'🛠️')+'</div>')+
+   '<div class="gt"><h3>'+esc(nomeDe(a))+'</h3>'+(a.pacote==='venda'&&a.preco!=null?'<div class="gp">'+esc(din(a.preco,a.moeda))+'</div>':'')+
+   (a.destaque?'<span class="tg d">⭐ Destaque</span>':'')+(DESDE&&a.criado_em>DESDE&&!a.meu?'<span class="tg n">🆕 Novo</span>':'')+tagDe(a)+
+   (lc?'<div class="gl">📍 '+esc(lc)+'</div>':'')+'</div></div>';
+ }).join('')+'</div>';
 }
+/* ao tocar num cartão: tudo do anúncio (fotos, descrição, cidade, bairro, contacto) */
+function abrirDet(id,semHist){
+ var a=L.filter(function(x){return x.id===id})[0];if(!a)return;
+ var fs=(a.fotos||[]).filter(Boolean),d=a.detalhes||{},wa=waNum(a.whatsapp||a.telefone);
+ $('det').innerHTML='<div class="bar"><div class="l"><button class="vt" id="detVoltar" aria-label="Voltar">&#8592;</button><h1>'+esc(nomeDe(a))+'</h1></div></div>'+
+  '<div class="an">'+(fs.length?'<div class="fs">'+fs.slice(0,6).map(function(u){return'<img src="'+esc(u)+'" alt="" loading="lazy">'}).join('')+'</div>':'')+
+  '<div class="i"><h3>'+esc(nomeDe(a))+'</h3>'+tagDe(a)+'<div class="c" style="margin-top:6px">'+esc(a.grupo)+' › '+esc(a.categoria)+'</div>'+
+  (a.pacote==='venda'&&a.preco!=null?'<div class="p" style="color:#ea580c;font-size:20px">'+esc(din(a.preco,a.moeda))+'</div>':'')+
+  (a.descricao?'<div class="d">'+esc(a.descricao)+'</div>':'')+
+  '<div class="ln">🏙️ <b>Cidade:</b> '+esc(d.cidade||a.provincia||'')+'</div>'+(a.bairro?'<div class="ln">🏘️ <b>Bairro:</b> '+esc(a.bairro)+'</div>':'')+
+  (a.telefone?'<div class="ln">📞 <b>Contacto:</b> '+esc(a.telefone)+'</div>':'')+meuBox(a)+
+  '<div class="ct">'+(wa?'<a class="wa" href="https://wa.me/'+esc(wa)+'" target="_blank" rel="noopener">💬 WhatsApp</a>':'')+
+  (a.telefone?'<a class="tel" href="tel:'+esc(so(a.telefone))+'">📞 Ligar</a>':'')+'</div></div></div>';
+ $('det').classList.remove('hide');$('det').scrollTop=0;document.body.style.overflow='hidden';
+ if(!semHist)try{history.pushState({bbDet:1},'',location.href)}catch(e){}
+}
+function fecharDet(){if($('det').classList.contains('hide'))return;$('det').classList.add('hide');$('det').innerHTML='';document.body.style.overflow=''}
+addEventListener('popstate',function(){fecharDet()});
 function verTodoPais(){TODO=true;PROV='';try{localStorage.setItem(chaveProv(),'*')}catch(e){}$('pMsg').textContent='';escolha()}
 $('provOk').onclick=function(){
  var p=$('provSel').classList.contains('hide')?$('provIn').value.trim():$('provSel').value;
@@ -260,17 +291,19 @@ $('irProcurar').onclick=function(){MODO_NOVO=false;abrirApp()};
 $('irNovo').onclick=abrirNovos;
 $('abProv').onclick=function(){if(!PROV){$('provSel').value='';vista('vProv');return}TODO=false;ambito();carregar()};$('abPais').onclick=function(){TODO=true;ambito();carregar()};
 ['nmProc','nmDe','nmAte'].forEach(function(i){$(i).oninput=$(i).onchange=function(){filtrar();pintar()}});
-$('lista').addEventListener('click',async function(e){
+$('lista').addEventListener('click',function(e){var c=e.target.closest('[data-ver]');if(c)abrirDet(c.getAttribute('data-ver'))});
+$('det').addEventListener('click',async function(e){
+ if(e.target.closest('#detVoltar')){if(history.state&&history.state.bbDet)history.back();else fecharDet();return}
  var b=e.target.closest('[data-sit],[data-rm]');if(!b||b.disabled)return;
  if(b.hasAttribute('data-rm')){
   if(!b.classList.contains('c')){b.classList.add('c');b.textContent='Toque outra vez para remover';return}
   var id=b.getAttribute('data-rm');b.disabled=true;var r=await sb.rpc('servicos_apagar',{p_id:id});
   if(r.error){b.disabled=false;alerta(b,r.error.message);return}
-  T=T.filter(function(x){return x.id!==id});filtrar();pintar();return}
+  T=T.filter(function(x){return x.id!==id});filtrar();pintar();if(history.state&&history.state.bbDet)history.back();else fecharDet();return}
  var id2=b.getAttribute('data-id'),v=b.getAttribute('data-sit');b.disabled=true;
  var r2=await sb.rpc('servicos_situacao',{p_id:id2,p_situacao:v});b.disabled=false;
  if(r2.error){alerta(b,r2.error.message);return}
- T.forEach(function(x){if(x.id===id2)x.situacao=v});filtrar();pintar();
+ T.forEach(function(x){if(x.id===id2)x.situacao=v});filtrar();pintar();var keep=$('det').scrollTop;fecharDet();abrirDet(id2,true);$('det').scrollTop=keep;
 });
 $('pacotes').addEventListener('click',function(e){var b=e.target.closest('[data-pk]');if(!b)return;PACOTE=b.getAttribute('data-pk');GRUPO='';CAT='';grupos();carregar()});
 $('grupos').addEventListener('click',function(e){var b=e.target.closest('[data-g]');if(!b)return;GRUPO=b.getAttribute('data-g');CAT='';grupos();carregar()});
