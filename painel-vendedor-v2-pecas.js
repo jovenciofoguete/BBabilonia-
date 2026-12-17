@@ -27,7 +27,13 @@ function pago(p) { return k(p.payment_status) === "pago" && estPed(p)[2] !== "ca
 /* (06/12/2026) a mensagem deixa de ser "nova" depois de a conversa ser aberta (chat-lido.js guarda quando foi lida) */
 function lidoEm(cid) { try { var v = localStorage.getItem("bbLido:" + cid); return v ? new Date(v) : null; } catch (e) { return null; } }
 function porLer(m) { var l = lidoEm(m.conversa_id); return m.remetente_id !== S.user.id && new Date(m.created_at) > desde(1) && (!l || new Date(m.created_at) > l); }
-function msgsNovas() { return D.msgs.filter(porLer); }
+/* (17/12/2026) o número do cartão 💬 Mensagens conta só as conversas que aparecem na lista (sem arquivadas/apagadas),
+   com a mesma regra da bola vermelha de cada conversa: some depois de abrir e ler a conversa */
+function novasDe(c) {
+  var meu = D.msgs.filter(function (x) { return x.conversa_id === c.id && x.remetente_id === S.user.id; })[0];
+  return D.msgs.filter(function (x) { return x.conversa_id === c.id && apagadaDepois(c, x) && porLer(x) && (!meu || new Date(x.created_at) > new Date(meu.created_at)); });
+}
+function msgsNovas() { var r = []; convsOrdem().forEach(function (c) { r = r.concat(novasDe(c)); }); return r; }
 
 /* ---------- desenho: peças ---------- */
 function linhaSvg(vals) {
@@ -90,9 +96,9 @@ function cssConv() {
 }
 function lnConv(c) {
   cssConv();
-  var m = ultimaConv(c), meu = D.msgs.filter(function (x) { return x.conversa_id === c.id && x.remetente_id === S.user.id; })[0];
+  var m = ultimaConv(c);
   var es = (EST || {})[c.id] || {};
-  var n = D.msgs.filter(function (x) { return x.conversa_id === c.id && apagadaDepois(c, x) && porLer(x) && (!meu || new Date(x.created_at) > new Date(meu.created_at)); }).length;
+  var n = novasDe(c).length;
   var cor = ["#10b981", "#3b82f6", "#a855f7", "#f59e0b", "#ec4899"][String(c.cliente_id || c.id).charCodeAt(0) % 5];
   var dd = (m && m.dados) || {};
   var txt = !m ? "Sem mensagens" : dd.produto ? "[Produto]" : dd.pagamento ? "[Link de pagamento]" : m.tipo === "imagem" ? "[Imagem]" : m.tipo === "endereco" ? "[Endereço de entrega]" : m.texto;

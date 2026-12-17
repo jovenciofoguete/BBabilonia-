@@ -19,8 +19,8 @@ V.inicio = function () {
     '<div class="g2"><div class="cx"><h2>Desempenho da loja <a href="#estatisticas">Ver detalhes ›</a></h2><div class="sub">Vendas (últimos 7 dias)</div><span class="grande">' + num(soma(c7), m) + "</span>" + cresc(soma(c7), soma(a7)) + linhaSvg(c7) + "</div>" +
     '<div class="cx"><h2>Visão geral de vendas <span class="sub" style="margin-left:auto">Últimos 30 dias</span></h2><div class="tres"><div><span>Total de vendas</span><b>' + num(p30.reduce(function (s, p) { return s + Number(p.total || 0); }, 0), m) + "</b></div><div><span>Nº de pedidos</span><b>" + p30.length + "</b></div><div><span>Clientes</span><b>" + Object.keys(cli).length + "</b></div></div>" + barrasSvg(porDia(D.peds.filter(pago), 30, "created_at", "total")) + "</div></div>" +
     '<div class="g2"><div class="cx"><h2>Produtos recentes <a href="#produtos">Ver todos ›</a></h2>' + (D.prods.slice(0, 5).map(function (p) { return lnProd(p, aprovada); }).join("") || '<p class="vazio">Ainda não publicou produtos.</p>') + "</div>" +
-    '<div class="cx"><h2>Encomendas recentes <a href="#encomendas">Ver todas ›</a></h2>' + (D.peds.slice(0, 5).map(lnPed).join("") || '<p class="vazio">Ainda não recebeu encomendas.</p>') + "</div></div>" +
-    '<div class="cx bb-semcx"><h2>Mensagens recentes <a href="#mensagens">Ver todas ›</a></h2>' + (H.convsOrdem().slice(0, 3).map(lnConv).join("") || '<p class="vazio">Ainda não tem mensagens de clientes.</p>') + "</div>";
+    '<div class="cx"><h2>Encomendas recentes <a href="#encomendas">Ver todas ›</a></h2>' + (D.peds.slice(0, 5).map(lnPed).join("") || '<p class="vazio">Ainda não recebeu encomendas.</p>') + "</div></div>";
+  /* (17/12/2026) sem "Mensagens recentes" no fim do painel: as mensagens ficam só no cartão 💬 Mensagens */
 };
 V.produtos = function () {
   if (!aprovada) return bloqueado("Publicar e gerir produtos");

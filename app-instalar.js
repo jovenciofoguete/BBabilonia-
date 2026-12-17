@@ -1,4 +1,4 @@
-/* app-instalar.js — BBabilônia (12/12/2026) · só bbabilonia.com
+/* app-instalar.js — BBabilônia (12/12/2026; capa azul céu 17/12/2026) · só bbabilonia.com
    Aplicação da loja (sem lojas de apps): manifest.json + ícones (B e BBabilônia), para o Chrome/Edge/Safari
    poderem instalar o site como aplicação; guarda o pedido de instalação do Chrome (window.BBInstalar)
    e, quando a loja abre como aplicação instalada, mostra a capa (desenhos à volta do B,
@@ -32,36 +32,46 @@
   /* o sw.js (avisos) já existe; registar ajuda o Chrome a oferecer a instalação */
   try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(function () {}); } catch (e) {}
 
-  /* capa quando abre como aplicação instalada (uma vez por abertura) */
-  var app = false;
-  try { app = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; } catch (e) {}
+  /* capa quando abre como aplicação instalada (uma vez por abertura)
+     (17/12/2026) capa nova azul céu com desenhos dos produtos no fundo; aparece logo no início, antes dos produtos
+     (o aplicativo Android abre em /?app=1 e mostra antes a mesma capa como ecrã de arranque) */
+  var app = /[?&]app=1(&|$)/.test(location.search);
+  try { app = app || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; } catch (e) {}
   if (!app) return;
   try { if (sessionStorage.getItem("bb-capa")) return; } catch (e) {}
+  var EM = ["👗", "📱", "💻", "👟", "⌚", "👜", "🚗", "🛋️"];
   function capa() {
     if (d.getElementById("bb-capa") || !d.body) return;
     var st = d.createElement("style");
     st.textContent =
-      "#bb-capa{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;" +
-      "background:#10b981;background:linear-gradient(160deg,#10b981,#2563eb);color:#fff;font-family:Roboto,Arial,sans-serif;transition:opacity .35s;visibility:visible!important}" +
-      "#bb-capa .r{position:relative;width:200px;height:200px;margin-bottom:30px}" +
-      "#bb-capa .r i{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(255,255,255,.18);font-style:normal;font-size:24px;line-height:48px;text-align:center}" +
-      "#bb-capa .q{position:absolute;left:50%;top:50%;width:118px;height:118px;margin:-59px 0 0 -59px;border-radius:28px;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.25);text-align:center}" +
-      "#bb-capa .q b{display:block;font-size:60px;line-height:1;font-weight:900;color:#2563eb;margin-top:16px}" +
-      "#bb-capa .q span{display:block;font-size:13px;font-weight:800;color:#0f766e;margin-top:4px}" +
-      "#bb-capa .s1{font-size:15px;margin-top:4px}" +
-      "#bb-capa .s2{font-size:11px;font-weight:700;margin-top:8px;padding:4px 10px;border-radius:12px;background:rgba(255,255,255,.16);white-space:nowrap}";
+      "#bb-capa{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483647;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;" +
+      "background:#38bdf8;background:linear-gradient(165deg,#7dd3fc 0,#38bdf8 40%,#0284c7 100%);color:#fff;font-family:Roboto,Arial,sans-serif;transition:opacity .35s;visibility:visible!important}" +
+      "#bb-capa .pt{position:absolute;top:-40px;right:-40px;bottom:-40px;left:-40px;font-size:30px;line-height:56px;word-spacing:18px;opacity:.22;-webkit-transform:rotate(-12deg);transform:rotate(-12deg);text-align:center;pointer-events:none}" +
+      "#bb-capa .q{position:relative;width:110px;height:110px;border-radius:32px;background:#fff;box-shadow:0 12px 30px rgba(0,0,0,.28);text-align:center}" +
+      "#bb-capa .q b{display:block;font-size:64px;line-height:1;font-weight:900;color:#0284c7;margin-top:14px}" +
+      "#bb-capa .q span{display:block;font-size:12px;font-weight:800;color:#1B2F6B;margin-top:3px}" +
+      "#bb-capa .s1{position:relative;font-size:20px;font-weight:800;margin-top:26px;letter-spacing:.3px;text-shadow:0 1px 4px rgba(0,0,0,.15)}" +
+      "#bb-capa .s2{position:relative;font-size:11px;font-weight:700;margin-top:10px;padding:5px 12px;border-radius:14px;background:rgba(255,255,255,.2);white-space:nowrap}";
     h.appendChild(st);
     var c = d.createElement("div"); c.id = "bb-capa"; c.setAttribute("aria-label", "BBabilônia");
-    var em = ["👗", "💻", "🚗", "📱", "👟", "🛋️", "⌚", "👜"], pos = [[50, 0], [85, 15], [100, 50], [85, 85], [50, 100], [15, 85], [0, 50], [15, 15]], r = "";
-    for (var i = 0; i < em.length; i++) r += '<i style="left:' + pos[i][0] + '%;top:' + pos[i][1] + '%">' + em[i] + "</i>";
-    c.innerHTML = '<div class="r">' + r + '<div class="q"><b>B</b><span>BBabilônia</span></div></div>' +
+    var p = "", n = Math.ceil((screen.width || 400) * (screen.height || 900) / 2600) + 30;
+    for (var i = 0; i < n; i++) p += EM[(i * 5 + Math.floor(i / 7)) % EM.length] + " ";
+    c.innerHTML = '<div class="pt">' + p + '</div><div class="q"><b>B</b><span>BBabilônia</span></div>' +
       '<div class="s1">Compre com confiança</div><div class="s2">🚚 Nós tratamos do envio e da entrega</div>';
-    d.body.appendChild(c);
+    d.body.insertBefore(c, d.body.firstChild);
     setTimeout(function () {
       c.style.opacity = "0";
       try { sessionStorage.setItem("bb-capa", "1"); } catch (e) {}
       setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 400);
     }, 1600);
   }
-  if (d.body) capa(); else d.addEventListener("DOMContentLoaded", capa);
+  /* logo que a página começa (ainda sem produtos no ecrã) */
+  if (d.body) capa();
+  else {
+    try {
+      var mo = new MutationObserver(function () { if (d.body) { mo.disconnect(); capa(); } });
+      mo.observe(d.documentElement, { childList: true });
+    } catch (e) {}
+    d.addEventListener("DOMContentLoaded", capa);
+  }
 })();
