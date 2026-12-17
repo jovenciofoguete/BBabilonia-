@@ -46,7 +46,7 @@ select:focus,input:focus{outline:none;border-color:#ff6a00}
 .an .nm{font-size:13.5px;color:#333;margin-top:6px;background:#fff4ec;border-radius:10px;padding:8px 10px;line-height:1.5}
 .ct{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 .ct a{flex:1;min-width:30%;text-align:center;border-radius:10px;padding:11px 6px;font-weight:800;font-size:14px;color:#fff}
-.ct .tel{background:#2563eb}.ct .wa{background:#16a34a}.ct .em{background:#ea4335}
+.ct .tel{background:#2563eb}.ct .cv{background:#7c3aed}.ct .wa{background:#16a34a}.ct .em{background:#ea4335}
 .vz{text-align:center;color:#777;padding:26px 10px;font-size:14.5px}
 .msg{color:#dc2626;font-size:14px;margin-top:8px;white-space:pre-line}
 .hide{display:none!important}
@@ -62,7 +62,7 @@ select:focus,input:focus{outline:none;border-color:#ff6a00}
 .lupa span{font-size:20px}.lupa input{border:0;margin:0;padding:11px 6px;border-radius:999px}.lupa input:focus{outline:none}
 .ambito{display:flex;gap:6px;margin-bottom:10px}.ambito button{flex:1;border:2px solid #ff6a00;background:#fff;color:#ff6a00;border-radius:12px;padding:10px 6px;font-weight:800;font-size:14px}
 .ambito button.on{background:#ff6a00;color:#fff}
-.topo{display:flex;gap:8px;margin-bottom:10px}.topo a{flex:1;text-align:center;border-radius:12px;padding:13px 6px;font-weight:800;font-size:15px;color:#fff}
+.topo{display:flex;gap:8px;margin-bottom:10px}.topo a{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:12px;padding:10px 4px;font-weight:800;font-size:13px;line-height:1.2;color:#fff}.topo .mp{background:#7c3aed}
 .topo .ps{background:#ff6a00}.topo .vd{background:#0284c7}
 .grelha{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .gc{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px #0000000d;cursor:pointer;display:flex;flex-direction:column}
@@ -74,7 +74,7 @@ select:focus,input:focus{outline:none;border-color:#ff6a00}
 .det .an .fs img{height:260px}.det .ln{font-size:14.5px;margin-top:6px}
 .aviso18{background:#fff1f2;border:2px solid #fda4af;border-radius:14px;padding:14px;margin-bottom:12px}
 </style>
-<script src="/entrar-primeiro.js?v=1"></script><script src="/ver-senha.js?v=1" defer></script>
+<script src="/entrar-primeiro.js?v=1"></script><script src="/marketplace-chat.js?v=1"></script><script src="/marketplace-pedidos.js?v=1"></script><script src="/ver-senha.js?v=1" defer></script>
 </head>
 <body>
 <script>/* Botão voltar do telemóvel: volta à página inicial e nunca sai do site */
@@ -110,14 +110,14 @@ addEventListener('popstate',function(e){if(e.state&&e.state.bbBase)location.repl
   <button class="esc pro" id="irProcurar" type="button"><span>🔍</span><b>Procurar serviços e aluguer</b><small>Ver o que há na sua província ou em todo o país</small></button>
  </section>
  <section id="vApp" class="hide">
-  <div class="topo"><a class="ps" href="servicos-registar.html?t=servico">📢 Publicar serviço</a><a class="vd" href="servicos-registar.html?t=venda">🏷️ Vendas de usados</a></div>
+  <div class="topo"><a class="ps" href="servicos-registar.html?t=servico">📢 Publicar serviço</a><a class="vd" href="servicos-registar.html?t=venda">🏷️ Vender produtos usados</a><a class="mp" href="servicos-registar.html?t=minhas" style="position:relative">📋 As minhas publicações<i id="mkN" class="hide" style="position:absolute;top:-6px;right:-4px;background:#ef4444;color:#fff;font-style:normal;border-radius:999px;padding:0 7px;font-size:12px;border:2px solid #fff"></i></a></div>
   <div class="box">
    <div class="lupa"><span>🔍</span><input id="busca" type="search" placeholder="Pesquisar (ex.: mecânico, geleira, celular)"></div>
-   <div class="ambito"><button type="button" id="abProv" class="on">📍 Na minha província</button><button type="button" id="abPais">🌍 Em todo o país</button></div>
-   <div class="loc">📍 <span id="provAtual"></span><button id="provMudar" type="button">Mudar</button></div>
+   <div class="ambito hide"><button type="button" id="abProv" class="on">📍 Na minha província</button><button type="button" id="abPais">🌍 Em todo o país</button></div>
+   <div class="loc hide">📍 <span id="provAtual"></span><button id="provMudar" type="button">Mudar</button></div>
    <div class="pacotes" id="pacotes"></div>
-   <div class="grupos" id="grupos"></div>
-   <select id="catSel"></select>
+   <div class="grupos hide" id="grupos"></div>
+   <select id="catSel" class="hide"></select>
    <div class="nf hide" id="nmFiltro"><select id="nmProc"><option value="">Procuro: todos</option><option value="Homem">Procuro: homem</option><option value="Mulher">Procuro: mulher</option></select>
     <input id="nmDe" type="number" inputmode="numeric" placeholder="Idade de"><input id="nmAte" type="number" inputmode="numeric" placeholder="até"></div>
   </div>
@@ -141,10 +141,12 @@ function alerta(b,t){var m=b.parentNode.querySelector('.mbe');if(!m){m=document.
 var PACOTE='',PKN={servico:'🛠️ Serviços',venda:'♻️ Produtos usados'},PKL={servico:'Prestamos serviços',aluguer:'Aluga-se',venda:'Vende-se'};
 function pkDe(t){return t==='servico'||t==='fixo'?'servico':(t==='aluguer'||t==='venda'?t:'')}
 /* (17/12/2026) Marketplace e Serviços: só serviços e vendas de usados (carros, eletrónicos, eletrodomésticos e mobília); sem aluguer, sem roupa */
-var VENDA_OK=/viaturas|eletr[oó]nicos|eletrodom|mob[ií]lia/i;
+var VENDA_OK=/viaturas|eletr[oó]nicos|eletrodom|mob[ií]lia|produtos usados/i;
 function catOk(c){var k=pkDe(c.tipo);if(c.adulto)return false;if(k==='servico')return true;return k==='venda'&&VENDA_OK.test(c.grupo||'')}
 function catsOk(){return(INI.categorias||[]).filter(catOk)}
-var INI=null,PROV='',GRUPO='',CAT='',L=[],T=[],espera=null,TODO=false,NOVOS=0,DESDE='',MODO_NOVO=false,AUTO=false;
+var MP=[],PCT=0;
+/* (17/12/2026) preço dos produtos usados com a % da plataforma (painel do dono) somada */
+function pt(a){return a.pacote==='venda'&&a.preco!=null?Math.ceil(Number(a.preco)*(1+PCT/100)):a.preco}var INI=null,PROV='',GRUPO='',CAT='',L=[],T=[],espera=null,TODO=false,NOVOS=0,DESDE='',MODO_NOVO=false,AUTO=false;
 function num(v){var n=parseInt(String(v||'').replace(/\D/g,''),10);return isNaN(n)?null:n}
 function filtrar(){
  var nm=adultoGrupo();$('nmFiltro').classList.toggle('hide',!nm);
@@ -193,6 +195,8 @@ async function iniciar(){
  INI=r.data||{};
  if(INI.entrar){vista('vEntrar');return}
  if(!INI.pais){vista('vPais');return}
+ /* (17/12/2026) sem província: mostra sempre todo o país */
+ TODO=true;PROV='';escolha();return;
  var p=INI.provincias||[],geo=false;
  if(!p.length){p=await geoProv(INI.pais);geo=p.length>0}
  $('provSel').innerHTML='<option value="">— Escolha a província —</option><option value="*">🌍 Ver em todo o país</option>'+p.map(function(x){return'<option>'+esc(x)+'</option>'}).join('')+(geo?'<option value="#">✍️ Outra (escrever)</option>':'');
@@ -232,12 +236,16 @@ async function carregar(){
  $('aviso18').classList.toggle('hide',!bloq);
  if(bloq){$('lista').innerHTML='';return}
  $('lista').innerHTML='<div class="box vz">A carregar…</div>';
- var r=await sb.rpc('servicos_lista',{p_provincia:TODO?null:PROV,p_categoria:CAT?Number(CAT):null,p_busca:$('busca').value.trim()||null});
+ try{var rp=await sb.rpc('mk_taxa');if(!rp.error)PCT=Number(rp.data)||0}catch(e){}
+ try{var rn=await sb.rpc('mk_todas');var nn=(rn.data||[]).reduce(function(t,c){return t+Number(c.novas||0)},0);$('mkN').textContent=nn;$('mkN').classList.toggle('hide',!nn)}catch(e){}
+ if(window.BBMkPed){BBMkPed.iniciar({sb:sb,aoPagar:function(){recarregarDet()},aoMudar:function(){recarregarDet()}});MP=await BBMkPed.meus(sb)}
+ var r=await sb.rpc('servicos_lista',{p_provincia:TODO?null:PROV,p_categoria:CAT?Number(CAT):null,p_busca:null});
  if(r.error){$('lista').innerHTML='<div class="box"><p class="msg">'+esc(r.error.message)+'</p></div>';return}
- var TP={},OK={};(INI.categorias||[]).forEach(function(c){TP[c.id]=pkDe(c.tipo);OK[c.id]=catOk(c)});
+ var Q=semA($('busca').value.trim()),TP={},OK={};(INI.categorias||[]).forEach(function(c){TP[c.id]=pkDe(c.tipo);OK[c.id]=catOk(c)});
  T=(r.data||[]).filter(function(a){
   a.pacote=a.pacote||TP[a.categoria_id]||'';
   if(!OK[a.categoria_id]||a.adulto)return false;
+  if(Q&&semA(nomeDe(a)+' '+(a.descricao||'')+' '+(a.detalhes&&a.detalhes.cidade||'')+' '+(a.bairro||'')+' '+(a.categoria||'')).indexOf(Q)<0)return false;
   if(PACOTE&&a.pacote!==PACOTE)return false;
   if(GRUPO)return a.grupo===GRUPO;
   return !a.adulto;
@@ -245,37 +253,49 @@ async function carregar(){
  if(MODO_NOVO&&DESDE){var rk=function(a){return a.destaque?0:(a.criado_em>DESDE&&!a.meu?1:2)};T=T.map(function(a,i){return{a:a,i:i}}).sort(function(x,y){return rk(x.a)-rk(y.a)||x.i-y.i}).map(function(o){return o.a})}
  filtrar();pintar();
 }
+function semA(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
 function nomeDe(a){var d=a.detalhes||{};return d.nome||a.titulo||''}
 function lugarDe(a){var d=a.detalhes||{};return[d.cidade||a.provincia,a.bairro].filter(Boolean).join(' · ')}
 function tagDe(a){return a.pacote==='venda'?'<span class="tu u">♻️ Produto usado</span>':'<span class="tu s">🛠️ Serviço</span>'}
 function pintar(){
- if(!L.length){$('lista').innerHTML='<div class="box vz">Ainda não há anúncios '+(TODO?'neste país':'aqui em '+esc(PROV))+'.<br>Seja o primeiro: toque em "📢 Publicar serviço" ou "🏷️ Vendas de usados".</div>';return}
+ if(!L.length){$('lista').innerHTML='<div class="box vz">Ainda não há anúncios neste país.<br>Seja o primeiro: toque em "📢 Publicar serviço" ou "🏷️ Vender produtos usados".</div>';return}
  $('lista').innerHTML='<div class="grelha">'+L.map(function(a){
   var f=(a.fotos||[]).filter(Boolean)[0],lc=lugarDe(a);
   return '<div class="gc" data-ver="'+esc(a.id)+'">'+(f?'<img class="gi" src="'+esc(f)+'" alt="" loading="lazy">':'<div class="gi">'+(a.pacote==='venda'?'🏷️':'🛠️')+'</div>')+
-   '<div class="gt"><h3>'+esc(nomeDe(a))+'</h3>'+(a.pacote==='venda'&&a.preco!=null?'<div class="gp">'+esc(din(a.preco,a.moeda))+'</div>':'')+
+   '<div class="gt"><h3>'+esc(nomeDe(a))+'</h3>'+(a.pacote==='venda'&&a.preco!=null?'<div class="gp">'+esc(din(pt(a),a.moeda))+'</div>':'')+
    (a.destaque?'<span class="tg d">⭐ Destaque</span>':'')+(DESDE&&a.criado_em>DESDE&&!a.meu?'<span class="tg n">🆕 Novo</span>':'')+tagDe(a)+
-   (lc?'<div class="gl">📍 '+esc(lc)+'</div>':'')+'</div></div>';
+   (lc?'<div class="gl">📍 '+esc(lc)+'</div>':'')+(a.telefone?'<div class="gl">📞 '+esc(a.telefone)+'</div>':'')+'</div></div>';
  }).join('')+'</div>';
 }
 /* ao tocar num cartão: tudo do anúncio (fotos, descrição, cidade, bairro, contacto) */
 function abrirDet(id,semHist){
+ DETID=id;
  var a=L.filter(function(x){return x.id===id})[0];if(!a)return;
  var fs=(a.fotos||[]).filter(Boolean),d=a.detalhes||{},wa=waNum(a.whatsapp||a.telefone);
  $('det').innerHTML='<div class="bar"><div class="l"><button class="vt" id="detVoltar" aria-label="Voltar">&#8592;</button><h1>'+esc(nomeDe(a))+'</h1></div></div>'+
   '<div class="an">'+(fs.length?'<div class="fs">'+fs.slice(0,6).map(function(u){return'<img src="'+esc(u)+'" alt="" loading="lazy">'}).join('')+'</div>':'')+
-  '<div class="i"><h3>'+esc(nomeDe(a))+'</h3>'+tagDe(a)+'<div class="c" style="margin-top:6px">'+esc(a.grupo)+' › '+esc(a.categoria)+'</div>'+
-  (a.pacote==='venda'&&a.preco!=null?'<div class="p" style="color:#ea580c;font-size:20px">'+esc(din(a.preco,a.moeda))+'</div>':'')+
+  '<div class="i"><h3>'+esc(nomeDe(a))+'</h3>'+tagDe(a)+
+  (a.pacote==='venda'&&a.preco!=null?'<div class="p" style="color:#ea580c;font-size:20px">'+esc(din(pt(a),a.moeda))+'</div>':'')+
   (a.descricao?'<div class="d">'+esc(a.descricao)+'</div>':'')+
   '<div class="ln">🏙️ <b>Cidade:</b> '+esc(d.cidade||a.provincia||'')+'</div>'+(a.bairro?'<div class="ln">🏘️ <b>Bairro:</b> '+esc(a.bairro)+'</div>':'')+
-  (a.telefone?'<div class="ln">📞 <b>Contacto:</b> '+esc(a.telefone)+'</div>':'')+meuBox(a)+
-  '<div class="ct">'+(wa?'<a class="wa" href="https://wa.me/'+esc(wa)+'" target="_blank" rel="noopener">💬 WhatsApp</a>':'')+
+  (a.telefone?'<div class="ln">📞 <b>Contacto:</b> '+esc(a.telefone)+'</div>':'')+meuBox(a)+compraHtml(a)+
+  '<div class="ct">'+(!a.meu?'<a class="cv" href="#" data-conv="'+esc(a.id)+'">💬 Conversar</a>':'')+(wa?'<a class="wa" href="https://wa.me/'+esc(wa)+'" target="_blank" rel="noopener">💬 WhatsApp</a>':'')+
   (a.telefone?'<a class="tel" href="tel:'+esc(so(a.telefone))+'">📞 Ligar</a>':'')+'</div></div></div>';
  $('det').classList.remove('hide');$('det').scrollTop=0;document.body.style.overflow='hidden';
  if(!semHist)try{history.pushState({bbDet:1},'',location.href)}catch(e){}
 }
+/* (17/12/2026) compra com o dinheiro retido na BBabilônia (só produtos usados) */
+function compraHtml(a){
+ if(a.pacote!=='venda'||!window.BBMkPed)return'';
+ var p=MP.filter(function(x){return x.anuncio_id===a.id&&x.papel==='cliente'})[0];
+ if(p)return BBMkPed.bloco(p);
+ if(a.meu||a.situacao==='vendido'||a.preco==null)return'';
+ return'<div id="mkComp"><button type="button" class="bt" data-comprar="'+esc(a.id)+'" style="background:#16a34a">🛒 Comprar · Pagar '+esc(din(pt(a),a.moeda))+'</button></div>';
+}
+async function recarregarDet(){var id=DETID;MP=await BBMkPed.meus(sb);if(id&&!$('det').classList.contains('hide')){var k=$('det').scrollTop;fecharDet();abrirDet(id,true);$('det').scrollTop=k}}
+var DETID='';
 function fecharDet(){if($('det').classList.contains('hide'))return;$('det').classList.add('hide');$('det').innerHTML='';document.body.style.overflow=''}
-addEventListener('popstate',function(){fecharDet()});
+addEventListener('popstate',function(e){if(e.state&&e.state.bbDet)return;fecharDet()});
 function verTodoPais(){TODO=true;PROV='';try{localStorage.setItem(chaveProv(),'*')}catch(e){}$('pMsg').textContent='';escolha()}
 $('provOk').onclick=function(){
  var p=$('provSel').classList.contains('hide')?$('provIn').value.trim():$('provSel').value;
@@ -293,6 +313,8 @@ $('abProv').onclick=function(){if(!PROV){$('provSel').value='';vista('vProv');re
 ['nmProc','nmDe','nmAte'].forEach(function(i){$(i).oninput=$(i).onchange=function(){filtrar();pintar()}});
 $('lista').addEventListener('click',function(e){var c=e.target.closest('[data-ver]');if(c)abrirDet(c.getAttribute('data-ver'))});
 $('det').addEventListener('click',async function(e){
+ var bc=e.target.closest('[data-comprar]');if(bc){var ab=L.filter(function(x){return x.id===bc.getAttribute('data-comprar')})[0];if(ab)$('mkComp').innerHTML=BBMkPed.caixaCompra(ab.id,din(pt(ab),ab.moeda));return}
+ var cv=e.target.closest('[data-conv]');if(cv){e.preventDefault();var ac=L.filter(function(x){return x.id===cv.getAttribute('data-conv')})[0];if(ac&&window.BBMkChat)BBMkChat.abrir({sb:sb,anuncio:ac.id,titulo:nomeDe(ac),sub:[ac.pacote==='venda'&&ac.preco!=null?din(pt(ac),ac.moeda):'',lugarDe(ac)].filter(Boolean).join(' · '),foto:(ac.fotos||[]).filter(Boolean)[0]||''});return}
  if(e.target.closest('#detVoltar')){if(history.state&&history.state.bbDet)history.back();else fecharDet();return}
  var b=e.target.closest('[data-sit],[data-rm]');if(!b||b.disabled)return;
  if(b.hasAttribute('data-rm')){

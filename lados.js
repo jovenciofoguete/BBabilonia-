@@ -19,7 +19,7 @@
   var DONO = ['painel-admin', 'admin-bbabilonia', 'admin-lojas', 'admin-disputas', 'admin-fotos', 'admin-pedidos', 'admin', 'gerar-formas', 'admin-agentes', 'admin-pins', 'admin-saldos', 'admin-visibilidade', 'admin-turnos', 'admin-alternativo'];
   var AGENTE = ['atendimento', 'agentes', 'respostas', 'conversas', 'meus-dados'];
   /* páginas das equipas de agentes que o dono também usa no seu domínio (13/11/2026) */
-  var SERVICO = ['confirmar-produto', 'atd-verificacoes', 'atd-levantamento', 'atd-servicos', 'atd-lojas', 'atd-produtos', 'estatisticas', 'atd-moderar'];
+  var SERVICO = ['confirmar-produto', 'atd-verificacoes', 'atd-levantamento', 'atd-servicos', 'atd-lojas', 'atd-produtos', 'estatisticas', 'atd-moderar', 'atd-marketplace'];
   var CLIENTE = ['index', 'carrinho', 'checkout', 'finalizar', 'conta', 'moradas', 'moradas-v2', 'moradas-v3', 'minhas-moradas',
     'enderecos-entrega', 'pedidos', 'avisos', 'avaliar', 'minhas-disputas', 'pagamento-ok', 'pagar-link', 'pagar-link-v2',
     'pagar-link-seguro', 'produto-bbabilonia', 'produto-loja', 'produto2', 'produto-quadro', 'busca-imagem-v2', 'busca-imagem-v3',

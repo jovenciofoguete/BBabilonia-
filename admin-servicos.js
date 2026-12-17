@@ -23,12 +23,19 @@
       if (ref) ref.insertAdjacentElement("afterend", a); else g.appendChild(a);
       contar();
     }
+    /* (17/12/2026) cartão próprio: encomendas do Marketplace (produtos usados), separadas das encomendas gerais */
+    if (!$("bb-card-mkped")) {
+      var a7 = document.createElement("a");
+      a7.id = "bb-card-mkped"; a7.className = "c k6"; a7.href = "atd-marketplace.html";
+      a7.innerHTML = '<span class="i">🛒</span><b>Encomendas do Marketplace</b><span>Compras de produtos usados, separadas das encomendas gerais</span>';
+      var r7 = $("bb-card-serv"); if (r7) r7.insertAdjacentElement("afterend", a7); else g.appendChild(a7);
+    }
     /* (07/12/2026) cartão próprio: onde o dono recebe a mensalidade/anuidade e o destaque dos anúncios */
     if (!$("bb-card-receber")) {
       var a2 = document.createElement("a");
       a2.id = "bb-card-receber"; a2.className = "c k6"; a2.href = "#"; a2.setAttribute("data-x", "receber-anuncios");
       a2.innerHTML = '<span class="i">💳</span><b>Receber dos anúncios</b><span>Paga-se aqui: mensalidade, anuidade, Pro e destaque das lojas; mensalidade, anuidade e destaque dos serviços e aluguer</span>';
-      var r2 = $("bb-card-serv"); if (r2) r2.insertAdjacentElement("afterend", a2); else g.appendChild(a2);
+      var r2 = $("bb-card-mkped") || $("bb-card-serv"); if (r2) r2.insertAdjacentElement("afterend", a2); else g.appendChild(a2);
     }
     /* (07/12/2026) cartão próprio: só as comissões da plataforma (vendas de fornecedores de Moçambique e estrangeiros) */
     if (!$("bb-card-comissoes")) {
@@ -214,12 +221,12 @@
     /* (06/12/2026) um preço por pacote (Serviços, Aluguer, Venda); só o que não é de pacote (ex.: Namoro) tem preço próprio */
     var gs = {}, ord = [];
     (d.categorias || []).filter(function (k) { return !k.pacote; }).forEach(function (k) { if (!gs[k.grupo]) { gs[k.grupo] = []; ord.push(k.grupo); } gs[k.grupo].push(k); });
-    var PKI = { servico: ["🛠️", "todas as prestações de serviços e lugares fixos (mecânico, lavagem, barbearia, salão…)"], aluguer: ["🔑", "tudo o que é aluguer (casa, terreno, máquina, carro…)"], venda: ["🏷️", "vendas de usados (carros, eletrónicos, eletrodomésticos e mobília)"] };
+    var PKI = { servico: ["🛠️", "todas as prestações de serviços e lugares fixos (mecânico, lavagem, barbearia, salão…)"], aluguer: ["🔑", "tudo o que é aluguer (casa, terreno, máquina, carro…)"], venda: ["🏷️", "vender produtos usados (carros, eletrónicos, eletrodomésticos e mobília)"] };
     var linhaPk = function (p) {
       if (p.tipo === "aluguer") return "";   /* (17/12/2026) Marketplace e Serviços: sem aluguer */
       var ic = PKI[p.tipo] || ["", ""];
       /* mensalidade e anuidade escritas pelo dono */
-      var h = linha('<b>' + ic[0] + " Pacote " + esc(p.tipo === "venda" ? "Vendas de usados" : p.nome) + '</b><br><small style="color:#64748b">' + esc(ic[1]) + "</small>", 'data-pk="' + esc(p.tipo) + '"', p.taxa, p.ativo === true);
+      var h = linha('<b>' + ic[0] + " Pacote " + esc(p.tipo === "venda" ? "Produtos usados" : p.nome) + '</b><br><small style="color:#64748b">' + esc(ic[1]) + "</small>", 'data-pk="' + esc(p.tipo) + '"', p.taxa, p.ativo === true);
       return h.replace('<span style="font-size:12px">MTS</span>', '<span style="font-size:12px">MTS/mês</span><input type="number" min="0" data-pk-ano value="' + esc(p.taxa_ano == null ? "" : p.taxa_ano) + '" placeholder="Ano" style="width:90px;margin:0"><span style="font-size:12px">MTS/ano</span>').replace('<div data-tx-ln style="display:flex;', '<div data-tx-ln style="display:flex;flex-wrap:wrap;');
     };
     var rp = await sb.rpc("dono_servicos_paises"), PS = rp.error ? [] : (rp.data || []);

@@ -36,6 +36,13 @@
   })();
   function contarPedir() { if (!window.BBPedir) return; window.BBPedir.contar().then(function (n) { if (n !== NPED) { NPED = n; desenhar(); } }); }
   setInterval(function () { if (!d.hidden) contarPedir(); }, 30000);
+  /* (17/12/2026) 🛒 Encomendas do Marketplace: número do que está por fazer */
+  var NMK = 0;
+  function contarMk() {
+    var c = cliEst(); if (!c) return;
+    c.rpc("mk_equipa_lista").then(function (r) { if (r.error) return; var n = (r.data || []).filter(function (p) { return p.estado === "entregue" || p.estado === "coletado" || p.estado === "transporte_pago"; }).length; if (n !== NMK) { NMK = n; desenhar(); } });
+  }
+  setTimeout(contarMk, 1800); setInterval(function () { if (!d.hidden) contarMk(); }, 30000);
   var ALTURA = false;
 
   /* ---------- aspeto: branco, painéis com contorno laranja ---------- */
@@ -103,6 +110,7 @@
     var h = estadoHtml() + "<h2>Pedidos</h2><div class=\"gr\">" +
       cartao({ a: "novos", i: "🆕", t: "Novos pedidos", s: bN.enc || "Encomendas que ainda não começaram", n: bN.av, c: "esc" }) +
       cartao({ a: "proc", i: "⚙️", t: "Pedidos em processo", s: bP.enc || "Encomendas já em andamento, etapa por etapa", n: bP.av }) +
+      cartao({ href: "atd-marketplace.html", i: "🛒", t: "Encomendas do Marketplace", s: "Compras de produtos usados, separadas das encomendas gerais", n: NMK }) +
       cartao({ href: "estatisticas.html", i: "📊", t: "Pagamentos de transporte", s: "Estatística de todos os pagamentos de transporte" }) +
       ($("bb-rec") ? cartao({ a: "rec", i: "✅", t: "Confirmar receção", s: "Quando o cliente já recebeu: o valor fica para o vendedor", l: 1 }) : "") +
       cartao({ a: "pedir", i: "🙋", t: "Pedir atendimento", s: "À espera da confirmação dos agentes de busca? Avise-os", n: NPED }) +

@@ -1,4 +1,5 @@
-/* verificar-publicacoes.js — BBabilônia (05/12/2026; 10/12/2026: sem 2.ª leitura nem recusa por contacto nas fotos dos produtos, tempo máximo por foto)
+/* verificar-publicacoes.js — BBabilônia (05/12/2026; 10/12/2026: sem 2.ª leitura nem recusa por contacto nas fotos dos produtos, tempo máximo por foto;
+   17/12/2026: Marketplace e Serviços — recusa só o outro lado e roupa/sapatos/bolsas, também pela foto)
    Depois de publicar, as fotos dos produtos e dos anúncios de serviços/aluguer ficam "em verificação"
    (escondidas da plataforma). Este ficheiro verifica-as no aparelho de quem publicou, com o mesmo filtro do chat
    (imagem-filtro.js: código QR, contactos, links, redes sociais e marca de água; o vídeo em 5 imagens).
@@ -119,6 +120,76 @@
   }
   window.__bbTextoDoPacote = textoDoPacote;
 
+  /* ---------- (17/12/2026) Marketplace e Serviços: serviços ou vender produtos usados ----------
+     Recusa só o que é do outro lado (ou roupa/sapatos/bolsas nas vendas); não exige que o texto fale do pacote.
+     Nas vendas a foto também é vista pelo leitor de imagens (o mesmo da pesquisa por imagem). */
+  var R_ROUPA = /\b(roupa|roupas|camisa|camisas|camiseta|camisetas|calca|calcas|vestido|vestidos|saia|saias|blusa|blusas|casaco|casacos|sapato|sapatos|tenis|sandalia|sandalias|chinelo|chinelos|calcado|calcados|capulana|capulanas|jaqueta|jaquetas|t-?shirt|t-?shirts|cueca|cuecas|lingerie|bone|bones|fato de treino|bolsa|bolsas|mochila|mochilas|bota|botas|sapatilha|sapatilhas)\b/;
+  function semLavar(t) { return t.replace(/(maquina de )?lavar (a )?roupa|guarda-? ?roupa|engomar (a )?roupa|secar (a )?roupa|engomadoria de roupa/g, " "); }
+  var NAO_V = "Não é aceite na área de vendas: ", NAO_S = "Não é aceite na área de serviços: ";
+  function textoMarket(texto, pk, onde) {
+    var t = norm(texto);
+    if (pk === "venda") {
+      if (R_ROUPA.test(semLavar(t))) return { ok: false, motivo: NAO_V + (onde ? onde + " fala de " : "") + "roupa, sapatos, botas, bolsas e mochilas não são aceites." };
+      if (PKR.servico.test(t)) return { ok: false, motivo: NAO_V + (onde ? onde + " fala de um serviço" : "isto é um serviço") + '. Publique em "Publicar serviço".' };
+    } else if (PKR.venda.test(t)) return { ok: false, motivo: NAO_S + (onde ? onde + " fala de venda" : "isto é uma venda") + '. Publique em "Vender produtos usados".' };
+    if (PKR.aluguer.test(t)) return { ok: false, motivo: "Não é aceite: aluguer não faz parte do Marketplace e Serviços." };
+    return { ok: true };
+  }
+  /* leitor de imagens (MobileNet), guardado no telemóvel depois da 1.ª vez */
+  var MN = null, aCarregarMN = null;
+  function leitor() {
+    if (MN) return Promise.resolve(MN);
+    if (aCarregarMN) return aCarregarMN;
+    aCarregarMN = script("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js", function () { return !!window.tf; })
+      .then(function () { return script("https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js", function () { return !!window.mobilenet; }); })
+      .then(async function () {
+        if (!window.mobilenet) return null;
+        var m = null;
+        try { m = await window.mobilenet.load({ version: 2, alpha: 1.0, modelUrl: "indexeddb://bb-mobilenet-v2-100", inputRange: [0, 1] }); } catch (e) { m = null; }
+        if (!m) { try { m = await window.mobilenet.load({ version: 2, alpha: 1.0 }); } catch (e) { m = null; } }
+        MN = m; return m;
+      }).catch(function () { return null; });
+    return aCarregarMN;
+  }
+  var CL_BOLSA = /\b(backpack|purse|mailbag|wallet|handbag)\b/i,
+      CL_SAPATO = /\b(cowboy boot|running shoe|loafer|clog|sandal|sneaker|boot)\b/i,
+      CL_ROUPA = /\b(jersey|t-shirt|tee shirt|sweatshirt|cardigan|jean|blue jean|denim|miniskirt|gown|kimono|trench coat|fur coat|suit|abaya|bikini|brassiere|swimming trunks|overskirt|hoopskirt|sarong|poncho|pajama|pyjama|lab coat|military uniform|vestment|cloak|apron|stole|maillot|sock|bow tie|windsor tie|bulletproof vest|diaper)\b/i;
+  function tipoRoupa(nome) { return CL_BOLSA.test(nome) ? "uma bolsa ou mochila" : CL_SAPATO.test(nome) ? "sapatos ou botas" : CL_ROUPA.test(nome) ? "roupa" : ""; }
+  function classificar(file) {
+    return new Promise(function (ok) {
+      leitor().then(function (m) {
+        if (!m) return ok(null);
+        var url = URL.createObjectURL(file), im = new Image();
+        im.onload = function () { m.classify(im, 5).then(function (p) { URL.revokeObjectURL(url); ok(p || []); }).catch(function () { URL.revokeObjectURL(url); ok(null); }); };
+        im.onerror = function () { URL.revokeObjectURL(url); ok(null); };
+        im.src = url;
+      });
+    });
+  }
+  /* decide pela lista do leitor: uma classe de roupa com 35% ou mais, ou várias que somam 50% */
+  function roupaNaFoto(pred) {
+    var soma = 0, melhor = "";
+    (pred || []).forEach(function (p) { var k = tipoRoupa(p.className || ""); if (!k) return; soma += p.probability; if (!melhor && p.probability >= 0.35) melhor = k; });
+    if (!melhor && soma >= 0.5) (pred || []).some(function (p) { return (melhor = tipoRoupa(p.className || "")); });
+    return melhor;
+  }
+  window.__bbRoupaNaFoto = roupaNaFoto; window.__bbTextoMarket = textoMarket;
+  async function verificarFotoMarket(url, it, n) {
+    var r; try { r = await fetch(url, { cache: "no-store" }); } catch (e) { return { erro: 1 }; }
+    if (!r.ok) return { ok: true };
+    var f = await paraFicheiro(await r.blob(), "foto");
+    if (!f) return { ok: false, motivo: "Formato de foto não suportado. Use JPG, PNG ou WEBP." };
+    if (it.pk === "venda") {
+      var pred = await limite(classificar(f), 40000, null);
+      var k = roupaNaFoto(pred);
+      if (k) return { ok: false, motivo: NAO_V + "a foto " + n + " parece " + k + " (roupa, sapatos, botas, bolsas e mochilas não são aceites)." };
+    }
+    if (!window.FiltroImagem.lerFicheiro) return { erro: 1 };
+    var l = await window.FiltroImagem.lerFicheiro(f);
+    if (!l.ok) return { erro: 1 };
+    return textoMarket(l.texto, it.pk, "a foto " + n);
+  }
+
   /* troca as fotos antigas pelas desfocadas em todo o produto (fotos, cores, versões) */
   function trocarUrls(x, mapa) {
     if (typeof x === "string") return mapa[x] || x;
@@ -207,7 +278,7 @@
       if (!r) return;
       var lista = (r.produtos || []).map(function (p) { return { tipo: "produto", id: p.id, nome: p.nome, fotos: fotosDoProduto(p), video: p.video_url, campos: { image_url: p.image_url, images: p.images, colors: p.colors } }; })
         .concat((r.servicos || []).map(function (a) { return { tipo: "servico", id: a.id, nome: a.nome, fotos: (a.fotos || []).filter(function (u) { return typeof u === "string"; }), video: null, campos: { fotos: a.fotos },
-          pk: PKN[a.pacote] ? a.pacote : null, fixo: a.tipo === "fixo", categoria: a.nome, grupo: a.grupo, descricao: a.descricao, palavras: a.palavras }; }));
+          pk: PKN[a.pacote] ? a.pacote : null, fixo: a.tipo === "fixo", market: a.pacote === "servico" || a.pacote === "venda", categoria: a.nome, grupo: a.grupo, descricao: a.descricao, palavras: a.palavras }; }));
       var rec = r.recusados || [];
       if (lista.length) { await libs(); if (window.BBDesfocar && window.BBDesfocar.preparar) await limite(window.BBDesfocar.preparar(), 15000, null); }
       var falhou = false;
@@ -216,11 +287,11 @@
         aviso("<b>🔍 A verificar as fotos de " + (lista.length - i) + " publicação(ões)…</b><small>" + esc(it.nome || "") + " · Fica escondida na plataforma até acabar. Não feche a página.</small>");
         if (!window.FiltroImagem) { falhou = true; break; }
         var res = { ok: true }, mapa = {}, trocou = false;
-        if (it.pk) res = textoDoPacote(it.descricao, it, "descricao");   /* (06/12/2026) a descrição também tem de falar do pacote */
+        if (it.pk) res = it.market ? textoMarket(it.descricao, it.pk, "") : textoDoPacote(it.descricao, it, "descricao");   /* (06/12/2026) a descrição também tem de falar do pacote */
         for (var j = 0; j < it.fotos.length && res.ok; j++) {
-          res = it.pk ? await limite(verificarFotoPacote(it.fotos[j], it), 30000, { ok: true }) : await limite(verificarFoto(it.fotos[j]), 45000, { ok: true });
+          res = it.market ? await limite(verificarFotoMarket(it.fotos[j], it, j + 1), 70000, { ok: true }) : it.pk ? await limite(verificarFotoPacote(it.fotos[j], it), 30000, { ok: true }) : await limite(verificarFoto(it.fotos[j]), 45000, { ok: true });
           if (res.nova) { mapa[it.fotos[j]] = res.nova; trocou = true; }
-          if (!res.ok && !res.erro && it.fotos.length > 1) res.motivo = (res.motivo || "") + " (foto " + (j + 1) + " de " + it.fotos.length + ")";
+          if (!it.market && !res.ok && !res.erro && it.fotos.length > 1) res.motivo = (res.motivo || "") + " (foto " + (j + 1) + " de " + it.fotos.length + ")";
         }
         if (res.ok && it.video) res = await verificarVideo(it.video);
         if (res.erro) { falhou = true; break; }      /* sem internet: tenta mais tarde, continua escondida */
@@ -235,6 +306,7 @@
       if (falhou) aviso("<b>⏳ Ainda há publicações em verificação</b><small>Verifique a internet. A verificação continua quando a ligação voltar.</small>");
       else if (lista.length) { aviso("<b>✅ Fotos verificadas</b><small>As publicações já estão visíveis na plataforma.</small>"); setTimeout(function () { aviso(""); }, 4000); }
       else aviso("");
+      if (lista.length) try { d.dispatchEvent(new Event("bb-verif-fim")); } catch (e) {}
     } finally { aCorrer = false; }
   }
   window.__bbVerifAgora = function () { setTimeout(correr, 300); };

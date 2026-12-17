@@ -7,7 +7,8 @@
   var SUPA = "https://dsfoqoeawvjafypycldz.supabase.co", KEY = "sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0";
   var css = document.createElement("style");
   css.textContent = ".faixa a.bb-serv{flex:1 0 auto;display:flex;align-items:center;gap:6px;background:#16a34a;color:#fff;border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:800;white-space:nowrap;text-decoration:none;box-shadow:0 2px 8px #16a34a66}" +
-    ".faixa a.bb-serv .bb-n{background:#fff;color:#166534;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:900}";
+    ".faixa a.bb-serv .bb-n{background:#fff;color:#166534;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:900}" +
+    ".faixa a.bb-serv .bb-m{background:#ef4444;color:#fff;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:900}";
   document.head.appendChild(css);
   function pais() {
     try { var p = JSON.parse(localStorage.getItem("bb_prefs") || "null"); if (p && p.escolhido && /^[A-Za-z]{2}$/.test(p.pais || "")) return String(p.pais).toUpperCase(); } catch (e) {}
@@ -30,7 +31,16 @@
       return Number(await r.json()) || 0;
     } catch (e) { return 0; }
   }
+  /* (17/12/2026) mensagens por ler das conversas do Marketplace: número no próprio botão (não vão para o Chat geral) */
+  async function mensagens() {
+    var t = token(); if (!t) return 0;
+    try { var r = await fetch(SUPA + "/rest/v1/rpc/mk_todas", { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: "{}" });
+      if (!r.ok) return 0; var l = await r.json(); return (Array.isArray(l) ? l : []).reduce(function (s, c) { return s + Number(c.novas || 0); }, 0); } catch (e) { return 0; }
+  }
   async function bolinha(a) {
+    var nm = await mensagens(), bm = a.querySelector(".bb-m");
+    if (bm) bm.remove();
+    if (nm > 0) { bm = document.createElement("span"); bm.className = "bb-m"; bm.textContent = "💬 " + nm; a.appendChild(bm); }
     var n = await contar(), b = a.querySelector(".bb-n");
     if (b) b.remove();
     if (n > 0) { b = document.createElement("span"); b.className = "bb-n"; b.textContent = "🆕 " + n + (n === 1 ? " novidade" : " novidades"); a.appendChild(b); a.href = "servicos.html?novo=1"; }

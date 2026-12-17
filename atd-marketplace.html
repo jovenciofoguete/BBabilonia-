@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Encomendas do Marketplace · BBabilônia</title>
+<script src="/sb-compat.js?v=1"></script>
+<script>if(!/^(admin|administrator)\./i.test(location.hostname))document.write('<script src="atd-sessao.js?v=1"><\/script>');</script>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#eef2f7;color:#0f172a;line-height:1.45;color-scheme:light}
+.bar{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,#15803d,#22c55e);color:#fff;padding:8px 10px;display:flex;align-items:center;gap:6px;box-shadow:0 4px 14px #0003}
+.bar h1{font-size:17px;flex:1}.bar .vt{border:0;background:none;color:#fff;font-size:26px;width:44px;height:44px}
+main{max-width:760px;margin:0 auto;padding:14px 12px 60px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{flex:1;border:0;border-radius:12px;padding:12px 8px;font:inherit;font-weight:800;background:#fff;color:#475569}
+.tabs button.on{background:#16a34a;color:#fff}.tabs i{font-style:normal;background:#ef4444;color:#fff;border-radius:999px;padding:0 7px;font-size:12px;margin-left:4px}
+.box{background:#fff;border-radius:16px;padding:14px;box-shadow:0 4px 14px #0001;margin-bottom:12px}
+.it{display:flex;gap:10px;align-items:center;cursor:pointer}.it img,.it .sf{width:56px;height:56px;border-radius:10px;object-fit:cover;background:#f1f5f9;flex:none;display:flex;align-items:center;justify-content:center;font-size:26px}
+.it .t{flex:1;min-width:0}.it b{display:block;font-size:15px}.it small{font-size:13px;color:#475569}
+.est{display:inline-block;font-size:12px;font-weight:800;padding:3px 9px;border-radius:20px;margin-top:4px;background:#fef3c7;color:#92400e}.est.ok{background:#d1fae5;color:#065f46}
+.et{display:flex;gap:8px;align-items:flex-start;margin:7px 0;font-size:14px}.et i{font-style:normal;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;flex:none;background:#e5e7eb;color:#666}
+.et.f i{background:#16a34a;color:#fff}.et.a i{background:#f59e0b;color:#fff}.et.p{color:#94a3b8}
+.l{font-size:14px;color:#334155;margin:3px 0}.l b{color:#0f172a}
+.fotos{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.fotos img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid #e2e8f0}
+.ac{border-top:1px solid #e2e8f0;margin-top:12px;padding-top:10px}
+label{display:block;font-size:13px;font-weight:700;margin-top:10px;color:#475569}
+input,select{width:100%;padding:11px;border:2px solid #e2e8f0;border-radius:12px;font:inherit;font-size:16px;margin-top:6px;background:#fff}
+.bt{border:0;border-radius:12px;padding:12px;font:inherit;font-size:15px;font-weight:800;color:#fff;background:#16a34a;width:100%;margin-top:10px}.bt:disabled{opacity:.5}
+.msg{font-size:14px;margin-top:8px;color:#dc2626;white-space:pre-line}.msg.ok{color:#059669}
+.rc{background:#f0fdf4;border:1.5px solid #86efac;border-radius:12px;padding:10px;font-size:14px;margin-top:8px}
+.vz{text-align:center;color:#64748b;padding:24px 10px}.hide{display:none!important}
+</style>
+</head>
+<body>
+<script>/* Botão voltar do telemóvel: volta ao painel e nunca sai do site */
+(function(){var H=(/^(admin|administrator)\./i.test(location.hostname)?'/':'atendimento.html');try{var r=document.referrer?new URL(document.referrer):null;if(r&&r.host===location.host&&history.length>1)return}catch(e){}
+var u=location.href;try{history.replaceState({bbBase:1},'',H);history.pushState({bbPag:1},'',u)}catch(e){return}
+addEventListener('popstate',function(e){if(e.state&&e.state.bbBase)location.replace(H)});})();</script>
+<div class="bar"><button class="vt" id="voltar" type="button" aria-label="Voltar">&#8592;</button><h1 id="tit">🛒 Encomendas do Marketplace</h1></div>
+<main>
+ <section id="vEntrar" class="box hide">
+  <h2>Entrar</h2>
+  <input id="em" type="email" placeholder="Email" autocomplete="username">
+  <input id="pw" type="password" placeholder="Palavra-passe" autocomplete="current-password">
+  <button class="bt" id="ent">Entrar</button><p class="msg" id="eMsg"></p>
+ </section>
+ <section id="vApp" class="hide">
+  <div class="tabs"><button id="tF" class="on">⏳ Por fazer<i id="nF" class="hide"></i></button><button id="tT">📋 Todas</button></div>
+  <div id="lista"><div class="box vz">A carregar…</div></div>
+ </section>
+ <section id="vUm" class="hide"></section>
+</main>
+<script>
+/* atd-marketplace.html — BBabilônia (17/12/2026): encomendas do Marketplace (produtos usados), separadas das encomendas gerais.
+   Agentes (service) e dono (administrator). Etapas uma a uma; só o dono liberta o dinheiro ao vendedor. Precisa do SQL MK-PEDIDOS. */
+var ADM=/^(admin|administrator)\./i.test(location.hostname);
+var sb=supabase.createClient('https://dsfoqoeawvjafypycldz.supabase.co','sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0',ADM?{}:(window.ATD_AUTH||{}));
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function din(v,m){return Number(v||0).toLocaleString('pt-PT',{maximumFractionDigits:2})+' '+(m||'MZN')}
+function dh(d){try{return d?new Date(d).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return''}}
+var ETAPAS=['Pago — o pagamento está seguro na BBabilônia','Vendedor entregou ao agente BBabilônia','Coletado e verificado pela BBabilônia','Cotação do transporte','Transporte pago','Enviado','Recebido pelo cliente','Concluído: dinheiro libertado ao vendedor'];
+var IDX={pago:1,entregue:2,coletado:3,cotado:4,transporte_pago:5,enviado:6,recebido:7,concluido:8};
+var EST={pago:'À espera que o vendedor entregue',entregue:'A coletar e verificar',coletado:'Enviar a cotação do transporte',cotado:'À espera que o cliente pague o transporte',transporte_pago:'Enviar o produto',enviado:'À espera que o cliente receba',recebido:'Libertar o dinheiro ao vendedor',concluido:'Concluído'};
+function porFazer(p){return p.estado==='entregue'||p.estado==='coletado'||p.estado==='transporte_pago'||(ADM&&p.estado==='recebido')}
+var L=[],ABA='F',ABERTO='';
+function vista(v){['vEntrar','vApp','vUm'].forEach(function(x){$(x).classList.toggle('hide',x!==v)})}
+async function iniciar(){var s=(await sb.auth.getSession()).data.session;if(!s){vista('vEntrar');return}await carregar();if(!ABERTO)vista('vApp')}
+async function carregar(){
+ var r=await sb.rpc('mk_equipa_lista');
+ if(r.error){$('lista').innerHTML='<div class="box"><p class="msg">'+esc(/function|find|exist/i.test(r.error.message)?'Falta correr o SQL das compras do Marketplace no Supabase.':r.error.message)+'</p></div>';return}
+ L=r.data||[];pintar();if(ABERTO)abrir(ABERTO,true);
+}
+function pintar(){
+ var f=L.filter(porFazer);$('nF').textContent=f.length;$('nF').classList.toggle('hide',!f.length);
+ $('tF').classList.toggle('on',ABA==='F');$('tT').classList.toggle('on',ABA==='T');
+ var l=ABA==='F'?f:L;
+ $('lista').innerHTML=l.length?l.map(function(p){return'<div class="box"><div class="it" data-ab="'+esc(p.id)+'">'+(p.foto?'<img src="'+esc(p.foto)+'" alt="" loading="lazy">':'<div class="sf">🛒</div>')+
+  '<div class="t"><b>#'+esc(p.codigo)+' · '+esc(p.nome||'')+'</b><small>'+esc(din(p.valor,p.moeda))+(p.cidade?' · '+esc(p.cidade):'')+'</small><br><span class="est'+(p.estado==='concluido'?' ok':'')+'">'+esc(EST[p.estado]||p.estado)+'</span></div></div></div>'}).join(''):
+  '<div class="box vz">'+(ABA==='F'?'Nada por fazer agora.':'Ainda não há encomendas do Marketplace.')+'</div>';
+}
+function etapas(p){var n=IDX[p.estado]||0;return ETAPAS.map(function(t,i){var k=i+1;return'<div class="et '+(k<=n?'f':k===n+1?'a':'p')+'"><i>'+(k<=n?'✓':k)+'</i>'+esc(t)+'</div>'}).join('')}
+function acao(p){
+ var s=p.estado;
+ if(s==='pago')return'<p class="l">⏳ À espera que o vendedor entregue o produto ao agente.</p>';
+ if(s==='entregue')return'<label>📷 Fotos do produto coletado (1 a 3)</label><input type="file" id="fFot" accept="image/*" multiple><button class="bt" id="bCol" type="button">✅ Coletado e verificado</button>';
+ if(s==='coletado')return'<label>🚚 Transportadora</label><input id="cTr" maxlength="80"><label>Valor do transporte ('+esc(p.moeda||'MZN')+')</label><input id="cVal" type="number" min="0" step="any" inputmode="decimal"><label>Taxa de serviço ('+esc(p.moeda||'MZN')+')</label><input id="cTx" type="number" min="0" step="any" inputmode="decimal" value="0"><button class="bt" id="bCot" type="button">Enviar a cotação ao cliente</button>';
+ if(s==='cotado')return'<p class="l">⏳ À espera que o cliente pague o transporte ('+esc(din(Number(p.transporte_valor||0)+Number(p.transporte_taxa||0),p.moeda))+').</p>';
+ if(s==='transporte_pago')return'<label>Nº de rastreamento (se houver)</label><input id="cRas" maxlength="80"><button class="bt" id="bEnv" type="button">📦 Marcar como enviado</button>';
+ if(s==='enviado')return'<p class="l">⏳ À espera que o cliente toque em "Recebi".</p>';
+ if(s==='recebido'){
+  if(!ADM)return'<p class="l">⏳ À espera que o dono liberte o dinheiro ao vendedor.</p>';
+  var r=p.receber||{};
+  return'<div class="rc"><b>💵 Onde o vendedor recebe</b>'+(r.mpesa_num?'<div>📱 M-Pesa: <b>'+esc(r.mpesa_num)+'</b> · '+esc(r.mpesa_nome||'')+'</div>':'')+(r.emola_num?'<div>📱 e-Mola: <b>'+esc(r.emola_num)+'</b> · '+esc(r.emola_nome||'')+'</div>':'')+
+   (r.banco_conta?'<div>🏦 '+esc(r.banco_nome||'')+': <b>'+esc(r.banco_conta)+'</b> · '+esc(r.banco_titular||'')+'</div>':'')+'<div style="margin-top:4px">Pagar ao vendedor: <b>'+esc(din(p.valor_vendedor!=null?p.valor_vendedor:p.valor,p.moeda))+'</b></div></div>'+
+   '<label>Pago por</label><select id="lMeio"><option value="">— Escolha —</option>'+(r.mpesa_num?'<option value="mpesa">M-Pesa</option>':'')+(r.emola_num?'<option value="emola">e-Mola</option>':'')+(r.banco_conta?'<option value="banco">Banco</option>':'')+'</select>'+
+   '<label>Referência do pagamento</label><input id="lRef" maxlength="80"><button class="bt" id="bLib" type="button">💵 Dinheiro enviado ao vendedor</button>';
+ }
+ return'<p class="l">✅ Concluído'+(p.libertado_ref?' · '+esc(p.libertado_meio||'')+' '+esc(p.libertado_ref):'')+'</p>';
+}
+function abrir(id,semHist){
+ var p=L.filter(function(x){return x.id===id})[0];if(!p)return;
+ ABERTO=id;$('tit').textContent='🛒 #'+p.codigo;
+ $('vUm').innerHTML='<div class="box"><div class="it">'+(p.foto?'<img src="'+esc(p.foto)+'" alt="">':'<div class="sf">🛒</div>')+'<div class="t"><b>'+esc(p.nome||'')+'</b><small>'+esc(din(p.valor,p.moeda))+' · pago '+esc(p.pago_ref||'')+'</small></div></div>'+
+  '<p class="l" style="margin-top:8px">📍 Vendedor: '+esc([p.cidade,p.bairro].filter(Boolean).join(' · '))+(p.vendedor_tel?' · 📞 <a href="tel:'+esc(p.vendedor_tel)+'">'+esc(p.vendedor_tel)+'</a>':'')+'</p>'+
+  (p.transportadora?'<p class="l">🚚 '+esc(p.transportadora)+(p.rastreio?' · Nº '+esc(p.rastreio):'')+'</p>':'')+
+  ((p.coletado_fotos||[]).length?'<div class="fotos">'+p.coletado_fotos.map(function(u){return'<a href="'+esc(u)+'" target="_blank" rel="noopener"><img src="'+esc(u)+'" alt=""></a>'}).join('')+'</div>':'')+
+  '<div style="margin-top:10px">'+etapas(p)+'</div><div class="ac">'+acao(p)+'<p class="msg" id="aMsg"></p></div></div>';
+ vista('vUm');window.scrollTo(0,0);
+ if(!semHist)try{history.pushState({mkUm:1},'',location.href)}catch(e){}
+}
+function fechar(){ABERTO='';$('tit').textContent='🛒 Encomendas do Marketplace';vista('vApp');pintar()}
+addEventListener('popstate',function(e){if(e.state&&e.state.mkUm)return;if(ABERTO)fechar()});
+$('voltar').onclick=function(){if(ABERTO){if(history.state&&history.state.mkUm)history.back();else fechar();return}if(history.state&&history.state.bbPag)history.back();else location.href=ADM?'/':'atendimento.html'};
+async function fazer(acao,dados,b){
+ var m=$('aMsg');m.className='msg';m.textContent='';b.disabled=true;
+ var r=await sb.rpc('mk_equipa_acao',{p_id:ABERTO,p_acao:acao,p:dados||{}});b.disabled=false;
+ if(r.error){m.textContent=r.error.message;return}
+ await carregar();var x=$('aMsg');if(x){x.className='msg ok';x.textContent='✅ Feito.'}
+}
+async function subir(f,i){
+ var cam='mk-'+ABERTO+'/coletado-'+Date.now()+'-'+i+'.'+(((f.name||'').split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg');
+ var r=await sb.storage.from('verificacoes').upload(cam,f,{contentType:f.type||undefined,upsert:false});
+ if(r.error)throw new Error('A foto '+(i+1)+' não foi enviada: '+r.error.message);
+ return sb.storage.from('verificacoes').getPublicUrl(cam).data.publicUrl;
+}
+$('vUm').addEventListener('click',async function(e){
+ var b=e.target.closest('button');if(!b||b.disabled)return;var m=$('aMsg');
+ if(b.id==='bCol'){var fs=Array.prototype.slice.call($('fFot').files||[]).filter(function(f){return/^image\//.test(f.type)});
+  if(fs.length<1||fs.length>3){m.textContent='Escolha de 1 a 3 fotos do produto coletado.';return}
+  b.disabled=true;try{var us=[];for(var i=0;i<fs.length;i++){b.textContent='A enviar foto '+(i+1)+'…';us.push(await subir(fs[i],i))}}catch(x){b.disabled=false;b.textContent='✅ Coletado e verificado';m.textContent=x.message;return}
+  return fazer('coletado',{fotos:us},b)}
+ if(b.id==='bCot')return fazer('cotar',{transportadora:$('cTr').value.trim(),valor:$('cVal').value===''?null:Number($('cVal').value),taxa:$('cTx').value===''?null:Number($('cTx').value)},b);
+ if(b.id==='bEnv')return fazer('enviado',{rastreio:$('cRas').value.trim()},b);
+ if(b.id==='bLib')return fazer('libertar',{meio:$('lMeio').value,ref:$('lRef').value.trim()},b);
+});
+$('lista').addEventListener('click',function(e){var x=e.target.closest('[data-ab]');if(x)abrir(x.getAttribute('data-ab'))});
+$('tF').onclick=function(){ABA='F';pintar()};$('tT').onclick=function(){ABA='T';pintar()};
+$('ent').onclick=async function(){var r=await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});if(r.error){$('eMsg').textContent='Email ou palavra-passe errados.';return}iniciar()};
+setInterval(function(){if(!document.hidden&&!$('vApp').classList.contains('hide'))carregar()},30000);
+iniciar();
+</script>
+</body>
+</html>
