@@ -297,6 +297,48 @@ async function planoLoja(req, res, b, tel) {
   }
 }
 
+/* (17/12/2026) MARKETPLACE: compra de produto usado e transporte, por M-Pesa (Moçambique). O dinheiro fica RETIDO na BBabilônia
+   e só vai para o vendedor na última etapa (o dono liberta). O preço vem SEMPRE da base de dados.
+   { tipo: "mk_compra", anuncio_id, telefone, acao?: "cotar" }  ·  { tipo: "mk_transporte" | "mk_link", pedido_id, telefone, acao?: "cotar" }
+   O preço com a % da plataforma (painel do dono) é calculado na base de dados. */
+async function marketplace(req, res, b, tel) {
+  const fim = (o) => res.end(JSON.stringify(o));
+  if (tel.pais !== "MZ") return fim({ erro: "O pagamento M-Pesa do Marketplace só existe em Moçambique (números 84 ou 85)." });
+  const aut = String((req.headers && (req.headers.authorization || req.headers.Authorization)) || "").replace(/^Bearer\s+/i, "");
+  const u = await utilizador(aut);
+  if (!u) return fim({ erro: "Entre de novo na sua conta e tente outra vez." });
+  const compra = b.tipo === "mk_compra", link = b.tipo === "mk_link";
+  let p;
+  try {
+    p = compra ? await supa("rpc/mk_pedido_criar", "POST", { p_cliente: u.id, p_anuncio: String(b.anuncio_id || "") })
+               : link ? await supa("rpc/mk_link_valor", "POST", { p_id: String(b.pedido_id || ""), p_cliente: u.id })
+               : await supa("rpc/mk_transporte_valor", "POST", { p_id: String(b.pedido_id || ""), p_cliente: u.id });
+  } catch (e) { return fim({ erro: (e && e.message) || "Não foi possível preparar o pagamento." }); }
+  const base = Number(p && p.valor || 0);
+  if (!(base > 0)) return fim({ erro: "Valor inválido." });
+  const tr = Number(env("MPESA_TAXA_REDE", 0)) / 100;
+  const subtotal = await cambio(base, (p && p.moeda) || "MZN", "MZN");
+  const taxaRede = subtotal * tr, total = Math.ceil(subtotal + taxaRede);
+  const resumo = { moeda: "MZN", subtotal: Math.round(subtotal * 100) / 100, taxa_rede: Math.round(taxaRede * 100) / 100, total };
+  if (b.acao === "cotar") return fim(resumo);
+  const id = compra ? p.id : String(b.pedido_id);
+  const referencia = ref(id + (compra ? "m" : "mt")), terceiro = ref(id + (compra ? "mx" : "mtx"));
+  const r = await c2bMZ(tel.msisdn, total, referencia, terceiro, "comissoes");
+  if (!r.ativo) return fim({ erro: "O pagamento M-Pesa de Moçambique ainda não está ativo (faltam as chaves da Vodacom).", ...resumo });
+  if (!r.ok) {
+    const motivo = { "INS-5": "Pagamento cancelado no telemóvel.", "INS-6": "Pagamento recusado.", "INS-9": "O tempo para pôr o PIN terminou.", "INS-2006": "Saldo M-Pesa insuficiente.", "INS-2051": "Número M-Pesa inválido." }[r.codigo];
+    return fim({ erro: motivo || ("M-Pesa não concluiu o pagamento" + (r.texto ? ": " + r.texto : ".") + (r.codigo ? " (" + r.codigo + ")" : "")), codigo: r.codigo });
+  }
+  const refPag = String(r.transacao || referencia);
+  try {
+    if (compra || link) await supa("rpc/mk_pedido_pago", "POST", { p_id: id, p_ref: refPag });
+    else await supa("rpc/mk_transporte_pago", "POST", { p_id: id, p_ref: refPag });
+  } catch (e) {
+    return fim({ erro: "O M-Pesa recebeu o pagamento (referência " + refPag + ") mas não ficou registado. Não pague outra vez: fale com o atendimento e diga esta referência. " + (e && e.message || "") });
+  }
+  return fim({ ok: true, referencia: refPag, ...resumo });
+}
+
 export default async function handler(req, res) {
   res.setHeader("Content-Type", "application/json");
   if (req.method !== "POST") { res.statusCode = 405; return res.end(JSON.stringify({ erro: "Use POST." })); }
@@ -309,6 +351,7 @@ export default async function handler(req, res) {
     if (b.tipo === "destaque") return await destaque(req, res, b, tel);
     if (b.tipo === "servico_mensalidade" || b.tipo === "servico_destaque") return await servicoAuto(req, res, b, tel);
     if (b.tipo === "plano_loja") return await planoLoja(req, res, b, tel);
+    if (b.tipo === "mk_compra" || b.tipo === "mk_transporte" || b.tipo === "mk_link") return await marketplace(req, res, b, tel);
     if (!b.order_id) return res.end(JSON.stringify({ erro: "Falta o pedido." }));
     const os = await supa("orders?select=*&id=eq." + encodeURIComponent(b.order_id));
     const o = os && os[0];
