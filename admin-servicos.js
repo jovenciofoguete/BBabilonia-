@@ -34,11 +34,11 @@
     if (!$("bb-card-receber")) {
       var a2 = document.createElement("a");
       a2.id = "bb-card-receber"; a2.className = "c k6"; a2.href = "#"; a2.setAttribute("data-x", "receber-anuncios");
-      a2.innerHTML = '<span class="i">💳</span><b>Receber dos anúncios</b><span>Paga-se aqui: mensalidade, anuidade, Pro e destaque das lojas; mensalidade, anuidade e destaque dos serviços e aluguer</span>';
+      a2.innerHTML = '<span class="i">🏦</span><b>Contas que recebem</b><span>Comissões, dinheiro dos fornecedores, destaque e mensalidade, transporte</span>';   /* (17/12/2026) um só cartão para as 3 contas */
       var r2 = $("bb-card-mkped") || $("bb-card-serv"); if (r2) r2.insertAdjacentElement("afterend", a2); else g.appendChild(a2);
     }
     /* (07/12/2026) cartão próprio: só as comissões da plataforma (vendas de fornecedores de Moçambique e estrangeiros) */
-    if (!$("bb-card-comissoes")) {
+    if (false && !$("bb-card-comissoes")) {   /* (17/12/2026) as comissões passaram para o cartão "🏦 Contas que recebem" */
       var a3 = document.createElement("a");
       a3.id = "bb-card-comissoes"; a3.className = "c k6"; a3.href = "#"; a3.setAttribute("data-x", "comissoes");
       a3.innerHTML = '<span class="i">🏦</span><b>Comissões da plataforma</b><span>Paga-se aqui: a comissão de cada venda — lojas de Moçambique (M-Pesa) e fornecedores estrangeiros (cartão e crypto)</span>';
@@ -49,21 +49,21 @@
       var a6 = document.createElement("a");
       a6.id = "bb-card-vis"; a6.className = "c k6"; a6.href = "admin-visibilidade.html";
       a6.innerHTML = '<span class="i">🌍</span><b>Visibilidade de Moçambique</b><span>Quem vê as lojas, produtos, anúncios e destaques de Moçambique: Todos ou Apenas Moçambique</span>';
-      var r6 = $("bb-card-dprecos") || $("bb-card-comissoes"); if (r6) r6.insertAdjacentElement("afterend", a6); else g.appendChild(a6);
+      var r6 = $("bb-card-dprecos") || $("bb-card-receber"); if (r6) r6.insertAdjacentElement("afterend", a6); else g.appendChild(a6);
     }
     /* (07/12/2026) cartão: estatísticas da plataforma (comissões, anuidade e mensalidade, anúncio e destaque, transporte) */
     if (!$("bb-card-estat")) {
       var a5 = document.createElement("a");
       a5.id = "bb-card-estat"; a5.className = "c k6"; a5.href = "estatisticas.html";
       a5.innerHTML = '<span class="i">📈</span><b>Estatísticas</b><span>Comissões, anuidade e mensalidade, anúncio e destaque, transporte e taxas</span>';
-      var r5 = $("bb-card-dprecos") || $("bb-card-comissoes"); if (r5) r5.insertAdjacentElement("afterend", a5); else g.appendChild(a5);
+      var r5 = $("bb-card-dprecos") || $("bb-card-receber"); if (r5) r5.insertAdjacentElement("afterend", a5); else g.appendChild(a5);
     }
     /* (07/12/2026) cartão próprio: preços dos destaques (lojas e aluguer/serviços), cada um na sua caixa */
     if (!$("bb-card-dprecos")) {
       var a4 = document.createElement("a");
       a4.id = "bb-card-dprecos"; a4.className = "c k6"; a4.href = "#"; a4.setAttribute("data-x", "precos-destaque");
       a4.innerHTML = '<span class="i">⭐</span><b>Preços dos destaques</b><span>Preço por dia e alcance: destaque das lojas (produtos) e de aluguer e serviços</span>';
-      var r4 = $("bb-card-comissoes"); if (r4) r4.insertAdjacentElement("afterend", a4); else g.appendChild(a4);
+      var r4 = $("bb-card-receber"); if (r4) r4.insertAdjacentElement("afterend", a4); else g.appendChild(a4);
     }
   })();
 
@@ -121,7 +121,7 @@
     var ex = $("t-extra"); if (!ex) return;
     ["t-inicio", "t-produtos", "t-pedidos"].forEach(function (x) { var e = $(x); if (e) e.classList.add("hide"); });
     document.querySelectorAll("#tabs button").forEach(function (b) { b.classList.remove("on"); });
-    ex.innerHTML = '<button class="voltar" data-x="voltar">← Voltar ao início</button><div class="box"><b>💳 Receber dos anúncios</b><div id="serv-taxas"></div></div>';
+    ex.innerHTML = '<button class="voltar" data-x="voltar">← Voltar ao início</button><div class="box"><b style="font-size:17px">🏦 Contas que recebem</b><p style="font-size:12.5px;color:#64748b;margin:4px 0 0">Cada pagamento vai para a sua conta. As 4 contas têm de ser diferentes.</p><div id="serv-taxas"></div></div>';
     ex.classList.remove("hide"); window.scrollTo(0, 0);
     taxas();
   }
@@ -262,28 +262,44 @@
     var usdRow = GL.filter(function (g) { return /^USD$/i.test(g.moeda); })[0];
     var MP = CR.mz_planos || {}, IP = CR.int_planos || {};
     window.__servFormPais = formPais;
+    /* (17/12/2026) 🏦 Contas que recebem: 3 botões lado a lado (Comissões · Destaque e mensalidade · Transporte),
+       cada conta com M-Pesa de empresa, e-Mola e conta bancária. "planos" = destaque e mensalidade (a mesma que o M-Pesa já usa). */
+    var CTS = [["comissoes", "🏦", "Comissões da plataforma", "Entra aqui só o que é da plataforma: a comissão de cada venda das lojas e do Marketplace passa sozinha da conta Dinheiro dos fornecedores.", "Comissões"],
+      ["fornecedores", "👜", "Dinheiro dos fornecedores", "Entra aqui o que o cliente paga pelos produtos (lojas e Marketplace). A comissão passa sozinha para a conta das Comissões; o resto fica para pagar ao fornecedor.", "Dinheiro dos fornecedores"],
+      ["planos", "⭐", "Destaque e mensalidade", "Paga-se aqui: destaques das lojas e do Marketplace e Serviços; mensalidade, anuidade e Pro das lojas; mensalidade e anuidade do Marketplace e Serviços.", "Destaque e mensalidade"],
+      ["transporte", "🚚", "Transporte", "Paga-se aqui: o transporte das encomendas e do Marketplace.", "Transporte"]];
+    var TAB = window.__ctTab || "comissoes";
+    var rpc0 = await sb.rpc("mk_taxa"), PCTX = rpc0.error ? 6 : (Number(rpc0.data) || 0);
+    var exemplo = function () {
+      var t = Math.ceil(1000 * (1 + PCTX / 100)), n = function (v) { return Number(v).toLocaleString("pt-PT"); }, l = function (a, b) { return '<div style="display:flex;justify-content:space-between;margin-top:4px;font-size:13px"><span>' + a + "</span><b>" + b + "</b></div>"; };
+      return '<div style="border-top:1px solid #eef2f7;margin-top:10px;padding-top:8px"><b style="font-size:13.5px">Exemplo: o cliente paga ' + n(t) + " MZN</b>" +
+        l("👜 Entra em Dinheiro dos fornecedores", n(t)) + l("🏦 Passa sozinho para Comissões (" + PCTX + "%)", n(t - 1000)) + l("👜 Fica para pagar ao fornecedor", n(1000)) + "</div>";
+    };
+    var caixaConta = function (x) {
+      var k = x[0], M = CR["mz_" + k] || {}, I = CR["int_" + k] || {}, ln = function (a) { return '<div style="display:flex;gap:6px">' + a + "</div>"; };
+      var sub = function (t) { return '<div style="font-size:12.5px;font-weight:800;margin:10px 0 0">' + t + "</div>"; };
+      return '<div class="box" data-ctbox="' + k + '" style="margin-top:8px;padding:10px' + (k === TAB ? "" : ";display:none") + '"><b style="font-size:15px">' + x[1] + " " + esc(x[2]) + '</b><p style="font-size:12.5px;color:#475569;margin:3px 0 0">' + esc(x[3]) + "</p>" +
+        sub("🇲🇿 M-Pesa de empresa") + ln(ri("mz_" + k + ".codigo", M.codigo, "Código de empresa") + ri("mz_" + k + ".nome", M.nome, "Nome da conta")) +
+        sub("🇲🇿 e-Mola") + ln(ri("mz_" + k + ".emola_numero", M.emola_numero, "Número / código e-Mola") + ri("mz_" + k + ".emola_nome", M.emola_nome, "Nome da conta")) +
+        sub("🌍 Outros países · Conta bancária") + ln(ri("int_" + k + ".banco", I.banco, "Banco") + ri("int_" + k + ".titular", I.titular, "Titular")) +
+        ln(ri("int_" + k + ".conta", I.conta, "IBAN / conta") + ri("int_" + k + ".swift", I.swift, "SWIFT", "max-width:110px")) +
+        (k === "planos" && usdRow ? '<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><span style="font-size:12.5px;color:#64748b;flex:1">Câmbio para mostrar o preço em dólares</span><input data-usd="' + esc(usdRow.id) + '" data-num="' + esc(usdRow.numero || "") + '" data-rec="' + esc(usdRow.recetor || "") + '" value="' + esc(usdRow.cambio == null ? "" : usdRow.cambio) + '" placeholder="1 MT = ? USD" style="margin:0;max-width:120px"></div>' : "") +
+        (k === "fornecedores" ? exemplo() : "") +
+        '<div style="display:flex;align-items:center;gap:8px;margin-top:8px"><button class="bt" type="button" data-ct-ok="' + k + '" style="margin:0">Gravar</button><span data-ct-m style="font-size:12.5px;font-weight:700"></span></div></div>';
+    };
     var caixaReceber =
-      '<div style="margin-top:12px"><b style="font-size:15px">💳 Contas que recebem mensalidade, anuidade, destaque e anúncios</b><div style="font-size:13px;background:#f0fdf4;border-radius:10px;padding:8px 10px;margin-top:6px"><b>O que se paga aqui:</b><br>🏪 Lojas: mensalidade, anuidade, Pro e destaque de produtos<br>🛠️ Serviços e aluguer: mensalidade, anuidade e destaque dos anúncios<br><span style="color:#64748b">As comissões das vendas ficam no cartão 🏦 Comissões da plataforma.</span></div>' +
-      '<div class="box" data-rcbox="mpesa" style="margin-top:8px;padding:10px"><b style="font-size:13.5px">🇲🇿 Moçambique · M-Pesa de empresa</b>' +
-      '<div style="display:flex;gap:6px">' + ri("mz_planos.codigo", MP.codigo, "Código de empresa (ex.: 171717)") + ri("mz_planos.nome", MP.nome, "Nome da conta") + "</div>" +
-      '<p style="font-size:12px;color:#64748b;margin:4px 0 0">O código tem de estar ligado à aplicação BBabilonia no portal M-Pesa da Vodacom.</p>' +
-      '<button class="bt" type="button" data-rc-ok style="margin-top:6px">Gravar M-Pesa</button></div>' +
-      '<div class="box" data-rcbox="banco" style="margin-top:8px;padding:10px"><b style="font-size:13.5px">🌍 Outros países · Banco (SWIFT)</b>' +
-      ri("int_planos.banco", IP.banco, "Banco") + ri("int_planos.titular", IP.titular, "Titular") +
-      '<div style="display:flex;gap:6px">' + ri("int_planos.conta", IP.conta, "IBAN ou número da conta") + ri("int_planos.swift", IP.swift, "SWIFT", "max-width:130px") + "</div>" +
-      ri("int_planos.moeda", IP.moeda, "Moeda (ex.: USD)") +
-      (usdRow ? '<div style="display:flex;gap:6px;align-items:center;margin-top:4px"><span style="font-size:12.5px;color:#64748b;flex:1">Câmbio para mostrar o preço em dólares</span><input data-usd="' + esc(usdRow.id) + '" data-num="' + esc(usdRow.numero || "") + '" data-rec="' + esc(usdRow.recetor || "") + '" value="' + esc(usdRow.cambio == null ? "" : usdRow.cambio) + '" placeholder="1 MT = ? USD" style="margin:0;max-width:120px"></div>' : "") +
-      '<button class="bt" type="button" data-rc-ok style="margin-top:6px">Gravar banco</button></div>' +
-      (RV.length ? '<div class="box" style="margin-top:8px;padding:10px"><b style="font-size:13.5px">📊 Quanto entrou em cada conta</b>' + RV.map(function (x) { return '<div style="display:flex;gap:8px;padding:6px 0;border-bottom:1px solid #eef2f7;font-size:13px"><span style="flex:1"><b>' + esc(x.tipo) + "</b>" + (x.numero ? " · " + esc(x.numero) : "") + (x.nome ? '<br><small style="color:#64748b">' + esc(x.nome) + "</small>" : "") + "</span><span><b>" + esc(Number(x.total).toLocaleString("pt-PT")) + " " + esc(x.moeda || "") + '</b><br><small style="color:#64748b">' + x.pagamentos + " pagamento(s)</small></span></div>"; }).join("") + "</div>" : "") +
-      "</div>";
+      '<div style="display:flex;gap:6px;margin-top:10px">' + CTS.map(function (x) { var on = x[0] === TAB; return '<button type="button" data-ct-tab="' + x[0] + '" style="flex:1;border:1.5px solid ' + (on ? "#111" : "#e2e8f0") + ";background:" + (on ? "#111" : "#fff") + ";color:" + (on ? "#fff" : "#111") + ';border-radius:12px;padding:8px 3px;font-weight:800;font-size:11.5px;line-height:1.3;margin:0">' + x[1] + "<br>" + esc(x[4]) + "</button>"; }).join("") + "</div>" +
+      CTS.map(caixaConta).join("") +
+      '<details class="box" style="margin-top:10px;padding:10px"><summary style="font-weight:800;font-size:14px;cursor:pointer">📊 Quanto entrou em cada conta</summary>' +
+      (RV.length ? RV.map(function (x) { return '<div style="display:flex;gap:8px;padding:6px 0;border-bottom:1px solid #eef2f7;font-size:13px"><span style="flex:1"><b>' + esc(x.tipo) + "</b>" + (x.numero ? " · " + esc(x.numero) : "") + (x.nome ? '<br><small style="color:#64748b">' + esc(x.nome) + "</small>" : "") + "</span><span><b>" + esc(Number(x.total).toLocaleString("pt-PT")) + " " + esc(x.moeda || "") + '</b><br><small style="color:#64748b">' + x.pagamentos + " pagamento(s)</small></span></div>"; }).join("") : '<p style="font-size:13px;color:#64748b;margin:6px 0 0">Ainda não entrou nada.</p>') + "</details>";
     /* (06/12/2026) os preços de cada serviço (com o botão Ativo) aparecem primeiro; os meios de pagamento por país ficam por baixo */
     if (MODO !== "receber") { c.innerHTML = '<div style="margin-top:10px"><b style="font-size:15px">📦 Preço de cada pacote (MTS por mês)</b><p style="font-size:12.5px;color:#64748b;margin:4px 0 6px">Quem paga um pacote publica tudo desse pacote. Escreva a mensalidade e a anuidade e toque em Gravar. Botão Ativo ligado: cobra. Desligado: fica grátis.</p><div style="display:flex;gap:6px;margin:0 0 8px"><button class="bt" type="button" data-tx-todos="1" style="flex:1;margin:0;background:#16a34a">✅ Ligar todos</button><button class="bt" type="button" data-tx-todos="0" style="flex:1;margin:0;background:#64748b">⛔ Desligar todos</button></div>' +
       (d.pacotes || []).map(linhaPk).join("") +
       (ord.length ? '<b style="display:block;font-size:14px;margin-top:12px">Fora dos pacotes</b>' : "") +
       ord.map(function (g) { return '<b style="display:block;font-size:14px;margin-top:12px">' + esc(g) + "</b>" + gs[g].map(function (k) { return linha(esc(k.nome) + (k.nova ? ' <small style="color:#7c3aed">(nova)</small>' : ""), 'data-cat="' + k.id + '"', k.taxa, k.ativo !== false); }).join(""); }).join("") +
       '<p class="msg" id="serv-tx-m"></p></div>'; return; }
-    c.innerHTML = caixaReceber + '<div style="margin-top:16px">' + '<b style="font-size:15px">🌍 Pagamento por país</b><p style="font-size:12.5px;color:#64748b;margin:4px 0 0">Escolha o país e ponha os meios onde recebe. Nesse país, a mensalidade/anuidade e o destaque dos serviços e aluguer passam a ser pagos por estes meios (com comprovativo). O resto continua por cartão.</p>' +
-      PS.map(formPais).join("") + '<div id="serv-pp-novo"></div><button class="bt" type="button" data-pp-add style="width:100%;margin-top:8px;background:#fff3e8;color:#c2410c;border:2px dashed #ff6a00">＋ Acrescentar país</button></div>';
+    c.innerHTML = caixaReceber + '<details class="box" style="margin-top:10px;padding:10px"><summary style="font-weight:800;font-size:14px;cursor:pointer">🌍 Pagamento por país</summary>' + '<div><p style="font-size:12.5px;color:#64748b;margin:4px 0 0">Escolha o país e ponha os meios onde recebe. Nesse país, a mensalidade/anuidade e o destaque dos serviços e aluguer passam a ser pagos por estes meios (com comprovativo). O resto continua por cartão.</p>' +
+      PS.map(formPais).join("") + '<div id="serv-pp-novo"></div><button class="bt" type="button" data-pp-add style="width:100%;margin-top:8px;background:#fff3e8;color:#c2410c;border:2px dashed #ff6a00">＋ Acrescentar país</button></div></details>';
   }
 
   /* botão Ativo de cada serviço: muda só a linha, sem voltar a carregar a lista */
@@ -346,6 +362,42 @@
       com.disabled = true; var rz = await sb.rpc("bb_contas_receber_definir", { p: cr3 }); com.disabled = false;
       if (rz.error) { alert(erroSql(rz.error)); return; }
       window.__servCR = cr3; var t1 = com.textContent; com.textContent = "✓ Gravado"; setTimeout(function () { com.textContent = t1; }, 1500); return;
+    }
+    /* (17/12/2026) 🏦 Contas que recebem: botões das 3 contas e Gravar de cada uma */
+    var ctb = t.closest("#serv-taxas [data-ct-tab]");
+    if (ctb) {
+      var tk = ctb.getAttribute("data-ct-tab"); window.__ctTab = tk;
+      document.querySelectorAll("#serv-taxas [data-ct-tab]").forEach(function (b) { var on = b === ctb; b.style.background = on ? "#111" : "#fff"; b.style.color = on ? "#fff" : "#111"; b.style.borderColor = on ? "#111" : "#e2e8f0"; });
+      document.querySelectorAll("#serv-taxas [data-ctbox]").forEach(function (x) { x.style.display = x.getAttribute("data-ctbox") === tk ? "" : "none"; });
+      return;
+    }
+    var cto = t.closest("#serv-taxas [data-ct-ok]");
+    if (cto) {
+      var cbx = cto.closest("[data-ctbox]"), cm = cbx.querySelector("[data-ct-m]"), sk = cto.getAttribute("data-ct-ok"), crx = JSON.parse(JSON.stringify(window.__servCR || {}));
+      var SIT = ["planos", "comissoes", "transporte", "fornecedores"], NOME = { planos: "Destaque e mensalidade", comissoes: "Comissões da plataforma", transporte: "Transporte", fornecedores: "Dinheiro dos fornecedores" };
+      SIT.forEach(function (k) { crx["mz_" + k] = crx["mz_" + k] || {}; crx["int_" + k] = crx["int_" + k] || {}; });
+      cbx.querySelectorAll("[data-rc]").forEach(function (x) { var kk = x.getAttribute("data-rc").split("."); crx[kk[0]][kk[1]] = x.value.trim(); });
+      cm.style.color = "#dc2626"; cm.textContent = "";
+      var limpo = function (v) { return String(v || "").replace(/\s/g, "").toUpperCase(); };
+      var igual = function (pre, campo) { var v = limpo(crx[pre + sk][campo]); if (!v) return ""; var o = SIT.filter(function (k) { return k !== sk && limpo(crx[pre + k][campo]) === v; })[0]; return o ? NOME[o] : ""; };
+      var rep = igual("mz_", "codigo"), qual = "O M-Pesa";
+      if (!rep) { rep = igual("mz_", "emola_numero"); qual = "O e-Mola"; }
+      if (!rep) { rep = igual("int_", "conta"); qual = "A conta bancária"; }
+      if (rep) { cm.textContent = qual + " tem de ser diferente do de " + rep + "."; return; }
+      cto.disabled = true;
+      var rq = await sb.rpc("bb_contas_receber_definir", { p: crx });
+      if (!rq.error) {
+        window.__servCR = rq.data && typeof rq.data === "object" ? rq.data : crx;
+        if (sk === "planos") {
+          /* a mesma conta fica escrita em cada pagamento dos serviços (como antes) */
+          await sb.rpc("dono_servicos_receber_gravar", { d: { mpesa_numero: crx.mz_planos.codigo || "", mpesa_nome: crx.mz_planos.nome || "", banco_nome: crx.int_planos.banco || "", banco_titular: crx.int_planos.titular || "", banco_conta: crx.int_planos.conta || "", banco_swift: crx.int_planos.swift || "", banco_pais: "" } });
+          var us2 = cbx.querySelector("[data-usd]");
+          if (us2 && us2.value.trim()) rq = await sb.rpc("dono_servicos_global_gravar", { d: { id: us2.getAttribute("data-usd"), cambio: us2.value.trim(), numero: us2.getAttribute("data-num") || null, recetor: us2.getAttribute("data-rec") || null } });
+        }
+      }
+      cto.disabled = false;
+      if (rq.error) { cm.textContent = erroSql(rq.error); return; }
+      cm.style.color = "#166534"; cm.textContent = "✅ Gravado"; return;
     }
     var xr = t.closest('[data-x="receber-anuncios"]');
     if (xr) { e.preventDefault(); abrirReceber(); return; }
