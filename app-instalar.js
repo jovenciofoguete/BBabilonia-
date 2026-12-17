@@ -38,6 +38,8 @@
   var app = /[?&]app=1(&|$)/.test(location.search);
   try { app = app || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; } catch (e) {}
   if (!app) return;
+  /* (17/12/2026) no aplicativo Android a capa já aparece no arranque do próprio aplicativo: aqui não se repete */
+  if (/^android-app:/i.test(d.referrer || "")) return;
   try { if (sessionStorage.getItem("bb-capa")) return; } catch (e) {}
   var EM = ["👗", "📱", "💻", "👟", "⌚", "👜", "🚗", "🛋️"];
   function capa() {
