@@ -164,6 +164,7 @@
     "fornecedor-envios": 'a.c[href="fornecedor-envios.html"]', "fornecedor-disputas": 'a.c[href="fornecedor-disputas.html"]', "disputa": 'a.c[href="fornecedor-disputas.html"]',
     "loja-editar": 'a.c[href="loja-editar.html"]', "detalhes-fornecedor": 'a.c[href="detalhes-fornecedor.html"]',
     "registar-produto": 'a.c[href="#produtos"]', "fornecedor-novo": 'a.c[href="#produtos"]', "produto-vendedor": 'a.c[href="#produtos"]', "produto-bbabilonia": 'a.c[href="#produtos"]',
+    "fornecedor-pedidos-clientes": 'a.c[href="publicacoes.html"]', "pedidos-publicos": 'a.c[href="publicacoes.html"]', "publicacoes": 'a.c[href="publicacoes.html"]',   /* (17/12/2026) pedidos dos clientes no seu cartão */
     "meus-documentos": "#bbpp-docs", "chat": null, "chat-novo2": null, "conversas": null, "avisos": null, "avisos-vendedor": null
   };
   var L = [], ultimo = 0, aLer = false;

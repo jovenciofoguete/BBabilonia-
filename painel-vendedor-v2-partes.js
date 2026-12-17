@@ -7,20 +7,9 @@ function sync(x) { H.sync(x); S = x.S; loja = x.loja; docs = x.docs; aprovada = 
 /* ---------- secções ---------- */
 var V = {};
 V.inicio = function () {
-  var c7 = porDia(D.peds.filter(pago), 7, "created_at", "total"), a7 = porDia(D.peds.filter(pago), 14, "created_at", "total").slice(0, 7), m = moeda();
-  var v7 = D.vis.filter(function (x) { return new Date(x.created_at) > desde(7); }).length, v14 = D.vis.filter(function (x) { var t = new Date(x.created_at); return t > desde(14) && t <= desde(7); }).length;
-  var p30 = D.peds.filter(function (p) { return pago(p) && new Date(p.created_at) > desde(30); }), cli = {}; p30.forEach(function (p) { cli[p.customer_id || p.customer_phone || p.customer_name] = 1; });
-  var nh = function (l) { return l.filter(function (x) { return hoje(x.created_at); }).length; };
-  return cabLoja() + (aprovada && D.prods.length ? "" : passos()) + menu() +
-    '<div class="kpi"><a href="#produtos"><span class="t">📦 Produtos publicados</span><b>' + D.prods.filter(function (p) { return p.active !== false; }).length + '</b><span class="s">+' + nh(D.prods) + ' hoje</span></a>' +
-    '<a href="#encomendas"><span class="t">🧾 Encomendas</span><b>' + D.peds.length + '</b><span class="s">+' + nh(D.peds) + ' hoje</span></a>' +
-    '<a href="#mensagens"><span class="t">💬 Mensagens</span><b>' + D.convs.length + '</b><span class="s">+' + msgsNovas().length + ' novas</span></a>' +
-    '<a href="#estatisticas"><span class="t">👁️ Visitas à loja</span><b>' + D.vis.length + '</b><span class="s">' + v7 + " nos últimos 7 dias " + cresc(v7, v14) + "</span></a></div>" +
-    '<div class="g2"><div class="cx"><h2>Desempenho da loja <a href="#estatisticas">Ver detalhes ›</a></h2><div class="sub">Vendas (últimos 7 dias)</div><span class="grande">' + num(soma(c7), m) + "</span>" + cresc(soma(c7), soma(a7)) + linhaSvg(c7) + "</div>" +
-    '<div class="cx"><h2>Visão geral de vendas <span class="sub" style="margin-left:auto">Últimos 30 dias</span></h2><div class="tres"><div><span>Total de vendas</span><b>' + num(p30.reduce(function (s, p) { return s + Number(p.total || 0); }, 0), m) + "</b></div><div><span>Nº de pedidos</span><b>" + p30.length + "</b></div><div><span>Clientes</span><b>" + Object.keys(cli).length + "</b></div></div>" + barrasSvg(porDia(D.peds.filter(pago), 30, "created_at", "total")) + "</div></div>" +
-    '<div class="g2"><div class="cx"><h2>Produtos recentes <a href="#produtos">Ver todos ›</a></h2>' + (D.prods.slice(0, 5).map(function (p) { return lnProd(p, aprovada); }).join("") || '<p class="vazio">Ainda não publicou produtos.</p>') + "</div>" +
-    '<div class="cx"><h2>Encomendas recentes <a href="#encomendas">Ver todas ›</a></h2>' + (D.peds.slice(0, 5).map(lnPed).join("") || '<p class="vazio">Ainda não recebeu encomendas.</p>') + "</div></div>";
-  /* (17/12/2026) sem "Mensagens recentes" no fim do painel: as mensagens ficam só no cartão 💬 Mensagens */
+  /* (17/12/2026) o início do painel fica só com os cartões: cada coisa tem o seu cartão
+     (sem números, gráficos, produtos/encomendas/mensagens recentes no fim) */
+  return cabLoja() + (aprovada && D.prods.length ? "" : passos()) + menu();
 };
 V.produtos = function () {
   if (!aprovada) return bloqueado("Publicar e gerir produtos");

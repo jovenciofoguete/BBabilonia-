@@ -21,6 +21,7 @@
 
   /* ---------- 2) Painel do vendedor ---------- */
   function painel() {
+    return;   /* (17/12/2026) sem esta caixa no painel do fornecedor: já existe o cartão 📢 Pedidos dos clientes */
     ['v-inicio', 'v-mensagens'].forEach(function (id) {
       var s = d.getElementById(id);
       if (!s || s.classList.contains('hide') || !s.children.length || s.querySelector('.bb-rfq-v')) return;
