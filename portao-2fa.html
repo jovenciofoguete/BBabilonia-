@@ -131,6 +131,8 @@ async function abrir(){
  aberto=true;f.style.visibility='hidden';cx.classList.remove('hide');
  var s=sessao();aVer=s&&s.sid;
  ecra('🔐','Verificação em 2 passos','A carregar…','');
+ /* 18/12/2026: o pedido do desafio da chave vai ao mesmo tempo que o trancar (menos uma espera) */
+ if(window.PublicKeyCredential&&sessao())window.__bbLI=api('login-inicio').catch(function(){return null});
  var trR=null;if(window.__bbTr){try{trR=await window.__bbTr}catch(e){}window.__bbTr=null}   /* 18/12/2026: o trancar já devolve o estado (menos 2 pedidos) */
  var semSup=function(){ecra('⚠️','Navegador sem suporte','Este navegador não aceita chaves de acesso. Abra o painel no Chrome, Edge ou Safari atualizado.','')};
  if(!window.PublicKeyCredential&&!FORN){semSup();return}
@@ -165,7 +167,7 @@ function ecraDispositivo(fn){
  ecra('📱','Passo 1 de 2: o seu dispositivo','<span class="ex">Coloque o <b>PIN</b>, a <b>impressão digital</b> ou o <b>Face ID</b> que usa neste dispositivo. O pedido do dispositivo abre sozinho.</span><span class="esp">👆</span><span class="pq" style="display:block">À espera do dispositivo…</span>',
   '<button class="bt l" id="go">Não abriu? Toque aqui</button>');
  document.getElementById('go').onclick=function(){fn(false)};
- setTimeout(function(){fn(true)},300);
+ setTimeout(function(){fn(true)},100);
 }
 function ecraAtivar(){
  if(FORN)return ecraDispositivo(ativar);
@@ -180,7 +182,7 @@ function ecraConfirmar(){
  document.getElementById('go').onclick=confirmar;
 }
 async function depoisDaChave(){
- try{var p=await pinApi('estado');if(p.verificado){concluido();return}ecraPin(p)}
+ try{var p=window.__bbPin||await pinApi('estado');window.__bbPin=null;if(p.verificado){concluido();return}ecraPin(p)}
  catch(e){msg(e.message)}
 }
 async function ativar(auto){
@@ -197,17 +199,18 @@ async function ativar(auto){
 async function confirmar(auto){
  var b=document.getElementById('go');if(!b||b.disabled)return;b.disabled=true;msg('');
  try{
-  var o=(await api('login-inicio')).publicKey;
+  var li=window.__bbLI;window.__bbLI=null;var r0=li?await li:null;
+  var o=(r0&&r0.publicKey)?r0.publicKey:(await api('login-inicio')).publicKey;
   o.challenge=u2b(o.challenge);o.allowCredentials=(o.allowCredentials||[]).map(function(c){return{type:c.type,id:u2b(c.id)}});
   var c=await navigator.credentials.get({publicKey:o});
-  await api('login-fim',{id:c.id,clientDataJSON:b2u(c.response.clientDataJSON),authenticatorData:b2u(c.response.authenticatorData),signature:b2u(c.response.signature)});
+  var rf=await api('login-fim',{id:c.id,clientDataJSON:b2u(c.response.clientDataJSON),authenticatorData:b2u(c.response.authenticatorData),signature:b2u(c.response.signature)});window.__bbPin=rf&&rf.pin||null;
   if(c.authenticatorAttachment==='cross-platform'){
    ecra('✅','Confirmado','Usou outro aparelho. Quer ativar também a chave <b>neste</b> aparelho, para a próxima vez ser mais rápido?',
     '<button class="bt" id="go">👆 Ativar neste aparelho</button><button class="bt l" id="nao">Agora não</button>');
    document.getElementById('go').onclick=ativar;document.getElementById('nao').onclick=depoisDaChave;
    return;
   }
-  msg('✓ Confirmado',true);setTimeout(depoisDaChave,400);
+  msg('✓ Confirmado',true);setTimeout(depoisDaChave,150);
  }catch(e){b.disabled=false;
   if(auto===true&&e&&e.name==='NotAllowedError')return;
   var t=erroWebauthn(e);
