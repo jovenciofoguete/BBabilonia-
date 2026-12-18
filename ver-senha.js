@@ -26,6 +26,7 @@
     w.className = "bb-vs" + (largo || cs.display === "block" ? "" : " il");
     w.style.margin = cs.margin; i.style.margin = "0";
     if (largo || cs.display === "block") i.style.width = "100%"; else w.style.width = i.offsetWidth + "px", i.style.width = "100%";
+    var tinha = d.activeElement === i;                            /* (18/12/2026) mudar o campo de sítio tirava-lhe o cursor */
     i.parentNode.insertBefore(w, i); w.appendChild(i);
     var pr = parseFloat(cs.paddingRight) || 0; i.style.paddingRight = Math.max(pr, 44) + "px"; i.style.boxSizing = "border-box";
     var b = d.createElement("button"); b.type = "button"; b.className = "bb-vs-b"; b.tabIndex = -1;
@@ -33,6 +34,7 @@
     b.addEventListener("mousedown", function (e) { e.preventDefault(); });
     b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); i.type = i.type === "password" ? "text" : "password"; pinta(); try { i.focus(); } catch (x) {} });
     pinta(); w.appendChild(b);
+    if (tinha) try { i.focus(); } catch (x) {}
   }
   function tudo() {
     var l = d.querySelectorAll('input[type="password"]');

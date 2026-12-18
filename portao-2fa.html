@@ -220,6 +220,14 @@ async function confirmar(auto){
 
 /* ---- passo 2: PIN BBabilônia (6 números, não é o PIN do dispositivo) ---- */
 var CAMPO='<input class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" autocorrect="off" spellcheck="false"';
+/* 18/12/2026 — depois da impressão digital, o Android demora um pouco a devolver o ecrã à página: pôr o cursor no campo antes
+   disso deixava o campo "preso" (não abria o teclado ao tocar). Agora só se põe o cursor quando a página tem o ecrã de volta. */
+function focar(el){
+ var ir=function(){try{if(document.activeElement===el)el.blur();el.focus()}catch(e){}};
+ if(document.hasFocus()&&document.visibilityState==='visible'){ir();return}
+ var feito=false,h=function(){if(feito)return;feito=true;window.removeEventListener('focus',h);document.removeEventListener('visibilitychange',h);setTimeout(ir,60)};
+ window.addEventListener('focus',h);document.addEventListener('visibilitychange',h);setTimeout(h,2500);
+}
 function soNumeros(el){el.addEventListener('input',function(){el.value=el.value.replace(/\D/g,'').slice(0,6)})}
 var PIN_TXT='<span class="ex">🛡️ <b>Este PIN é interno da BBabilônia.</b> Protege-o de invasores: sem ele ninguém consegue mexer nem alterar os dados da sua loja. <b>Não é o PIN do dispositivo.</b></span>';
 function ecraPin(p){
@@ -228,7 +236,7 @@ function ecraPin(p){
   if(FORN)ecra('🔢','Passo 2 de 2: PIN BBabilônia',PIN_TXT,'<div class="lb">Crie o PIN (6 números)</div>'+CAMPO+' id="p1"><div class="lb">Repita o PIN</div>'+CAMPO+' id="p2"><button class="bt" id="go">Guardar PIN</button>');
   else ecra('🔢','Crie o seu PIN BBabilônia','Passo 2 de 2: escolha <b>6 números</b> só seus. <b>Não use o PIN do dispositivo.</b> Vai ser pedido sempre que entrar no painel.',
    '<div class="lb">Novo PIN</div>'+CAMPO+' id="p1"><div class="lb">Repita o PIN</div>'+CAMPO+' id="p2"><button class="bt" id="go">Guardar PIN</button>');
-  var a=document.getElementById('p1'),b2=document.getElementById('p2');soNumeros(a);soNumeros(b2);a.focus();
+  var a=document.getElementById('p1'),b2=document.getElementById('p2');soNumeros(a);soNumeros(b2);focar(a);
   a.addEventListener('input',function(){if(a.value.length===6)b2.focus()});
   document.getElementById('go').onclick=async function(){
    var b=this;msg('');
@@ -244,7 +252,7 @@ function ecraPin(p){
   CAMPO+' id="p1"><button class="bt" id="go">Entrar</button>');
  else ecra('🔢','PIN BBabilônia','Passo 2 de 2: escreva o seu <b>PIN BBabilônia</b> (6 números). <b>Não é o PIN do dispositivo.</b>'+(p.bloqueado?'<br><b style="color:#dc2626">Bloqueado por '+esc(p.bloqueado)+' min.</b>':''),
   CAMPO+' id="p1"><button class="bt" id="go">Entrar</button>');
- var c=document.getElementById('p1');soNumeros(c);c.focus();
+ var c=document.getElementById('p1');soNumeros(c);focar(c);
  async function enviar(){
   var b=document.getElementById('go');msg('');
   if(!/^\d{6}$/.test(c.value))return msg('O PIN tem de ter 6 números.');
