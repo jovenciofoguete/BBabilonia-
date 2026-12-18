@@ -4,6 +4,11 @@
 const SUPA = process.env.SUPABASE_URL || 'https://dsfoqoeawvjafypycldz.supabase.co';
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store'); res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  /* (18/12/2026) só o relógio da Vercel (cron) pode pedir a limpeza; quem chamar de fora recebe 403 e nada é apagado.
+     Se um dia houver CRON_SECRET na Vercel, também é exigido. */
+  const h = req.headers || {}, sec = process.env.CRON_SECRET;
+  const daVercel = /^vercel-cron\//i.test(String(h['user-agent'] || '')) && !!h['x-vercel-cron-schedule'];
+  if (!daVercel || (sec && String(h.authorization || '') !== 'Bearer ' + sec)) { res.statusCode = 403; return res.end(JSON.stringify({ erro: 'Sem permissão.' })); }
   const K = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!K) { res.statusCode = 500; return res.end(JSON.stringify({ erro: 'Falta a chave do servidor.' })); }
   const H = { apikey: K, Authorization: 'Bearer ' + K, 'Content-Type': 'application/json' };
