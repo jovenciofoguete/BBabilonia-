@@ -145,7 +145,7 @@ function montar(){
   var box=document.getElementById("cores");box.innerHTML="";
   grupos.forEach(function(g,gi){
     var d=document.createElement("div");d.className="cor";
-    var f=g.foto?'<img src="'+g.foto+'" alt="">':'<div class="sem">sem foto</div>';
+    var f=g.foto?'<img src="'+escA(g.foto)+'" alt="">':'<div class="sem">sem foto</div>';
     var h='<div class="dir"><div class="nome-cor"></div>';
     g.tams.forEach(function(t,ti){
       h+='<div class="tam"><b></b><small>'+t.stock+' disp.</small>'+
@@ -169,6 +169,7 @@ function montar(){
   if(!grupos.length){document.getElementById("resumo").textContent="Sem stock disponível"}
 }
 
+function escA(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function escolhidos(){
   var r=[];
   document.querySelectorAll("#cores input").forEach(function(inp){
