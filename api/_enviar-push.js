@@ -71,7 +71,8 @@ module.exports = async function handler(req, res) {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
     const cfg = {};
     (await sb('bb_config?select=nome,valor') || []).forEach((l) => { cfg[l.nome] = l.valor; });
-    if (!cfg.push_segredo || req.headers['x-segredo'] !== cfg.push_segredo) return res.status(401).json({ erro: 'Sem permissão' });
+    const veio = Buffer.from(String(req.headers['x-segredo'] || '')), certo = Buffer.from(String(cfg.push_segredo || ''));
+    if (!certo.length || veio.length !== certo.length || !crypto.timingSafeEqual(veio, certo)) return res.status(401).json({ erro: 'Sem permissão' });
     if (!cfg.vapid_publica || !cfg.vapid_privada) return res.status(500).json({ erro: 'Faltam chaves em bb_config' });
 
     const av = (await sb('avisos?id=eq.' + encodeURIComponent(body.aviso_id || '') + '&select=*'))[0];

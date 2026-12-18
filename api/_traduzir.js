@@ -37,6 +37,8 @@ async function traduzirUm(txt, l, de) {
 }
 
 module.exports = async function handler(req, res) {
+  /* (18/12/2026) só o próprio site usa a tradução: pedidos vindos de outro site são recusados */
+  { const o = String((req.headers && req.headers.origin) || ''); if (o) { let h = ''; try { h = new URL(o).hostname; } catch (e) {} if (!/(^|\.)bbabilonia\.com$/.test(h)) { res.statusCode = 403; res.setHeader('Content-Type', 'application/json'); return res.end(JSON.stringify({ erro: 'Origem não permitida.' })); } } }
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.statusCode = 405; return res.end(JSON.stringify({ erro: 'Use POST.' })); }
   let b = req.body;
