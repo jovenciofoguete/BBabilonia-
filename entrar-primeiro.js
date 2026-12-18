@@ -1,5 +1,6 @@
 /* entrar-primeiro.js — BBabilônia (10/12/2026) · só bbabilonia.com
    1) Sem conta ninguém vê a loja: quem não entrou vai para entrar.html (e volta à mesma página depois de entrar).
+      (18/12/2026) Exceto no aplicativo BBabilônia: lá vê-se a loja sem conta.
    2) O email do dono vai para a área do dono (administrator.bbabilonia.com) e os agentes para a sua área
       (service.bbabilonia.com): nunca ficam no lado do cliente.
    (10/12/2026) Entra-se uma só vez: a sessão passa para a área do dono/agente (lá pede só o 2FA)
@@ -23,7 +24,16 @@
     try { localStorage.removeItem("sb-dsfoqoeawvjafypycldz-auth-token"); sessionStorage.removeItem("bb-area:" + (s && s.user && s.user.id)); } catch (e) {}
     ir(u + (rt ? "#bb_rt=" + encodeURIComponent(rt) : ""));
   }
+  /* (18/12/2026) no aplicativo BBabilônia (Android) entra-se sem conta: vê-se a loja; comprar, carrinho e chat pedem conta (exige-conta.js).
+     O aplicativo abre em /?app=1 (ou como aplicação instalada); a marca fica só nesta aba (sessionStorage), não no Chrome normal. */
+  var noApp = false;
+  try {
+    noApp = /[?&]app=1(&|$)/.test(topo.location.search) || /^android-app:/i.test(document.referrer || "") ||
+      (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+    if (noApp) sessionStorage.setItem("bb-no-app", "1"); else noApp = sessionStorage.getItem("bb-no-app") === "1";
+  } catch (e) {}
   var s = sessao();
+  if (!s && noApp) return;
   if (!s) { var aqui = topo.location.pathname + topo.location.search + topo.location.hash; ir("/entrar.html" + (aqui && aqui !== "/" && aqui !== "/index.html" ? "?voltar=" + encodeURIComponent(aqui) : "")); return; }
   if (String(s.user.email || "").toLowerCase() === DONO) { area(ADMIN, s); return; }
   var k = "bb-area:" + s.user.id, a = null;
