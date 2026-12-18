@@ -55,6 +55,7 @@ async function entrar(criar) {
       if (!j.access_token) { try { j = await auth("token?grant_type=password", { email: em, password: pw }); } catch (e2) { j = null; } }
       if (!j || !j.access_token) { m.className = "msg ok"; m.textContent = "Conta criada. Toque em Entrar."; return; }
       guardar(j);
+      try { sessionStorage.setItem("bb-semloja-ok:" + k(em), "1"); } catch (e) {}   /* (18/12/2026) conta acabada de criar: vai completar o perfil */
     } else guardar(await auth("token?grant_type=password", { email: em, password: pw }));
     await iniciar();
   } catch (e) { m.textContent = traduzir(e.message); } finally { $("bEntrar").disabled = $("bCriar").disabled = false; }
@@ -116,10 +117,25 @@ async function iniciar() {
   loja = null; docs = 0;
   try { var r = await api("lojas?select=*&dono_id=eq." + S.user.id + "&limit=1"); loja = (r && r[0]) || null; }
   catch (e) { if (e.status === 401) { localStorage.removeItem(CHAVE); S = null; return mostrar("entrar"); } }
+  if (!loja && k(S.user.email) !== ADMIN && await semLoja()) return;
   if (loja) { try { docs = (await api("loja_documentos?select=id&loja_id=eq." + loja.id)).length; } catch (e) { docs = 0; } }
   aprovada = k(S.user.email) === ADMIN || (!!loja && estadoLoja().indexOf("aprov") === 0);
   await carregar();
   mostrar(location.hash.slice(1) || "inicio");
+}
+/* (18/12/2026) no lado da loja só entra quem já tem loja (ou é funcionário de uma loja). Um email sem loja volta à entrada com "Email errado."
+   Quem toca em "Criar conta de vendedor" entra para criar a loja (completar o perfil). */
+async function semLoja() {
+  var em = k(S.user.email);
+  try { if (sessionStorage.getItem("bb-semloja-ok:" + em) === "1") return false; } catch (e) {}
+  var f = null;
+  try { f = await api("funcionarios?select=id&ativo=eq.true&email=eq." + encodeURIComponent(em) + "&limit=1"); } catch (e) { return false; }
+  if (!Array.isArray(f) || f.length) return false;
+  for (var i = localStorage.length - 1; i >= 0; i--) { var c = localStorage.key(i); if (/^sb-.*-auth-token$/.test(c)) localStorage.removeItem(c); }
+  S = null; try { history.replaceState(null, "", location.pathname); } catch (e) {}
+  $("pw").value = ""; mostrar("entrar");
+  var m = $("entMsg"); m.className = "msg"; m.textContent = "Este email não tem loja ou palavra-passe errada.";
+  return true;
 }
 window.__painel = { recarregar: iniciar };
 iniciar();
