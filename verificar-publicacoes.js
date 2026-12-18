@@ -34,6 +34,11 @@
   }
 
   /* sem aviso no fundo do ecrã: o estado aparece só na linha de cada publicação */
+  function L(t, f, e, d) { try { var g = window.__bbMedirLog; if (!g && window.top !== window) g = window.top.__bbMedirLog; if (g) g(t, f, e, d); } catch (x) {} }   /* (18/12/2026) só regista passos para se ver onde a verificação pára */
+  /* (18/12/2026) lembra as fotos que já passaram: se a página recarregar a meio, a verificação continua onde ficou em vez de recomeçar */
+  function feitas() { try { var l = JSON.parse(localStorage.getItem("bb-vp-fotos") || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+  function jaFeita(u) { return feitas().indexOf(u) > -1; }
+  function feita(u) { try { var l = feitas(); if (l.indexOf(u) < 0) { l.push(u); localStorage.setItem("bb-vp-fotos", JSON.stringify(l.slice(-400))); } } catch (e) {} }
   function aviso() { var a = d.getElementById("bbvp"); if (a) a.remove(); }
 
   /* ---------- verificar uma foto ou um vídeo pelo endereço ---------- */
@@ -60,8 +65,8 @@
     var caminho = s.user.id + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "-desfocada.jpg";
     try {
       var r = await fetch(SB + "/storage/v1/object/" + balde + "/" + caminho, { method: "POST", headers: { apikey: K, Authorization: "Bearer " + s.access_token, "Content-Type": "image/jpeg", "x-upsert": "false" }, body: file });
-      if (!r.ok) return null;
-    } catch (e) { return null; }
+      if (!r.ok) { L("verif:upload", balde, "HTTP " + r.status, 0); return null; }
+    } catch (e) { L("verif:upload", balde, "rede " + String(e && e.message || e).slice(0, 40), 0); return null; }
     return SB + "/storage/v1/object/public/" + balde + "/" + caminho;
   }
   async function verificarFoto(url) {
@@ -281,23 +286,28 @@
           pk: PKN[a.pacote] ? a.pacote : null, fixo: a.tipo === "fixo", market: a.pacote === "servico" || a.pacote === "venda", categoria: a.nome, grupo: a.grupo, descricao: a.descricao, palavras: a.palavras }; }));
       var rec = r.recusados || [];
       if (lista.length) { await libs(); if (window.BBDesfocar && window.BBDesfocar.preparar) await limite(window.BBDesfocar.preparar(), 15000, null); }
-      var falhou = false;
+      var falhou = false, T0 = Date.now(); if (lista.length) L("verif:inicio", "", lista.length + " itens", 0);
       for (var i = 0; i < lista.length; i++) {
-        var it = lista[i];
+        var it = lista[i], id8 = String(it.id).slice(0, 8);
         aviso("<b>🔍 A verificar as fotos de " + (lista.length - i) + " publicação(ões)…</b><small>" + esc(it.nome || "") + " · Fica escondida na plataforma até acabar. Não feche a página.</small>");
         if (!window.FiltroImagem) { falhou = true; break; }
         var res = { ok: true }, mapa = {}, trocou = false;
         if (it.pk) res = it.market ? textoMarket(it.descricao, it.pk, "") : textoDoPacote(it.descricao, it, "descricao");   /* (06/12/2026) a descrição também tem de falar do pacote */
+        var T1 = Date.now();
         for (var j = 0; j < it.fotos.length && res.ok; j++) {
-          res = it.market ? await limite(verificarFotoMarket(it.fotos[j], it, j + 1), 70000, { ok: true }) : it.pk ? await limite(verificarFotoPacote(it.fotos[j], it), 30000, { ok: true }) : await limite(verificarFoto(it.fotos[j]), 45000, { ok: true });
+          res = it.market ? await limite(verificarFotoMarket(it.fotos[j], it, j + 1), 70000, { ok: true }) : it.pk ? await limite(verificarFotoPacote(it.fotos[j], it), 30000, { ok: true }) : (jaFeita(it.fotos[j]) ? { ok: true, cache: 1 } : await limite(verificarFoto(it.fotos[j]), 45000, { ok: true }));
+          if (!it.market && !it.pk && res.ok && !res.erro && !res.cache) feita(it.fotos[j]);
+          L("verif:foto", id8, (j + 1) + "/" + it.fotos.length + " " + (res.erro ? "ERRO" : res.ok ? (res.nova ? "ok desfocada" : "ok") : "recusada"), Date.now() - T1);
+          T1 = Date.now();
           if (res.nova) { mapa[it.fotos[j]] = res.nova; trocou = true; }
           if (!it.market && !res.ok && !res.erro && it.fotos.length > 1) res.motivo = (res.motivo || "") + " (foto " + (j + 1) + " de " + it.fotos.length + ")";
         }
         if (res.ok && it.video) res = await verificarVideo(it.video);
-        if (res.erro) { falhou = true; break; }      /* sem internet: tenta mais tarde, continua escondida */
+        if (res.erro) { L("verif:erro", id8, "foto ou video", 0); falhou = true; break; }      /* sem internet: tenta mais tarde, continua escondida */
         /* fotos desfocadas: o produto passa a usar as fotos novas antes de ficar visível */
-        if (res.ok && trocou && !(await gravarFotos(it, mapa))) { falhou = true; break; }
-        await rpc("publicacao_fotos_resultado", { p_tipo: it.tipo, p_id: it.id, p_ok: !!res.ok, p_motivo: res.ok ? null : res.motivo });
+        if (res.ok && trocou && !(await gravarFotos(it, mapa))) { L("verif:gravar", id8, "falhou", 0); falhou = true; break; }
+        var rr = await rpc("publicacao_fotos_resultado", { p_tipo: it.tipo, p_id: it.id, p_ok: !!res.ok, p_motivo: res.ok ? null : res.motivo });
+        L("verif:resultado", id8, rr ? "gravado" : "FALHOU", Date.now() - T0);
         if (!res.ok) rec.unshift({ tipo: it.tipo, id: it.id, nome: it.nome, motivo: res.motivo });
         marcarLinha(it.id, res.ok ? "ok" : "recusada", res.motivo);
       }
@@ -307,9 +317,10 @@
       else if (lista.length) { aviso("<b>✅ Fotos verificadas</b><small>As publicações já estão visíveis na plataforma.</small>"); setTimeout(function () { aviso(""); }, 4000); }
       else aviso("");
       if (lista.length) try { d.dispatchEvent(new Event("bb-verif-fim")); } catch (e) {}
+    } catch (e) { L("verif:excecao", "", String(e && e.message || e), 0); throw e;
     } finally { aCorrer = false; }
   }
   window.__bbVerifAgora = function () { setTimeout(correr, 300); };
-  function arrancar() { correr(); setInterval(correr, 20000); }
+  function arrancar() { correr(); }
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", arrancar); else arrancar();
 })();
