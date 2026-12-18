@@ -1,17 +1,21 @@
 // api/limpar-lives.js — BBabilônia (12/12/2026): apaga as gravações das lives com mais de 1 dia, para libertar espaço.
-// Corre sozinho uma vez por dia (crons no vercel.json). Apaga os ficheiros da pasta 'lives' e põe partes = 0,
+// Corre sozinho uma vez por dia (relógio do Supabase, pg_cron, com a palavra secreta de bb_config). Apaga os ficheiros da pasta 'lives' e põe partes = 0,
 // por isso a live deixa de aparecer em "Lives gravadas". Não apaga mais nada.
 const SUPA = process.env.SUPABASE_URL || 'https://dsfoqoeawvjafypycldz.supabase.co';
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store'); res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  /* (18/12/2026) só o relógio da Vercel (cron) pode pedir a limpeza; quem chamar de fora recebe 403 e nada é apagado.
-     Se um dia houver CRON_SECRET na Vercel, também é exigido. */
-  const h = req.headers || {}, sec = process.env.CRON_SECRET;
-  const daVercel = /^vercel-cron\//i.test(String(h['user-agent'] || '')) && !!h['x-vercel-cron-schedule'];
-  if (!daVercel || (sec && String(h.authorization || '') !== 'Bearer ' + sec)) { res.statusCode = 403; return res.end(JSON.stringify({ erro: 'Sem permissão.' })); }
   const K = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!K) { res.statusCode = 500; return res.end(JSON.stringify({ erro: 'Falta a chave do servidor.' })); }
   const H = { apikey: K, Authorization: 'Bearer ' + K, 'Content-Type': 'application/json' };
+  /* (18/12/2026) fechado: só quem traz a palavra secreta guardada na base de dados (bb_config "lives_segredo") pode pedir a limpeza.
+     Quem a chama é o relógio do próprio Supabase (pg_cron), uma vez por dia. Sem a palavra certa: 403 e nada é apagado. */
+  try {
+    const c = await fetch(SUPA + "/rest/v1/bb_config?select=valor&nome=eq.lives_segredo&limit=1", { headers: H });
+    const l = c.ok ? await c.json() : [];
+    const seg = l && l[0] && String(l[0].valor || '');
+    const veio = String((req.headers && req.headers['x-segredo']) || '');
+    if (!seg || seg.length < 20 || veio !== seg) { res.statusCode = 403; return res.end(JSON.stringify({ erro: 'Sem permissão.' })); }
+  } catch (e) { res.statusCode = 403; return res.end(JSON.stringify({ erro: 'Sem permissão.' })); }
   const limite = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   try {
     const r = await fetch(SUPA + '/rest/v1/lives_sessoes?select=id,dono_id,partes&partes=gt.0&fim=lt.' + encodeURIComponent(limite) + '&limit=200', { headers: H });
