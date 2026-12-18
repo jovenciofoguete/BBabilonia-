@@ -103,8 +103,8 @@ async function guardarDesafio(uid, tipo) {
   return d;
 }
 async function tirarDesafio(uid, tipo) {
-  /* 18/12/2026: lê e apaga num só pedido (o desafio só serve uma vez) */
-  const r = await db('passkey_desafios?user_id=eq.' + uid, { method: 'DELETE', headers: { Prefer: 'return=representation' } });
+  const r = await db('passkey_desafios?user_id=eq.' + uid + '&select=*');
+  await db('passkey_desafios?user_id=eq.' + uid, { method: 'DELETE' });
   const d = r && r[0];
   if (!d || d.tipo !== tipo || Date.now() - new Date(d.criado_em).getTime() > VALIDADE_DESAFIO) throw new Error('O pedido expirou. Tente de novo.');
   return d.desafio;
@@ -128,27 +128,18 @@ module.exports = async function handler(req, res) {
 
     const tok = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
     if (!tok) return resp(401, { erro: 'Entre primeiro na conta' });
-    /* 18/12/2026 — mais rápido: o Supabase está a ~0,3 s da Vercel (medido). A confirmação da conta e as leituras fazem-se
-       ao mesmo tempo; as leituras usam o utilizador escrito no token e só contam se a confirmação der o mesmo utilizador. */
-    const pre = jwt(tok), uidPre = String(pre.sub || ''), sid = pre.session_id;
-    if (!/^[0-9a-f-]{36}$/i.test(uidPre) || !sid) return resp(401, { erro: 'Sessão inválida. Entre de novo.' });
-    const leituras = Promise.all([
-      db('passkeys?user_id=eq.' + uidPre + '&rp_id=eq.' + encodeURIComponent(rpId) + '&select=id,public_key,alg,counter'),
-      db('sessoes_2fa?session_id=eq.' + encodeURIComponent(sid) + '&select=session_id'),
-      db('pins_2fa?user_id=eq.' + uidPre + '&select=bloqueado_ate')
-    ]).catch(e => e);
-    const [ur, L] = await Promise.all([fetch(SUPA + '/auth/v1/user', { headers: { apikey: SERV, Authorization: 'Bearer ' + tok } }), leituras]);
+    const ur = await fetch(SUPA + '/auth/v1/user', { headers: { apikey: SERV, Authorization: 'Bearer ' + tok } });
     if (!ur.ok) return resp(401, { erro: 'Sessão expirada. Entre de novo.' });
     const user = await ur.json();
-    const uid = user.id;
-    if (!uid || uid !== uidPre) return resp(401, { erro: 'Sessão inválida. Entre de novo.' });
-    if (L instanceof Error) throw L;
+    const uid = user.id, sid = jwt(tok).session_id;
+    if (!uid || !sid) return resp(401, { erro: 'Sessão inválida. Entre de novo.' });
 
     let b = req.body;
     if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
     b = b || {};
 
-    const minhas = L[0] || [], ver = L[1], pinRow = (L[2] || [])[0];
+    const minhas = await db('passkeys?user_id=eq.' + uid + '&rp_id=eq.' + encodeURIComponent(rpId) + '&select=id,public_key,alg,counter');
+    const ver = await db('sessoes_2fa?session_id=eq.' + sid + '&select=session_id');
     const verificado = !!(ver && ver.length);
 
     if (b.acao === 'estado') return resp(200, { tem: minhas.length, verificado });
@@ -203,14 +194,9 @@ module.exports = async function handler(req, res) {
       const ok = verificarAssinatura(k.public_key, k.alg, Buffer.concat([adBuf, sha256(cd)]), deB64u(b.signature));
       if (!ok) throw new Error('Confirmação inválida');
       if (ad.contador && Number(k.counter) && ad.contador <= Number(k.counter)) throw new Error('Chave copiada ou repetida. Fale com o administrador.');
-      await Promise.all([
-        db('passkeys?id=eq.' + encodeURIComponent(k.id), { method: 'PATCH', body: { counter: ad.contador, usado_em: new Date().toISOString() } }),
-        marcarVerificado(sid, uid)
-      ]);
-      /* 18/12/2026: devolve já o estado do PIN, para o portão abrir o passo 2 sem mais um pedido */
-      const bq = pinRow && pinRow.bloqueado_ate && new Date(pinRow.bloqueado_ate) > new Date()
-        ? (pinRow.bloqueado_ate >= '9999' ? 'sempre' : Math.max(1, Math.ceil((new Date(pinRow.bloqueado_ate) - Date.now()) / 60000))) : null;
-      return resp(200, { ok: true, pin: { tem_pin: !!pinRow, chave_ok: true, verificado: false, bloqueado: bq } });
+      await db('passkeys?id=eq.' + encodeURIComponent(k.id), { method: 'PATCH', body: { counter: ad.contador, usado_em: new Date().toISOString() } });
+      await marcarVerificado(sid, uid);
+      return resp(200, { ok: true });
     }
 
     return resp(400, { erro: 'Ação desconhecida' });

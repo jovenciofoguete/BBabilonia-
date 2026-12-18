@@ -51,11 +51,9 @@ async function alerta(user_id, email, texto) {
   try { await db('alertas_seguranca', { method: 'POST', body: { user_id, email, texto } }); } catch (e) {}
 }
 async function marcarComPin(sid, uid) {
-  await Promise.all([   /* 18/12/2026: as duas ao mesmo tempo */
-    db('sessoes_2fa?on_conflict=session_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
-      body: { session_id: sid, user_id: uid, verificado_em: new Date().toISOString(), com_pin: true } }),
-    db('sessoes_chave?session_id=eq.' + encodeURIComponent(sid), { method: 'DELETE' })
-  ]);
+  await db('sessoes_2fa?on_conflict=session_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
+    body: { session_id: sid, user_id: uid, verificado_em: new Date().toISOString(), com_pin: true } });
+  await db('sessoes_chave?session_id=eq.' + encodeURIComponent(sid), { method: 'DELETE' });
 }
 /* PIN errado: conta a tentativa e bloqueia (15 min; depois para sempre). Devolve [código, resposta]. */
 async function falhou(pinRow, uid, email, tabela) {
@@ -86,52 +84,32 @@ module.exports = async function handler(req, res) {
 
     const tok = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
     if (!tok) return resp(401, { erro: 'Entre primeiro na conta' });
+    const ur = await fetch(SUPA + '/auth/v1/user', { headers: { apikey: SERV, Authorization: 'Bearer ' + tok } });
+    if (!ur.ok) return resp(401, { erro: 'Sessão expirada. Entre de novo.' });
+    const user = await ur.json();
+    const uid = user.id, sid = jwt(tok).session_id, email = String(user.email || '').toLowerCase();
+    if (!uid || !sid) return resp(401, { erro: 'Sessão inválida. Entre de novo.' });
+
     let b = req.body;
     if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
     b = b || {};
 
-    /* 18/12/2026 — mais rápido: o Supabase está a ~0,3 s da Vercel (medido). A confirmação da conta e as leituras
-       fazem-se ao mesmo tempo (as leituras usam o utilizador escrito no token e só contam se a confirmação der o mesmo). */
-    const pre = jwt(tok), uidPre = String(pre.sub || ''), sid = String(pre.session_id || '');
-    if (!/^[0-9a-f-]{36}$/i.test(uidPre) || !sid) return resp(401, { erro: 'Sessão inválida. Entre de novo.' });
-    let rpId = 'bbabilonia.com'; if (!/(^|\.)bbabilonia\.com$/.test(host)) rpId = host;
-    const sidQ = encodeURIComponent(sid);
-    const leituras = Promise.all([
-      db('pins_2fa?user_id=eq.' + uidPre + '&select=*'),
-      db('sessoes_2fa?session_id=eq.' + sidQ + '&com_pin=eq.true&select=session_id'),
-      db('sessoes_chave?session_id=eq.' + sidQ + '&user_id=eq.' + uidPre + '&select=chave_em'),
-      db('passkeys?user_id=eq.' + uidPre + '&rp_id=eq.' + encodeURIComponent(rpId) + '&select=id')
-    ]).catch(e => e);
-    const [ur, L] = await Promise.all([fetch(SUPA + '/auth/v1/user', { headers: { apikey: SERV, Authorization: 'Bearer ' + tok } }), leituras]);
-    if (!ur.ok) return resp(401, { erro: 'Sessão expirada. Entre de novo.' });
-    const user = await ur.json();
-    const uid = user.id, email = String(user.email || '').toLowerCase();
-    if (!uid || uid !== uidPre) return resp(401, { erro: 'Sessão inválida. Entre de novo.' });
-    if (L instanceof Error) throw L;
-    const [pinLista, verLista0, chLista0, chaves] = L;
-
-    /* 13/11/2026: trancar o painel ao sair dele: esta sessão deixa de estar verificada e volta a pedir a impressão digital e o PIN.
-       (18/12/2026) devolve logo o estado, para o portão não ter de o pedir outra vez */
+    /* 13/11/2026: trancar o painel do dono ao sair dele (voltar, fechar, outro site, 15 min parado):
+       esta sessão deixa de estar verificada e volta a pedir a impressão digital e o PIN */
     if (b.acao === 'trancar') {
-      await Promise.all([
-        db('sessoes_2fa?session_id=eq.' + sidQ, { method: 'DELETE' }),
-        db('sessoes_chave?session_id=eq.' + sidQ, { method: 'DELETE' })
-      ]);
-      const pRow = (pinLista || [])[0];
-      const bq = pRow && pRow.bloqueado_ate && new Date(pRow.bloqueado_ate) > new Date()
-        ? (pRow.bloqueado_ate >= '9999' ? 'sempre' : minutosAte(pRow.bloqueado_ate)) : null;
-      return resp(200, { ok: true, tem_pin: !!pRow, chave_ok: false, verificado: false, bloqueado: bq, tem_chave: (chaves || []).length });
+      await db('sessoes_2fa?session_id=eq.' + encodeURIComponent(sid), { method: 'DELETE' });
+      await db('sessoes_chave?session_id=eq.' + encodeURIComponent(sid), { method: 'DELETE' });
+      return resp(200, { ok: true });
     }
-    const verLista = verLista0, chLista = chLista0;
 
-    const [pinRow] = pinLista || [];
-    const [ver] = verLista || [];
-    const [ch] = chLista || [];
+    const [pinRow] = (await db('pins_2fa?user_id=eq.' + uid + '&select=*')) || [];
+    const [ver] = (await db('sessoes_2fa?session_id=eq.' + encodeURIComponent(sid) + '&com_pin=eq.true&select=session_id')) || [];
+    const [ch] = (await db('sessoes_chave?session_id=eq.' + encodeURIComponent(sid) + '&user_id=eq.' + uid + '&select=chave_em')) || [];
     const chaveOk = !!(ch && Date.now() - new Date(ch.chave_em).getTime() < JANELA_CHAVE);
     const bloqueado = pinRow && pinRow.bloqueado_ate && new Date(pinRow.bloqueado_ate) > new Date()
       ? (pinRow.bloqueado_ate >= '9999' ? 'sempre' : minutosAte(pinRow.bloqueado_ate)) : null;
 
-    if (b.acao === 'estado') return resp(200, { tem_pin: !!pinRow, chave_ok: chaveOk, verificado: !!ver, bloqueado, tem_chave: (chaves || []).length });
+    if (b.acao === 'estado') return resp(200, { tem_pin: !!pinRow, chave_ok: chaveOk, verificado: !!ver, bloqueado });
 
     /* 07/12/2026: FORNECEDOR (suppliers) — PIN de pagamentos DIFERENTE do PIN de entrada, criado num só campo.
        Pedido ao abrir "Meios para receber" na 1.ª vez e ao guardar mudanças. Só o dono da loja (os funcionários não).
