@@ -5,6 +5,11 @@
   var SUPABASE_URL = 'https://dsfoqoeawvjafypycldz.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0';
   var aCorrer = false, deNovo = false, espera = null;
+  /* (18/12/2026) enquanto se escreve num campo de texto, o trabalho de fundo espera (as letras não atrasam); volta 1,5 s depois de parar */
+  var __bbTecla = 0;
+  function __bbEhTexto(t) { return t && (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && !/^(checkbox|radio|file|button|submit|color|range)$/i.test(t.type || "")) || t.isContentEditable); }
+  ["keydown", "input", "compositionupdate"].forEach(function (n) { document.addEventListener(n, function (e) { if (__bbEhTexto(e.target)) __bbTecla = Date.now(); }, true); });
+  function escrevendo() { return Date.now() - __bbTecla < 1500; }
 
   function cab(extra) { var h = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }; for (var k in extra) h[k] = extra[k]; return h; }
   var fetchOriginal = window.fetch.bind(window);
@@ -89,6 +94,7 @@
 
   var pedidoTudo = false;
   function indexar() {
+    if (escrevendo()) { agendar(2000); return; }
     if (aCorrer) { deNovo = true; return; }
     aCorrer = true;
     var tudo = pedidoTudo; pedidoTudo = false;

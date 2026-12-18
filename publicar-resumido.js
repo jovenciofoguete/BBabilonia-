@@ -457,8 +457,13 @@
     try { topo(); linha(); moedaCurta(); taxaNoSitio(); pq(); categoria(); midia(); notaCor(); stock(); verModo(); regEsconder(); escreverOutra(); } catch (e) {}
   }
   arrumar();
-  var n = 0, t = setInterval(function () { arrumar(); if (++n > 120) clearInterval(t); }, 250);
+  /* (18/12/2026) enquanto se escreve num campo de texto, o trabalho de fundo espera (as letras não atrasam); volta 1,5 s depois de parar */
+  var __bbTecla = 0;
+  function __bbEhTexto(t) { return t && (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && !/^(checkbox|radio|file|button|submit|color|range)$/i.test(t.type || "")) || t.isContentEditable); }
+  ["keydown", "input", "compositionupdate"].forEach(function (n) { document.addEventListener(n, function (e) { if (__bbEhTexto(e.target)) __bbTecla = Date.now(); }, true); });
+  function escrevendo() { return Date.now() - __bbTecla < 1500; }
+  var n = 0, t = setInterval(function () { if (escrevendo()) return; arrumar(); if (++n > 120) clearInterval(t); }, 250);
   var ts0 = $("ts"); if (ts0) new MutationObserver(function () { stock(); }).observe(ts0, { childList: true, subtree: true });
   if ($("cat")) $("cat").addEventListener("change", function () { setTimeout(verModo, 0); });
-  setInterval(function () { try { verModo(); regEsconder(); escreverOutra(); pq(); notaCor(); divisoes(); } catch (e) {} }, 400);
+  setInterval(function () { if (escrevendo()) return; try { verModo(); regEsconder(); escreverOutra(); pq(); notaCor(); divisoes(); } catch (e) {} }, 400);
 })();
