@@ -115,11 +115,7 @@ function vigiar(){
  if(!x&&aberto&&!gerir)fechar(faltaAntes);
  faltaAntes=x;
 }
-/* 18/12/2026 — o painel só começa a carregar DEPOIS da verificação em 2 passos: carregado por baixo, prendia o telemóvel
-   (o campo do PIN deixava de responder durante uns segundos) e voltava a carregar no fim de qualquer forma */
-function carregarF(u){if(falta()){f.__esp=u;return}f.src=u}
-function soltarF(){if(!f.__esp)return false;var u=f.__esp;f.__esp=null;f.src=u;return true}
-function fechar(recarregar){aberto=false;gerir=false;cx.classList.add('hide');f.style.visibility='visible';if(soltarF())recarregar=false;if(recarregar)try{if(f.contentWindow.location.href==='about:blank'){if(f.src)f.src=f.src}else f.contentWindow.location.reload()}catch(e){f.src=f.src};if(window.__bbSub)try{var gw=window.__bbSub.contentWindow;if(gw.location.href!=='about:blank')gw.location.reload()}catch(e){}}
+function fechar(recarregar){aberto=false;gerir=false;cx.classList.add('hide');f.style.visibility='visible';if(recarregar)try{if(f.contentWindow.location.href==='about:blank'){if(f.src)f.src=f.src}else f.contentWindow.location.reload()}catch(e){f.src=f.src};if(window.__bbSub)try{var gw=window.__bbSub.contentWindow;if(gw.location.href!=='about:blank')gw.location.reload()}catch(e){}}
 function mascarar(e){e=String(e||'');var p=e.split('@');if(p.length<2)return e;var l=p[0];return(l.length>3?l.slice(0,3):l.slice(0,1))+'•••@'+p[1]}
 function cartaoConta(){var s=sessao();if(!s)return'';var d=dados(s.tok),um=d.user_metadata||{},em=d.email||'',nome=um.nome||um.name||um.full_name||'';var tit=nome||mascarar(em);if(!tit)return'';
  return'<div class="ccard"><div class="av">'+esc(tit.charAt(0).toUpperCase())+'</div><div><b>'+esc(tit)+'</b>'+(nome&&em?'<small>'+esc(mascarar(em))+'</small>':'')+'</div></div>'}
@@ -394,7 +390,7 @@ async function sair(){
  usarEmail=true;simPin=false;
  try{var s=sessao();if(s){tirarOkG(s.sid);fetch('/api/pin-2fa',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.tok},body:'{"acao":"trancar"}'}).catch(function(){})}}catch(e){}
  try{if(modo()==='atd')sessionStorage.removeItem('bb-atd');else localStorage.removeItem(KEYSB)}catch(e){}
- aberto=false;faltaAntes=false;cx.classList.add('hide');f.style.visibility='visible';if(!soltarF())try{if(f.contentWindow.location.href==='about:blank'){if(f.src)f.src=f.src}else f.contentWindow.location.reload()}catch(e){f.src=f.src};if(window.__bbSub)try{var gw=window.__bbSub.contentWindow;if(gw.location.href!=='about:blank')gw.location.reload()}catch(e){}}
+ aberto=false;faltaAntes=false;cx.classList.add('hide');f.style.visibility='visible';try{if(f.contentWindow.location.href==='about:blank'){if(f.src)f.src=f.src}else f.contentWindow.location.reload()}catch(e){f.src=f.src};if(window.__bbSub)try{var gw=window.__bbSub.contentWindow;if(gw.location.href!=='about:blank')gw.location.reload()}catch(e){}}
 
 f.addEventListener('load',function(){
  try{var w=f.contentWindow,u=w.location.pathname+w.location.search+w.location.hash;
@@ -533,9 +529,9 @@ if(FORN&&window.navigation&&history.replaceState){
    if(vinda&&c&&c.index>0&&es[0]){navigation.traverseTo(es[0].key).finished.then(sai,sai);return}}catch(e){}
   sai();
  };
- carregarF(iniF);
+ f.src=iniF;
 }else
-carregarF(location.pathname+location.search+location.hash);
+f.src=location.pathname+location.search+location.hash;
 
 setInterval(function(){var s=sessao();if(aberto&&s&&s.sid!==aVer){aberto=false}vigiar()},1000);
 })();

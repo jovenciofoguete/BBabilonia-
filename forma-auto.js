@@ -54,6 +54,29 @@
   }
   async function esperarLivre() { while (!livre()) await pausa(1500); }
 
+  /* 18/12/2026 — o analisador trabalha num "trabalhador" à parte (Web Worker), fora do ecrã: o telemóvel não prende nunca.
+     Só nos navegadores antigos sem isso é que volta ao modo antigo (com as pausas acima). */
+  var TRAB = (function () { try { return !!(window.Worker && window.OffscreenCanvas && window.createImageBitmap); } catch (e) { return false; } })();
+  var trab = null, espera = {};
+  function trabalhador() {
+    if (!trab) {
+      trab = new Worker("forma-trabalhador.js?v=1");
+      trab.onmessage = function (ev) { var r = ev.data || {}, f = espera[r.id]; if (f) { delete espera[r.id]; f(r); } };
+      trab.onerror = function () { Object.keys(espera).forEach(function (k) { espera[k]({ erro: "trabalhador" }); delete espera[k]; }); trab = null; TRAB = false; };
+    }
+    return trab;
+  }
+  function analisarFora(id, fotos) { return new Promise(function (ok) { espera[id] = ok; trabalhador().postMessage({ id: id, fotos: fotos }); }); }
+  function semPortao() { try { if (window.top !== window) { var cx = window.top.document.getElementById("cx"); if (cx && !cx.classList.contains("hide")) return false; } } catch (e) {} return !document.hidden; }
+  function fotosDe(prod) {
+    var lista = [], juntar = function (u) { if (typeof u === "string" && u.indexOf("http") === 0 && lista.indexOf(u) < 0) lista.push(u); };
+    juntar(prod.image_url);
+    var imgs = prod.images;
+    if (typeof imgs === "string") { try { imgs = JSON.parse(imgs); } catch (e) { imgs = [imgs]; } }
+    if (Array.isArray(imgs)) imgs.forEach(function (it) { juntar(typeof it === "string" ? it : (it && (it.url || it.foto || it.image || it.src))); });
+    return lista.slice(0, 3);
+  }
+
   var ocupado = false;
   async function preparar() {
     if (ocupado || !sessao()) return; ocupado = true;
@@ -64,6 +87,19 @@
         var fh = falhados();
         lista = lista.filter(function (p) { return p && p.id && !fh[p.id]; });
         if (!lista.length) return;
+        if (TRAB) {
+          var feitosT = 0;
+          for (var t = 0; t < lista.length; t++) {
+            while (!semPortao()) await pausa(1500);              /* não gasta a rede enquanto se põe o PIN */
+            var pt = lista[t], rt = await analisarFora(String(pt.id), fotosDe(pt));
+            if (rt.erro === "trabalhador") break;                /* sem trabalhador: segue no modo antigo abaixo */
+            if (rt.erro) return;
+            if (!rt.formas || !rt.formas.length) { marcarFalhou(pt.id); continue; }
+            var okT = await rpc("forma_guardar_auto", { p_id: String(pt.id), p_forma: rt.formas });
+            if (okT === true) feitosT++; else marcarFalhou(pt.id);
+          }
+          if (TRAB) { if (lista.length < 20 || !feitosT) return; continue; }
+        }
         await esperarLivre();
         if (!window.tf) await script("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js");
         if (!window.mobilenet) await script("https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js");
