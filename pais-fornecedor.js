@@ -17,15 +17,15 @@
   css.textContent =
     "#grelha .card .cores,#grelha .card .in .mo{display:none!important}" +
     "#grelha a.card:not(.bbx-ok) .info,#grelha a.card:not(.bbx-ok) .in{visibility:hidden}" +
-    ".bbx-seta{display:inline-block!important;background:#facc15;color:#111!important;font-family:system-ui,sans-serif!important;font-weight:900!important;font-size:11.5px!important;line-height:1.3;padding:2px 14px 2px 6px;border-radius:4px 0 0 4px;margin-top:3px;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,0 100%)}" +
-    ".bbx-old{display:block;color:#111;font-family:system-ui,sans-serif;font-size:13.5px;font-weight:700;text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:#111;margin-top:2px;line-height:1.2}" +
-    ".bbx-novo{color:#dc2626!important;font-weight:800!important;display:block!important}" +
-    ".bbx-tag{display:block;margin-top:4px;background:#dc2626;color:#fff;border-radius:6px;padding:3px 6px;font:900 10.5px system-ui,sans-serif;letter-spacing:.3px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    ".bbx-seta{display:inline-block!important;background:#facc15;color:#111!important;font-family:system-ui,sans-serif!important;font-weight:900!important;font-size:14.5px!important;line-height:1.3;padding:3px 16px 3px 7px;border-radius:4px 0 0 4px;margin-top:4px;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,0 100%)}" +
+    ".bbx-old{display:block;color:#111;font-family:system-ui,sans-serif;font-size:14.5px;font-weight:700;margin-top:4px;line-height:1.25}" +
+    ".bbx-old u{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:#111}.bbx-lb{font-size:11px;font-weight:700;color:#374151;margin-right:5px;text-decoration:none}.bbx-novo{color:#dc2626!important;font-weight:800!important;display:block!important;font-size:15.5px!important;line-height:1.25}" +
+    ".bbx-tag{display:block;margin-top:4px;background:#dc2626;color:#fff;border-radius:6px;padding:3px 6px;font:900 11.5px system-ui,sans-serif;letter-spacing:.3px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
     ".bbx-tag i{font-style:normal;background:#fff;color:#dc2626;border-radius:4px;padding:0 4px;margin-left:4px}" +
-    "#grelha .card h2,#grelha .card h3{font-size:16px!important;font-weight:800!important;color:#111!important}" +
-    ".bbx{font-family:system-ui,sans-serif}.bbx .pf{display:block;font-size:14px;font-weight:700;color:#111;margin-top:4px;line-height:1.3}" +
-    ".bbx-moq{font-size:14px;font-weight:700;color:#111;margin-top:2px}.bbx-moq b{color:#111}" +
-    ".bbx-st{font-size:14px;font-weight:700;color:#f59e0b;margin-top:2px;letter-spacing:1px}.bbx-st span{color:#374151;font-size:13px;letter-spacing:0;margin-left:3px}" +
+    "#grelha .card h2,#grelha .card h3{font-size:17px!important;font-weight:800!important;color:#111!important}" +
+    ".bbx{font-family:system-ui,sans-serif}.bbx .pf{display:block;font-size:15px;font-weight:700;color:#111;margin-top:4px;line-height:1.3}" +
+    ".bbx-moq{font-size:15px;font-weight:700;color:#111;margin-top:2px}.bbx-moq b{color:#111}" +
+    ".bbx-st{white-space:nowrap;overflow:hidden;font-size:13.5px;font-weight:700;color:#f59e0b;margin-top:2px;letter-spacing:1px}.bbx-st span{color:#374151;font-size:12px;letter-spacing:0;margin-left:3px}" +
     ".bbx-acc{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #f1f5f9;margin-top:6px;padding:5px 14px 0 2px}" +
     ".bbx-acc button{border:0;background:none;padding:3px 0;font:700 12.5px system-ui,sans-serif;color:#374151;cursor:pointer;-webkit-tap-highlight-color:transparent}" +
     ".bbx-acc button.on{color:#dc2626}.bbx-acc button svg{display:block}" +
@@ -84,7 +84,8 @@
       var pr = a.querySelector(".preco, .pr"); if (!pr) return;
       var depois = pr;
       if (temDesc(x)) {
-        var s = d.createElement("span"); s.className = "bbx-old"; s.textContent = conv(x.desc_antes, x.currency);
+        var s = d.createElement("span"); s.className = "bbx-old"; s.innerHTML = '<small class="bbx-lb">Antes</small><u>' + esc(conv(x.desc_antes, x.currency)) + "</u>";
+        var ag = d.createElement("small"); ag.className = "bbx-lb"; ag.textContent = "Agora"; pr.insertBefore(ag, pr.firstChild);
         pr.insertBefore(s, pr.firstChild); pr.classList.add("bbx-novo");
         var tg = d.createElement("span"); tg.className = "bbx-tag"; tg.innerHTML = esc(x.desc_nome || "DESCONTO") + "<i>−" + num(x.desc_pct) + "%</i>";
         pr.insertAdjacentElement("afterend", tg); depois = tg;
@@ -93,7 +94,7 @@
       w.innerHTML = (c ? '<span class="pf" title="Loja de ' + esc(nomePais(c)) + '">' + bandeira(c) + " " + esc(nomePais(c)) + "</span>" : "") + '<div class="bbx-moq">MOQ: <b>' + (Number(x.moq) > 1 ? Math.floor(Number(x.moq)) : 1) + "</b></div>" + estrelas(x);
       var ac = d.createElement("div"); ac.className = "bbx-acc"; ac.innerHTML = '<button type="button" class="' + (x.eu ? "on" : "") + '" data-bbx-gosto="' + esc(id) + '">' + coracao(x.eu) + " " + (Number(x.gostos) || 0) + '</button>' +
         '<button type="button" aria-label="Partilhar" title="Partilhar" data-bbx-part="' + esc(id) + '"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M14 4.5v4.1C7.6 9.3 4.2 13.2 3 19.5c2.4-3.4 5.8-5 11-5v4.2l7-7.1-7-7.1z"/></svg></button>';
-      depois.insertAdjacentElement("afterend", w);
+      pr.insertAdjacentElement("beforebegin", w);
       pr.parentNode.appendChild(ac);
     });
     /* ❤️ e a seta ficam sempre na última linha do cartão (depois do MOQ e do resto) */

@@ -262,6 +262,9 @@ function desenhar(){
       const texto = semAcento(nomeDe(p) + " " + caminhoCat(p.category_id) + " " + (p.description || p.descricao || ""));
       return palavras.every(w => texto.includes(w));
     });
+    /* (18/12/2026) primeiro os que têm as palavras no nome; depois os que só as têm na descrição ou na categoria */
+    const noNome = p => { const n = semAcento(nomeDe(p)); return palavras.every(w => n.includes(w)) ? 0 : 1; };
+    lista = lista.map((p, i) => [p, i]).sort((a, b) => (noNome(a[0]) - noNome(b[0])) || (a[1] - b[1])).map(x => x[0]);
   }
   const cat = categorias.find(c => c.id === catAtual);
   $("tituloLista").textContent = termo ? `Resultados para "${termo}"` : (cat ? nomeDe(cat) : "Novidades");
