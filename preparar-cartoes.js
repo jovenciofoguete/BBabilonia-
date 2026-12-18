@@ -1,4 +1,4 @@
-/* preparar-cartoes.js — BBabilônia (17/12/2026; 18/12/2026 espera pelo fim do PIN)
+/* preparar-cartoes.js — BBabilônia (17/12/2026)
    Ao entrar no painel do fornecedor e no Meu Babilônia, as páginas de todos os cartões (e os ficheiros que elas usam)
    ficam carregadas logo por trás, para abrirem sem esperar quando se toca no cartão. Não muda nada no ecrã. */
 (function () {
@@ -36,10 +36,7 @@
       })(x[0], x[1]);
     }
   }
-  /* 18/12/2026: não gasta a rede enquanto aparece a verificação em 2 passos (PIN) por cima: tenta outra vez daqui a 2 s */
-  function portaoAberto() { try { if (window.top !== window) { var cx = window.top.document.getElementById("cx"); return !!(cx && !cx.classList.contains("hide")); } } catch (e) {} return false; }
   function varrer() {
-    if (portaoAberto()) { setTimeout(depois, 2000); return; }
     var as = d.querySelectorAll("a[href]");
     for (var i = 0; i < as.length; i++) {
       var h = as[i].getAttribute("href") || ""; if (!h || h.charAt(0) === "#" || /^(javascript|mailto|tel):/i.test(h)) continue;

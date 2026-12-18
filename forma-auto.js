@@ -33,8 +33,10 @@
 
   /* 18/12/2026 — o analisador é pesado: só trabalha quando o telemóvel está livre.
      Nunca enquanto aparece a verificação em 2 passos (PIN) por cima, nem enquanto a pessoa toca ou escreve (pára 8 segundos). */
-  var mexeu = 0;
-  function ouvir(d) { ["touchstart", "pointerdown", "keydown", "input", "scroll", "wheel"].forEach(function (n) { try { d.addEventListener(n, function () { mexeu = Date.now(); }, { passive: true, capture: true }); } catch (e) {} }); }
+  var mexeu = Date.now();                                       /* abrir a página conta como mexer */
+  function ouvir(d) { ["touchstart", "pointerdown", "keydown", "input", "scroll", "wheel"].forEach(function (n) { try { d.addEventListener(n, function () { mexeu = Date.now(); parar(); }, { passive: true, capture: true }); } catch (e) {} }); }
+  /* 18/12/2026 — tocar no ecrã pára logo o analisador (o trabalhador é fechado na hora); volta só depois de 1 minuto sem tocar */
+  function parar() { if (!trab) return; try { trab.terminate(); } catch (e) {} trab = null; Object.keys(espera).forEach(function (k) { var f = espera[k]; delete espera[k]; f({ erro: "parado" }); }); }
   ouvir(document);
   try { if (window.top !== window) ouvir(window.top.document); } catch (e) {}
   function livre() {
@@ -56,8 +58,8 @@
 
   /* 18/12/2026 — o analisador trabalha num "trabalhador" à parte (Web Worker), fora do ecrã: o telemóvel não prende nunca.
      Só nos navegadores antigos sem isso é que volta ao modo antigo (com as pausas acima). */
-  var TRAB = (function () { try { return !!(window.Worker && window.OffscreenCanvas && window.createImageBitmap); } catch (e) { return false; } })();
   var trab = null, espera = {};
+  var TRAB = (function () { try { return !!(window.Worker && window.OffscreenCanvas && window.createImageBitmap); } catch (e) { return false; } })();
   function trabalhador() {
     if (!trab) {
       trab = new Worker("forma-trabalhador.js?v=1");
@@ -90,8 +92,9 @@
         if (TRAB) {
           var feitosT = 0;
           for (var t = 0; t < lista.length; t++) {
-            while (!semPortao()) await pausa(1500);              /* não gasta a rede enquanto se põe o PIN */
+            while (!semPortao() || Date.now() - mexeu < 60000) await pausa(2000);   /* só com o telemóvel parado há 1 minuto */
             var pt = lista[t], rt = await analisarFora(String(pt.id), fotosDe(pt));
+            if (rt.erro === "parado") { t--; continue; }          /* tocou no ecrã: volta a esperar e repete este produto */
             if (rt.erro === "trabalhador") break;                /* sem trabalhador: segue no modo antigo abaixo */
             if (rt.erro) return;
             if (!rt.formas || !rt.formas.length) { marcarFalhou(pt.id); continue; }
