@@ -46,7 +46,7 @@ input:focus{outline:none;border-color:#111}
 var SB='https://dsfoqoeawvjafypycldz.supabase.co',KEY='sb_publishable_BN4NiVcDab9CqdTY_odgDA_uUOhjja0',SK='sb-dsfoqoeawvjafypycldz-auth-token';
 function $(i){return document.getElementById(i)}
 var MODO='ent',DONO='jovenciofoguete1904@gmail.com';
-function voltar(){var v='';try{v=new URLSearchParams(location.search).get('voltar')||''}catch(e){var m=/[?&]voltar=([^&]*)/.exec(location.search);v=m?decodeURIComponent(m[1]):''}return /^\/(?!\/)/.test(v)&&!/^\/entrar\.html/.test(v)?v:'/index.html'}
+function voltar(){var v='';try{v=new URLSearchParams(location.search).get('voltar')||''}catch(e){var m=/[?&]voltar=([^&]*)/.exec(location.search);v=m?decodeURIComponent(m[1]):''}return /^\/(?![\/\\])/.test(v)&&!/[\\\x00-\x1f]/.test(v)&&!/^\/entrar\.html/.test(v)?v:'/index.html'}
 function modo(m){MODO=m;$('tEnt').className=m==='ent'?'on':'';$('tCri').className=m==='cri'?'on':'';
  $('cfB').className=m==='cri'?'':'hide';$('esq').className=m==='cri'?'esq hide':'esq';$('ok').textContent=m==='cri'?'Criar conta':'Entrar';
  $('pw').setAttribute('autocomplete',m==='cri'?'new-password':'current-password');$('msg').textContent='';$('msg').className='msg'}
