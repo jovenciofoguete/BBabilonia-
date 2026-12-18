@@ -179,6 +179,23 @@
     var leg = (s.match(/[\x20-\x7E -ɏ一-鿿]/g) || []).length;
     return leg / s.length >= 0.85;
   }
+  /* (18/12/2026) a leitura do QR passa para fora do ecrã (worker): antes bloqueava o telemóvel 10 a 16 s e congelava o PIN, o painel e os cartões */
+  var QRW = null;
+  function qrLer(im) {
+    return new Promise(function (ok) {
+      try {
+        if (!window.Worker || !window.Blob || !window.URL) throw 0;
+        if (!QRW) {
+          var src = "importScripts(" + JSON.stringify(JSQR) + ");onmessage=function(e){var d=e.data,q=null;try{q=self.jsQR(new Uint8ClampedArray(d.b),d.w,d.h,{inversionAttempts:'attemptBoth'});}catch(x){}postMessage(q?{data:q.data,location:q.location}:null);};";
+          QRW = new Worker(URL.createObjectURL(new Blob([src], { type: 'application/javascript' })));
+        }
+        var w = QRW, fim = setTimeout(function () { try { w.terminate(); } catch (x) {} if (QRW === w) QRW = null; ok(null); }, 25000);
+        w.onmessage = function (e) { clearTimeout(fim); ok(e.data); };
+        w.onerror = function () { clearTimeout(fim); try { w.terminate(); } catch (x) {} if (QRW === w) QRW = null; ok(undefined); };
+        w.postMessage({ b: im.data.buffer, w: im.width, h: im.height }, [im.data.buffer]);
+      } catch (e) { ok(undefined); }
+    });
+  }
   async function caixasQR(c) {
     var caixas = [];
     if (window.BarcodeDetector) {
@@ -191,13 +208,20 @@
     try { await carregar(JSQR, function () { return typeof window.jsQR === 'function'; }); } catch (e) { return caixas; }
     var W = c.width, H = c.height, ctx = c.getContext('2d');
     var areas = [[0, 0, W, H], [0, 0, W >> 1, H >> 1], [W >> 1, 0, W - (W >> 1), H >> 1], [0, H >> 1, W >> 1, H - (H >> 1)], [W >> 1, H >> 1, W - (W >> 1), H - (H >> 1)]];
-    areas.forEach(function (a) {
-      var im = ctx.getImageData(a[0], a[1], a[2], a[3]);
-      var q = window.jsQR(im.data, im.width, im.height, { inversionAttempts: 'attemptBoth' });
-      if (!q || !qrValido(q.data) || !q.location) return;
+    for (var ai = 0; ai < areas.length; ai++) {
+      var a = areas[ai];
+      await new Promise(function (ok) { setTimeout(ok, 0); });      /* entre cada leitura deixa passar os toques */
+      var s = Math.min(1, 900 / Math.max(a[2], a[3])), im;           /* lê uma cópia com no máximo 900 px (era a foto inteira, até 2400 px) */
+      if (s < 1) {
+        var t = document.createElement('canvas'); t.width = Math.max(1, Math.round(a[2] * s)); t.height = Math.max(1, Math.round(a[3] * s));
+        var tx = t.getContext('2d'); tx.drawImage(c, a[0], a[1], a[2], a[3], 0, 0, t.width, t.height); im = tx.getImageData(0, 0, t.width, t.height);
+      } else im = ctx.getImageData(a[0], a[1], a[2], a[3]);
+      var iw = im.width, ih = im.height, q = await qrLer(im);
+      if (q === undefined) { var im2 = s < 1 ? tx.getImageData(0, 0, iw, ih) : ctx.getImageData(a[0], a[1], a[2], a[3]); q = window.jsQR(im2.data, iw, ih, { inversionAttempts: 'attemptBoth' }); }   /* sem worker: lê aqui mesmo */
+      if (!q || !qrValido(q.data) || !q.location) continue;
       var L = q.location, xs = [L.topLeftCorner.x, L.topRightCorner.x, L.bottomLeftCorner.x, L.bottomRightCorner.x], ys = [L.topLeftCorner.y, L.topRightCorner.y, L.bottomLeftCorner.y, L.bottomRightCorner.y];
-      caixas.push({ x0: a[0] + Math.min.apply(0, xs), y0: a[1] + Math.min.apply(0, ys), x1: a[0] + Math.max.apply(0, xs), y1: a[1] + Math.max.apply(0, ys), t: 'qr' });
-    });
+      caixas.push({ x0: a[0] + Math.min.apply(0, xs) / s, y0: a[1] + Math.min.apply(0, ys) / s, x1: a[0] + Math.max.apply(0, xs) / s, y1: a[1] + Math.max.apply(0, ys) / s, t: 'qr' });
+    }
     return caixas;
   }
 
