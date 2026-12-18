@@ -36,7 +36,7 @@ $("qAdm").oninput = desenharAdmin;
 $("admLista").onclick = async function (e) {
   var t = e.target.closest("button"); if (!t) return;
   try {
-    if (t.hasAttribute("data-doc")) { var w = window.open("", "_blank"); var u = await linkDoc(t.getAttribute("data-doc")); if (w) w.location = u; else location.href = u; return; }
+    if (t.hasAttribute("data-doc")) { var w = window.open("", "_blank"); if (w) { try { w.opener = null; } catch (e) {} } var u = await linkDoc(t.getAttribute("data-doc")); if (w) w.location = u; else location.href = u; return; }
     var id = t.getAttribute("data-ok") || t.getAttribute("data-rej"), corpo;
     if (t.hasAttribute("data-ok")) { if (!confirm("Confirma que os dados batem certo com o comprovativo?")) return; corpo = { estado: "confirmada", motivo: null }; }
     else { var mo = prompt("Motivo da rejeição (o fornecedor vai ver):"); if (!mo) return; corpo = { estado: "rejeitada", motivo: mo.trim() }; }

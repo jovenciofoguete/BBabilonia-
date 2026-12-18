@@ -168,8 +168,8 @@ async function acao(b){
 document.addEventListener('click',async function(ev){
  var b=ev.target.closest('[data-ac]');if(b){acao(b);return}
  var f=ev.target.closest('[data-f]');if(!f)return;
- var u=f.getAttribute('data-f');if(/^https?:/i.test(u)){window.open(u,'_blank');return}
- var r=await sb.storage.from(f.getAttribute('data-bk')||'documentos-validade').createSignedUrl(u,600);if(r.error){alert(r.error.message);return}window.open(r.data.signedUrl,'_blank');
+ var u=f.getAttribute('data-f');if(/^https?:/i.test(u)){window.open(u,'_blank','noopener');return}
+ var r=await sb.storage.from(f.getAttribute('data-bk')||'documentos-validade').createSignedUrl(u,600);if(r.error){alert(r.error.message);return}window.open(r.data.signedUrl,'_blank','noopener');
 });
 setInterval(function(){if(!document.hidden&&!$('vApp').classList.contains('hide'))carregarEnt()},15000);
 $('add').onclick=async function(){

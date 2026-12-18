@@ -73,13 +73,14 @@ function ligar(){
  document.querySelectorAll('.av').forEach(function(el){el.onclick=async function(){
   var a=avisos[+el.getAttribute('data-i')];
   if(!a.lido)await sb.from('avisos').update({lido:true}).eq('id',a.id);
-  if(a.link)location.href=a.link;else carregar();
+  if(a.link&&linkSeguro(a.link))location.href=a.link;else carregar();
  }});
 }
 /* (10/12/2026) as mensagens do chat já têm o seu número em "Chat": aqui não aparecem nem contam. */
 /* (06/12/2026) cada coisa no seu painel: nos Avisos não aparecem mensagens nem pedidos um a um.
    Fica só um aviso "💬 Novas mensagens (N)" que abre o painel de mensagens e um "🧾 Pedidos (N)" que abre o painel de pedidos;
    os outros avisos (ex.: da BBabilônia) aparecem cada um com o seu nome. */
+function linkSeguro(l){try{var u=new URL(String(l),location.href);return /^https?:$/.test(u.protocol)&&(u.origin===location.origin||/(^|\.)bbabilonia\.com$/.test(u.hostname))}catch(e){return false}}
 function eMsg(a){return /^\s*(💬\s*)?nova mensagem/i.test(a.titulo||'')||/(^|\/)(chat|chat-novo|chat-novo2|conversas)\.html/i.test(a.link||'')}
 function ePed(a){var t=(a.titulo||'')+' '+(a.texto||'');return (window.BBPastas&&BBPastas.pedidoDe(a))||/pedido|encomenda|pagamento|\bpago\b|reembolso|cancelad|envio|enviad|entreg|rastre|disputa/i.test(t)||/^(pedidos|rastreio|checkout|pagar)/i.test(a.link||'')}
 /* os avisos por ler quando a página abriu continuam a contar até tocar (o sino marca todos como vistos ao abrir os Avisos) */

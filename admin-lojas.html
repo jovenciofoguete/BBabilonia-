@@ -184,7 +184,7 @@ function desenharLoja(l){
     const s=document.createElement('span');s.textContent=TIPOS[x.tipo]||x.tipo||'Documento';
     const b=document.createElement('button');b.textContent='Ver';
     b.onclick=async()=>{
-      const w=window.open('','_blank');
+      const w=window.open('','_blank');if(w){try{w.opener=null}catch(e){}}
       const u=await sb.storage.from('documentos-loja').createSignedUrl(x.ficheiro,300);
       if(u.error){if(w)w.close();return msg('Erro: '+u.error.message)}
       if(w)w.location.href=u.data.signedUrl;else location.href=u.data.signedUrl;
