@@ -695,11 +695,5 @@
     {
       "handle": "filesystem"
     }
-  ],
-  "crons": [
-    {
-      "path": "/api/limpar-lives",
-      "schedule": "0 1 * * *"
-    }
   ]
 }
