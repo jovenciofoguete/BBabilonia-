@@ -70,19 +70,22 @@
     return SB + "/storage/v1/object/public/" + balde + "/" + caminho;
   }
   async function verificarFoto(url) {
+    var P0 = Date.now(), P1, P2, P3 = 0, P4 = 0;   /* (18/12/2026) só mede o tempo de cada passo no registo escondido */
     var r; try { r = await fetch(url, { cache: "no-store" }); } catch (e) { return { erro: 1 }; }
     if (!r.ok) return { ok: true };                 /* foto já não existe: não há nada para mostrar */
-    var f = await paraFicheiro(await r.blob(), "foto");
+    var bl = await r.blob(); P1 = Date.now();
+    var f = await paraFicheiro(bl, "foto");
     if (!f) return { ok: false, motivo: "Formato de foto não suportado. Use JPG, PNG ou WEBP." };
-    var nova = null;
+    var nova = null; P2 = Date.now();
     if (window.BBDesfocar) {
-      var dz = await window.BBDesfocar.ficheiro(f);
+      var dz = await window.BBDesfocar.ficheiro(f); P3 = Date.now();
       if (dz && dz.mudou) {
-        nova = await enviarFoto(url, dz.file);
+        nova = await enviarFoto(url, dz.file); P4 = Date.now();
         if (!nova) return { erro: 1 };            /* sem internet: tenta mais tarde */
         f = dz.file;
       }
     }
+    try { L("verif:passos", "foto", "baixar " + (P1 - P0) + " · abrir " + (P2 - P1) + " · procurar contactos " + (P3 ? P3 - P2 : 0) + " · enviar " + (P4 ? P4 - P3 : 0) + " · " + Math.round((bl.size || 0) / 1024) + "KB", Date.now() - P0); } catch (e) {}
     /* (10/12/2026) a foto do produto não é recusada: o que tiver contacto/QR/nome da loja já foi desfocado acima
        (antes lia a foto outra vez e recusava com "contém contactos" — lento e com falsos) */
     var v = { ok: true };

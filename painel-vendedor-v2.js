@@ -105,6 +105,8 @@ document.addEventListener("click", function (e) {
 });
 document.addEventListener("input", function (e) { if (e.target.id === "pq") { filtro.pt = e.target.value; var p = e.target.selectionStart; desenhar(); var q = $("pq"); q.focus(); try { q.setSelectionRange(p, p); } catch (x) {} } });
 window.addEventListener("hashchange", function () { if (S) mostrar(location.hash.slice(1)); });
+/* (18/12/2026) quando a verificação das fotos acaba, a lista passa a mostrar o estado novo sem ter de recarregar (não mexe na rapidez da verificação) */
+document.addEventListener("bb-verif-fim", function () { if (!S) return; api("products?select=*&supplier_id=eq." + S.user.id + "&order=created_at.desc&limit=1000").then(function (r) { if (r) { D.prods = r; desenhar(); } }).catch(function () {}); });
 $("bSairTopo").onclick = function () { sair(); };
 $("bEntrar").onclick = function () { entrar(false); };
 $("bCriar").onclick = function () { entrar(true); };
