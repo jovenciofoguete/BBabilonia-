@@ -131,16 +131,16 @@ async function abrir(){
  aberto=true;f.style.visibility='hidden';cx.classList.remove('hide');
  var s=sessao();aVer=s&&s.sid;
  ecra('🔐','Verificação em 2 passos','A carregar…','');
- if(window.__bbTr){try{await window.__bbTr}catch(e){}window.__bbTr=null}
+ var trR=null;if(window.__bbTr){try{trR=await window.__bbTr}catch(e){}window.__bbTr=null}   /* 18/12/2026: o trancar já devolve o estado (menos 2 pedidos) */
  var semSup=function(){ecra('⚠️','Navegador sem suporte','Este navegador não aceita chaves de acesso. Abra o painel no Chrome, Edge ou Safari atualizado.','')};
  if(!window.PublicKeyCredential&&!FORN){semSup();return}
  try{
-  var p=await pinApi('estado');
+  var p=(trR&&typeof trR.tem_pin==='boolean')?trR:await pinApi('estado');
   if(p.verificado){marcarOk(aVer);faltaAntes=false;fechar(true);return}
   if(FORN&&!p.tem_pin&&!simPin){ecraPergunta(false);return}
   if(!window.PublicKeyCredential){semSup();return}
   if(p.chave_ok){ecraPin(p);return}          // impressão digital já confirmada há pouco: falta o PIN
-  var e=await api('estado');
+  var e=(typeof p.tem_chave==='number')?{tem:p.tem_chave}:await api('estado');
   if(!e.tem)ecraAtivar();else ecraConfirmar();
  }catch(err){ecra('⚠️','Verificação em 2 passos','Não foi possível verificar.','<button class="bt" id="tn">Tentar de novo</button>');msg(err.message);document.getElementById('tn').onclick=abrir}
 }
@@ -359,7 +359,8 @@ async function entrarConta(i){
   c.rt=j.refresh_token;c.ts=Date.now();l[i]=c;salvarContas(l);   /* o token novo guarda-se logo: o antigo já não serve */
   tirarOkG(sid);   /* volta a pedir os 2 passos, no aparelho e no servidor */
   var tr=null;try{tr=await fetch('/api/pin-2fa',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+j.access_token},body:'{"acao":"trancar"}'})}catch(e){}
-  if(!tr||!tr.ok)throw new Error('Não foi possível abrir a conta agora. Tente outra vez.');   /* sem trancar o servidor, não se abre (senão saltava os 2 passos) */
+  if(!tr||!tr.ok)throw new Error('Não foi possível abrir a conta agora. Tente outra vez.');
+  var trj=null;try{trj=await tr.json()}catch(e){}window.__bbTr=Promise.resolve(trj);   /* sem trancar o servidor, não se abre (senão saltava os 2 passos) */
   gravarSessao({access_token:j.access_token,token_type:j.token_type||'bearer',expires_in:j.expires_in,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),refresh_token:j.refresh_token,user:j.user});
   c.rt=j.refresh_token;c.ts=Date.now();l[i]=c;salvarContas(l);
   usarEmail=false;restaurando=false;fecharContas();vigiar();return;
@@ -401,7 +402,7 @@ if(/^(admin|administrator)\./i.test(location.hostname)){
  var TRK='bb-adm-trancar',LIM_ADM=15*60*1000,ultimo=Date.now();
  var tirarOk=function(sid){try{localStorage.setItem(OKK,JSON.stringify(oks().filter(function(x){return x!==sid})))}catch(e){}};
  var trancarServ=function(s,manter){return fetch('/api/pin-2fa',{method:'POST',keepalive:!!manter,headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.tok},body:'{"acao":"trancar"}'})
-  .then(function(r){if(r.ok)try{if(localStorage.getItem(TRK)===s.sid)localStorage.removeItem(TRK)}catch(e){}})};
+  .then(function(r){if(!r.ok)return null;try{if(localStorage.getItem(TRK)===s.sid)localStorage.removeItem(TRK)}catch(e){}return r.json().catch(function(){return null})})};
  var trancar=function(manter){var s=sessao();if(!s||!s.sid)return null;tirarOk(s.sid);try{localStorage.setItem(TRK,s.sid)}catch(e){}return trancarServ(s,manter).catch(function(){})};
  /* trancagem que ficou por confirmar no servidor (ex.: telemóvel sem rede ao sair): faz antes de abrir o painel */
  var pendente=function(){var s=sessao(),t='';try{t=localStorage.getItem(TRK)||''}catch(e){}if(s&&t&&t===s.sid){tirarOk(s.sid);window.__bbTr=trancarServ(s,false).catch(function(){})}};
@@ -430,7 +431,7 @@ if(/^(admin|administrator)\./i.test(location.hostname)){
 if(FORN){
  var tirarOkF=function(sid){try{localStorage.setItem(OKK,JSON.stringify(oks().filter(function(x){return x!==sid})))}catch(e){}};
  var trancarF=function(){var s=sessao();if(!s||!s.sid)return;tirarOkF(s.sid);
-  window.__bbTr=fetch('/api/pin-2fa',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.tok},body:'{"acao":"trancar"}'}).catch(function(){})};
+  window.__bbTr=fetch('/api/pin-2fa',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.tok},body:'{"acao":"trancar"}'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})};
  var deFora=function(){try{var h=document.referrer?new URL(document.referrer).hostname:'';return!/^(suppliers|supplies|fornecedor)\./i.test(h)}catch(e){return true}};
  /* veio de outro sítio? (18/12/2026: decide pela página anterior — só recarregar ou vir de uma página deste domínio não pede; no aplicativo também) */
  var veioDeFora=function(){
