@@ -31,6 +31,29 @@
   function marcarFalhou(id) { try { var o = falhados(); o[id] = Date.now(); localStorage.setItem(FALHOU, JSON.stringify(o)); } catch (e) {} }
   function pausa(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
 
+  /* 18/12/2026 — o analisador é pesado: só trabalha quando o telemóvel está livre.
+     Nunca enquanto aparece a verificação em 2 passos (PIN) por cima, nem enquanto a pessoa toca ou escreve (pára 8 segundos). */
+  var mexeu = 0;
+  function ouvir(d) { ["touchstart", "pointerdown", "keydown", "input", "scroll", "wheel"].forEach(function (n) { try { d.addEventListener(n, function () { mexeu = Date.now(); }, { passive: true, capture: true }); } catch (e) {} }); }
+  ouvir(document);
+  try { if (window.top !== window) ouvir(window.top.document); } catch (e) {}
+  function livre() {
+    if (document.hidden) return false;
+    if (Date.now() - mexeu < 8000) return false;
+    try {
+      if (window.top !== window) {
+        var cx = window.top.document.getElementById("cx");
+        if (cx && !cx.classList.contains("hide")) return false;                       /* portão do PIN aberto */
+        var fe = window.frameElement;
+        if (fe && (fe.style.visibility === "hidden" || fe.style.display === "none")) return false;
+        var sub = window.top.__bbSub;                                                     /* outra página aberta por cima (ex.: Publicar produto) */
+        if (sub && sub !== fe) return false;
+      }
+    } catch (e) {}
+    return true;
+  }
+  async function esperarLivre() { while (!livre()) await pausa(1500); }
+
   var ocupado = false;
   async function preparar() {
     if (ocupado || !sessao()) return; ocupado = true;
@@ -41,6 +64,7 @@
         var fh = falhados();
         lista = lista.filter(function (p) { return p && p.id && !fh[p.id]; });
         if (!lista.length) return;
+        await esperarLivre();
         if (!window.tf) await script("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js");
         if (!window.mobilenet) await script("https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js");
         if (!window.FormaBB) await script("forma-comum.js?v=1");
@@ -48,9 +72,10 @@
         await F.carregarModelo();
         var feitos = 0;
         for (var i = 0; i < lista.length; i++) {
-          while (document.hidden) await pausa(2000);           /* só trabalha com a página aberta à frente */
+          await esperarLivre();                                  /* só trabalha com a página aberta à frente e o telemóvel livre */
           var p = lista[i], formas = [], fotos = F.fotosDe(p);
           for (var j = 0; j < fotos.length; j++) {
+            await esperarLivre();
             try { formas.push(F.codificar(await F.vetor(await F.carregarImg(fotos[j])))); } catch (e) {}
           }
           if (!formas.length) { marcarFalhou(p.id); continue; }
