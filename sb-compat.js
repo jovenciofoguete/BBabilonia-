@@ -70,7 +70,7 @@
       renovando = pedido("POST", "/auth/v1/token?grant_type=refresh_token", { refresh_token: s.refresh_token }, { token: false }).then(function (x) {
         renovando = null;
         if (x.ok && x.j && x.j.access_token) { var n = gravar(x.j); avisar("TOKEN_REFRESHED", n); return n; }
-        if (x.status >= 400 && x.status < 500) { gravar(null); avisar("SIGNED_OUT", null); return null; }
+        if (x.status >= 400 && x.status < 500) { try { var __g = window.__bbMedirLog || (window.top && window.top.__bbMedirLog); if (__g) __g("compat:renovar", String(x.status), location.pathname.slice(-24), 0); } catch (__e) {} gravar(null); avisar("SIGNED_OUT", null); return null; }
         return s;
       });
       return renovando;

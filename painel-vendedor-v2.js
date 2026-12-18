@@ -60,7 +60,7 @@ async function entrar(criar) {
     await iniciar();
   } catch (e) { m.textContent = traduzir(e.message); } finally { $("bEntrar").disabled = $("bCriar").disabled = false; }
 }
-function sair() { for (var i = localStorage.length - 1; i >= 0; i--) { var c = localStorage.key(i); if (/^sb-.*-auth-token$/.test(c)) localStorage.removeItem(c); } S = null; try { if (window.top !== window && typeof window.top.bbSairCliente === "function") { window.top.bbSairCliente(); return; } } catch (e) {} try { history.replaceState(null, "", location.pathname); } catch (e) {} mostrar("entrar"); }
+function sair() { try { var __g = window.__bbMedirLog || (window.top && window.top.__bbMedirLog); if (__g) __g("painel:sair", "", location.pathname.slice(-24), 0); } catch (__e) {} for (var i = localStorage.length - 1; i >= 0; i--) { var c = localStorage.key(i); if (/^sb-.*-auth-token$/.test(c)) localStorage.removeItem(c); } S = null; try { if (window.top !== window && typeof window.top.bbSairCliente === "function") { window.top.bbSairCliente(); return; } } catch (e) {} try { history.replaceState(null, "", location.pathname); } catch (e) {} mostrar("entrar"); }
 
 function estadoLoja() { return loja ? k(loja.estado) : ""; }
 async function carregar() {
@@ -112,11 +112,11 @@ $("pw").addEventListener("keydown", function (e) { if (e.key === "Enter") entrar
 
 async function iniciar() {
   S = await valida();
-  if (!S || !S.user) return mostrar("entrar");
+  if (!S || !S.user) { try { var __g = window.__bbMedirLog || (window.top && window.top.__bbMedirLog); if (__g) __g("painel:sem-sessao", ler() ? "renovar falhou" : "nada guardado", location.pathname.slice(-24), 0); } catch (__e) {} return mostrar("entrar"); }
   $("bSairTopo").classList.remove("hide"); $("ola").textContent = "Olá, " + S.user.email;
   loja = null; docs = 0;
   try { var r = await api("lojas?select=*&dono_id=eq." + S.user.id + "&limit=1"); loja = (r && r[0]) || null; }
-  catch (e) { if (e.status === 401) { localStorage.removeItem(CHAVE); S = null; return mostrar("entrar"); } }
+  catch (e) { if (e.status === 401) { try { var __g = window.__bbMedirLog || (window.top && window.top.__bbMedirLog); if (__g) __g("painel:401", "lojas", "token exp em " + Math.round(((S && S.expires_at) || 0) - Date.now() / 1000) + "s", 0); } catch (__e) {} localStorage.removeItem(CHAVE); S = null; return mostrar("entrar"); } }
   if (!loja && k(S.user.email) !== ADMIN && await semLoja()) return;
   if (loja) { try { docs = (await api("loja_documentos?select=id&loja_id=eq." + loja.id)).length; } catch (e) { docs = 0; } }
   aprovada = k(S.user.email) === ADMIN || (!!loja && estadoLoja().indexOf("aprov") === 0);
@@ -133,6 +133,7 @@ async function semLoja() {
   if (!Array.isArray(f) || f.length) return false;
   /* (18/12/2026) a conta sem loja deixa de aparecer nas contas guardadas do aparelho e o aviso mostra-se no portão */
   try { var cs = JSON.parse(localStorage.getItem("bb-contas") || "[]"); if (Array.isArray(cs)) localStorage.setItem("bb-contas", JSON.stringify(cs.filter(function (c) { return k(c && c.email) !== em; }))); sessionStorage.setItem("bb-semloja-msg", String(Date.now())); } catch (e) {}
+  try { var __g = window.__bbMedirLog || (window.top && window.top.__bbMedirLog); if (__g) __g("painel:semloja", "", "sem loja e sem funcionario", 0); } catch (__e) {}
   for (var i = localStorage.length - 1; i >= 0; i--) { var c = localStorage.key(i); if (/^sb-.*-auth-token$/.test(c)) localStorage.removeItem(c); }
   S = null; try { history.replaceState(null, "", location.pathname); } catch (e) {}
   $("pw").value = ""; mostrar("entrar");

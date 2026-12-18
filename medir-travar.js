@@ -30,7 +30,7 @@
         body: JSON.stringify({ p: { pagina: (location.hostname.split(".")[0] + location.pathname).slice(0, 120), aparelho: String(navigator.userAgent || "").slice(0, 160), itens: itens } }) }).catch(function () {});
     } catch (e) {}
   }
-  window.__bbMedirLog = function (tipo, fonte, extra, dur) { ponto({ tipo: String(tipo).slice(0, 40), fonte: String(fonte || "").slice(0, 80), extra: String(extra || "").slice(0, 80), dur: Math.round(dur || 0) }); };   /* passos da verificação das fotos */
+  window.__bbMedirLog = function (tipo, fonte, extra, dur) { ponto({ tipo: String(tipo).slice(0, 40), fonte: String(fonte || "").slice(0, 80), extra: String(extra || "").slice(0, 80), dur: Math.round(dur || 0) }); if (/^(sessao|2fa|painel|compat):/.test(String(tipo))) setTimeout(enviar, 800); };   /* passos da verificação das fotos */
   setInterval(enviar, 30000);
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") enviar(); });
   addEventListener("pagehide", enviar);

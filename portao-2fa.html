@@ -102,6 +102,29 @@ function erroWebauthn(e){
  return(e&&e.message)||String(e);
 }
 
+
+/* 18/12/2026 — registo escondido: porque é que o 2FA abre sozinho (só motivos; nada pessoal) */
+var __rq=[],__rt=0;
+function RL(t,f,e){try{__rq.push([t,f,e]);if(__rt)return;__rt=setInterval(function(){var g=window.__bbMedirLog;if(!g)return;while(__rq.length){var a=__rq.shift();g(a[0],a[1],a[2],0)}clearInterval(__rt);__rt=0},700);setTimeout(function(){if(__rt){clearInterval(__rt);__rt=0;__rq=[]}},30000)}catch(x){}}
+function RP(u){try{if(!u)return'-';var a=document.createElement('a');a.href=u;return(a.hostname.split('.')[0]+a.pathname).slice(0,40)}catch(x){return'?'}}
+(function(){try{
+ var nv='-';try{var n=performance.getEntriesByType('navigation')[0];nv=n?n.type:'-'}catch(x){}
+ var ant=null;try{ant=JSON.parse(localStorage.getItem('bb-vivo')||'null')}catch(x){}
+ var agora=Date.now(),morreu=ant&&!ant.fim&&agora-ant.t<10*60*1000&&agora-ant.t>8000;
+ RL('2fa:carga',nv+(morreu?' APP-MORREU':''),'ref '+RP(document.referrer)+' vis '+document.visibilityState+(morreu?' ha '+Math.round((agora-ant.t)/1000)+'s em '+(ant.p||'')+' '+(ant.m||'')+'MB':''));
+ var bat=function(){try{var m='';try{m=Math.round(performance.memory.usedJSHeapSize/1048576)}catch(x){}localStorage.setItem('bb-vivo',JSON.stringify({t:Date.now(),p:location.pathname.slice(-30),m:m}))}catch(x){}};
+ bat();setInterval(bat,5000);
+ var fim=function(){try{var v=JSON.parse(localStorage.getItem('bb-vivo')||'{}');v.fim=1;v.t=Date.now();localStorage.setItem('bb-vivo',JSON.stringify(v))}catch(x){}};
+ addEventListener('pagehide',fim);
+ document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')fim();else bat()});
+}catch(x){}})();
+
+/* 18/12/2026 — registo escondido: quando a sessão desaparece do aparelho (só o momento e o estado; nada pessoal) */
+try{window.addEventListener('storage',function(e){try{if(!e.key||!/^sb-.*-auth-token$/.test(e.key)||e.newValue)return;
+ var ex='?';try{var o=JSON.parse(e.oldValue||'null');if(o&&o.currentSession)o=o.currentSession;ex=o&&o.expires_at?Math.round(o.expires_at-Date.now()/1000)+'s':'sem exp'}catch(x){}
+ var gg='-';try{gg=window.__bbSub?RP(window.__bbSub.contentWindow.location.href):'-'}catch(x){}
+ var ff='-';try{ff=RP(f.contentWindow.location.href)}catch(x){}
+ RL('sessao:removida','exp '+ex,'f '+ff+' g '+gg)}catch(x){}})}catch(x){}
 var PAINEIS=/^\/(painel-vendedor|painel-vendedor-v2|painel-admin|atendimento)\.html$/;
 var pinBtn=document.getElementById('pinBtn'),gerir=false;
 function vigiar(){
@@ -128,6 +151,7 @@ function msg(t,bom){var e=document.getElementById('er');if(e){e.className='er'+(
 function concluido(){marcarOk(aVer);faltaAntes=false;setTimeout(function(){fechar(true)},500)}
 
 async function abrir(){
+ try{var s0=sessao();RL('2fa:abrir',s0?'sessao sem ok':'sem sessao','path '+RP(location.href)+' sid '+(s0&&s0.sid?'sim':'nao'))}catch(x){}
  aberto=true;f.style.visibility='hidden';cx.classList.remove('hide');
  var s=sessao();aVer=s&&s.sid;
  ecra('🔐','Verificação em 2 passos','A carregar…','');
@@ -458,7 +482,7 @@ if(/^(admin|administrator)\./i.test(location.hostname)){
    volta a pedir a verificação em 2 passos (dispositivo + PIN), no aparelho e no servidor. Recarregar ou mudar de página dentro do painel não pede. */
 if(FORN){
  var tirarOkF=function(sid){try{localStorage.setItem(OKK,JSON.stringify(oks().filter(function(x){return x!==sid})))}catch(e){}};
- var trancarF=function(){var s=sessao();if(!s||!s.sid)return;tirarOkF(s.sid);
+ var trancarF=function(){RL('2fa:trancarF','vis '+document.visibilityState,'ref '+RP(document.referrer));var s=sessao();if(!s||!s.sid)return;tirarOkF(s.sid);
   window.__bbTr=fetch('/api/pin-2fa',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.tok},body:'{"acao":"trancar"}'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})};
  var deFora=function(){try{var h=document.referrer?new URL(document.referrer).hostname:'';return!/^(suppliers|supplies|fornecedor)\./i.test(h)}catch(e){return true}};
  /* veio de outro sítio? (18/12/2026: decide pela página anterior — só recarregar ou vir de uma página deste domínio não pede; no aplicativo também) */
