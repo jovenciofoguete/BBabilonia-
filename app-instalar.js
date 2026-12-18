@@ -39,7 +39,8 @@
   try { app = app || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; } catch (e) {}
   if (!app) return;
   /* (17/12/2026) no aplicativo Android a capa já aparece no arranque do próprio aplicativo: aqui não se repete */
-  if (/^android-app:/i.test(d.referrer || "")) return;
+  /* (18/12/2026) marca a aba do aplicativo Android, para a capa não voltar ao abrir outra página (ex.: Meu Babilônia) */
+  if (/^android-app:/i.test(d.referrer || "")) { try { sessionStorage.setItem("bb-capa", "1"); } catch (e) {} return; }
   try { if (sessionStorage.getItem("bb-capa")) return; } catch (e) {}
   var EM = ["👗", "📱", "💻", "👟", "⌚", "👜", "🚗", "🛋️"];
   function capa() {
