@@ -60,6 +60,7 @@ function ler(){
 function gravar(){ localStorage.setItem(CHAVE, JSON.stringify(itens)); }
 
 function idDe(i){ return i.id || i.produto_id || i.product_id || ""; }
+const esc=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function textoOpcoes(o){
   if(!o) return [];
   if(typeof o === "string") return [o];
@@ -136,12 +137,12 @@ function desenhar(){
     textoOpcoes(i.opcoes).forEach(t=>extras.push(t));
     textoOpcoes(i.detalhes).forEach(t=>extras.push(t));
     Object.keys(i).filter(k=>!CONHECIDOS.includes(k)&&i[k]!==""&&i[k]!=null&&typeof i[k]!=="object").forEach(k=>extras.push(k+": "+i[k]));
-    const foto = i.foto ? '<img src="'+i.foto+'" alt="">' : '<div class="sem-foto">sem foto</div>';
+    const foto = i.foto ? '<img src="'+esc(i.foto)+'" alt="">' : '<div class="sem-foto">sem foto</div>';
     const preco = Number(i.preco)||0;
     return '<div class="item">'+foto+'<div class="info">'
-      +'<div class="nome">'+(i.nome||i.name||"Produto")+'</div>'
-      +extras.map(t=>'<div class="det">'+t+'</div>').join("")
-      +'<div class="preco">'+preco.toLocaleString("pt-PT")+" "+(i.moeda||"MZN")+' × '+i.qtd+'</div>'
+      +'<div class="nome">'+esc(i.nome||i.name||"Produto")+'</div>'
+      +extras.map(t=>'<div class="det">'+esc(t)+'</div>').join("")
+      +'<div class="preco">'+preco.toLocaleString("pt-PT")+" "+esc(i.moeda||"MZN")+' × '+i.qtd+'</div>'
       +(aviStock?'<div class="stock">'+aviStock+'</div>':'')
       +'<div class="linha"><button onclick="mudar('+idx+',-1)">−</button><b>'+i.qtd+'</b><button onclick="mudar('+idx+',1)">+</button>'
       +'<button class="rem" onclick="remover('+idx+')">Remover</button></div>'
