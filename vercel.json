@@ -13,6 +13,13 @@
       }
     },
     {
+      "src": "^/(?!api/)[^?]*\\.(js|css|woff2?|svg|png|jpg|jpeg|webp|ico)$",
+      "continue": true,
+      "headers": {
+        "Cache-Control": "public, max-age=600, stale-while-revalidate=604800"
+      }
+    },
+    {
       "src": "^/modelo-imagem/([A-Za-z0-9._-]+)$",
       "dest": "/api/site?fn=p&modelo=$1"
     },
