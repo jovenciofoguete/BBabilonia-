@@ -131,6 +131,8 @@ async function semLoja() {
   var f = null;
   try { f = await api("funcionarios?select=id&ativo=eq.true&email=eq." + encodeURIComponent(em) + "&limit=1"); } catch (e) { return false; }
   if (!Array.isArray(f) || f.length) return false;
+  /* (18/12/2026) a conta sem loja deixa de aparecer nas contas guardadas do aparelho e o aviso mostra-se no portão */
+  try { var cs = JSON.parse(localStorage.getItem("bb-contas") || "[]"); if (Array.isArray(cs)) localStorage.setItem("bb-contas", JSON.stringify(cs.filter(function (c) { return k(c && c.email) !== em; }))); sessionStorage.setItem("bb-semloja-msg", String(Date.now())); } catch (e) {}
   for (var i = localStorage.length - 1; i >= 0; i--) { var c = localStorage.key(i); if (/^sb-.*-auth-token$/.test(c)) localStorage.removeItem(c); }
   S = null; try { history.replaceState(null, "", location.pathname); } catch (e) {}
   $("pw").value = ""; mostrar("entrar");

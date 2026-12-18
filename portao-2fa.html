@@ -357,9 +357,21 @@ function desenharContas(){
    return'<button type="button" class="ct" data-a="entrar" data-i="'+i+'"><div class="av">'+esc((tit||'?').charAt(0).toUpperCase())+'</div><div><b>'+esc(tit)+'</b>'+(c.nome&&c.email?'<small>'+esc(mascarar(c.email))+'</small>':'')+'</div><span class="ar">›</span></button>'+
    '<div class="rmw"><button type="button" class="rm" data-a="remover" data-i="'+i+'">🗑️ Remover esta conta deste aparelho</button></div>'}).join('')+
   '<div class="sep">ou</div><button type="button" class="bt l" data-a="email">Entrar com email e palavra-passe</button><div class="er" id="er"></div>';
+ try{var tm=+sessionStorage.getItem('bb-semloja-msg');if(tm){sessionStorage.removeItem('bb-semloja-msg');if(Date.now()-tm<15000)msg('Este email não tem loja ou palavra-passe errada.')}}catch(e){}
 }
 function renovar(c){return fetch(URL_SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'Content-Type':'application/json',apikey:APIKEY},body:JSON.stringify({refresh_token:c.rt})})
  .then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{ok:r.ok,j:j}})})}
+var SEMLOJA='Este email não tem loja ou palavra-passe errada.';
+async function semLojaG(j){
+ try{
+  var u=j.user||{},em=String(u.email||'').trim().toLowerCase();if(!u.id||em==='jovenciofoguete1904@gmail.com')return false;
+  var h={apikey:APIKEY,Authorization:'Bearer '+j.access_token};
+  var a=await fetch(URL_SB+'/rest/v1/lojas?select=id&dono_id=eq.'+encodeURIComponent(u.id)+'&limit=1',{headers:h}).then(function(r){return r.ok?r.json():null});
+  if(!Array.isArray(a)||a.length)return false;
+  var b=await fetch(URL_SB+'/rest/v1/funcionarios?select=id&ativo=eq.true&email=eq.'+encodeURIComponent(em)+'&limit=1',{headers:h}).then(function(r){return r.ok?r.json():null});
+  return Array.isArray(b)&&!b.length;
+ }catch(e){return false}
+}
 async function entrarConta(i){
  var l=contas(),c=l[i];if(!c||restaurando)return;
  restaurando=true;msg('A abrir a conta…',true);
@@ -368,6 +380,11 @@ async function entrarConta(i){
   if(!r.ok||!r.j.access_token){l.splice(i,1);salvarContas(l);throw new Error('Esta conta já não está guardada neste aparelho. Entre com email e palavra-passe.')}
   var j=r.j,sid=dados(j.access_token).session_id||'';
   c.rt=j.refresh_token;c.ts=Date.now();l[i]=c;salvarContas(l);   /* o token novo guarda-se logo: o antigo já não serve */
+  /* (18/12/2026) no lado da loja nenhum email entra sem loja: nega logo aqui, antes do dispositivo e do PIN */
+  if(!ADM&&/^\/painel-vendedor(-v2)?\.html$/.test(location.pathname)&&await semLojaG(j)){
+   l.splice(i,1);salvarContas(l);restaurando=false;
+   if(!l.length){usarEmail=true;fecharContas();try{var em0=f.contentWindow.document.getElementById('entMsg');if(em0){em0.className='msg';em0.textContent=SEMLOJA}}catch(e){}return}
+   desenharContas();msg(SEMLOJA);return}
   tirarOkG(sid);   /* volta a pedir os 2 passos, no aparelho e no servidor */
   var tr=null;try{tr=await fetch('/api/pin-2fa',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+j.access_token},body:'{"acao":"trancar"}'})}catch(e){}
   if(!tr||!tr.ok)throw new Error('Não foi possível abrir a conta agora. Tente outra vez.');
