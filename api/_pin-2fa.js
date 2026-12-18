@@ -96,20 +96,37 @@ module.exports = async function handler(req, res) {
 
     /* 13/11/2026: trancar o painel do dono ao sair dele (voltar, fechar, outro site, 15 min parado):
        esta sessão deixa de estar verificada e volta a pedir a impressão digital e o PIN */
+    /* 18/12/2026: mais rápido — as leituras fazem-se ao mesmo tempo, e "trancar" e "estado" devolvem também
+       se a conta tem chave do dispositivo (o portão já não precisa de mais 2 pedidos antes de abrir o passo 1) */
+    let rpId = 'bbabilonia.com'; if (!/(^|\.)bbabilonia\.com$/.test(host)) rpId = host;
+    const sidQ = encodeURIComponent(sid);
     if (b.acao === 'trancar') {
-      await db('sessoes_2fa?session_id=eq.' + encodeURIComponent(sid), { method: 'DELETE' });
-      await db('sessoes_chave?session_id=eq.' + encodeURIComponent(sid), { method: 'DELETE' });
-      return resp(200, { ok: true });
+      const [, , pr, ks] = await Promise.all([
+        db('sessoes_2fa?session_id=eq.' + sidQ, { method: 'DELETE' }),
+        db('sessoes_chave?session_id=eq.' + sidQ, { method: 'DELETE' }),
+        db('pins_2fa?user_id=eq.' + uid + '&select=bloqueado_ate'),
+        db('passkeys?user_id=eq.' + uid + '&rp_id=eq.' + encodeURIComponent(rpId) + '&select=id')
+      ]);
+      const pRow = (pr || [])[0];
+      const bq = pRow && pRow.bloqueado_ate && new Date(pRow.bloqueado_ate) > new Date()
+        ? (pRow.bloqueado_ate >= '9999' ? 'sempre' : minutosAte(pRow.bloqueado_ate)) : null;
+      return resp(200, { ok: true, tem_pin: !!pRow, chave_ok: false, verificado: false, bloqueado: bq, tem_chave: (ks || []).length });
     }
 
-    const [pinRow] = (await db('pins_2fa?user_id=eq.' + uid + '&select=*')) || [];
-    const [ver] = (await db('sessoes_2fa?session_id=eq.' + encodeURIComponent(sid) + '&com_pin=eq.true&select=session_id')) || [];
-    const [ch] = (await db('sessoes_chave?session_id=eq.' + encodeURIComponent(sid) + '&user_id=eq.' + uid + '&select=chave_em')) || [];
+    const [pinLista, verLista, chLista, chaves] = await Promise.all([
+      db('pins_2fa?user_id=eq.' + uid + '&select=*'),
+      db('sessoes_2fa?session_id=eq.' + sidQ + '&com_pin=eq.true&select=session_id'),
+      db('sessoes_chave?session_id=eq.' + sidQ + '&user_id=eq.' + uid + '&select=chave_em'),
+      b.acao === 'estado' ? db('passkeys?user_id=eq.' + uid + '&rp_id=eq.' + encodeURIComponent(rpId) + '&select=id') : Promise.resolve(null)
+    ]);
+    const [pinRow] = pinLista || [];
+    const [ver] = verLista || [];
+    const [ch] = chLista || [];
     const chaveOk = !!(ch && Date.now() - new Date(ch.chave_em).getTime() < JANELA_CHAVE);
     const bloqueado = pinRow && pinRow.bloqueado_ate && new Date(pinRow.bloqueado_ate) > new Date()
       ? (pinRow.bloqueado_ate >= '9999' ? 'sempre' : minutosAte(pinRow.bloqueado_ate)) : null;
 
-    if (b.acao === 'estado') return resp(200, { tem_pin: !!pinRow, chave_ok: chaveOk, verificado: !!ver, bloqueado });
+    if (b.acao === 'estado') return resp(200, { tem_pin: !!pinRow, chave_ok: chaveOk, verificado: !!ver, bloqueado, tem_chave: (chaves || []).length });
 
     /* 07/12/2026: FORNECEDOR (suppliers) — PIN de pagamentos DIFERENTE do PIN de entrada, criado num só campo.
        Pedido ao abrir "Meios para receber" na 1.ª vez e ao guardar mudanças. Só o dono da loja (os funcionários não).
